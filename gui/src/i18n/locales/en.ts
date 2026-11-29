@@ -1,6 +1,19 @@
 import type { AppCopy } from "@/i18n/types";
 
 export const enCopy: AppCopy = {
+  costPanel: {
+    totalCost: "Total cost",
+    tokens: "Tokens",
+    empty: "No cost recorded for this session yet.",
+    unpriced: "{n} unpriced turns",
+    addPrices: "Add prices",
+    loadFailed: "Couldn't load cost.",
+    retry: "Retry",
+    viewSummary: "View summary",
+    moreModels: "{n} more models",
+    unknownModel: "Unrecorded model",
+    pricesNotReady: "Price table not ready",
+  },
   rightRail: {
     cost: "Cost",
     workspace: "Workspace",

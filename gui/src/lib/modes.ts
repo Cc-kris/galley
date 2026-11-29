@@ -63,10 +63,14 @@ export function getMode(id: ModeId): ModeSpec {
  */
 export function normalizeModeArg(raw: string | null | undefined): string {
   if (!raw) return "";
-  return raw
-    .replace(/[\u0000-\u001f\u007f]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+  // Code-point filter rather than a control-character regex: the intent is
+  // "any C0/C1 control becomes a space", and saying it per code point keeps
+  // `no-control-regex` (and readers) happy.
+  const flattened = Array.from(raw, (ch) => {
+    const code = ch.codePointAt(0) ?? 0;
+    return code < 0x20 || code === 0x7f ? " " : ch;
+  }).join("");
+  return flattened.replace(/\s+/g, " ").trim();
 }
 
 export interface ModeInvocation {

@@ -43,7 +43,7 @@ import {
 } from "@/lib/ipc/ga-output-cleaning";
 import { mendStreamingMarkdown } from "@/lib/mend-streaming-markdown";
 import { RightRail } from "@/components/layout/RightRail";
-import { CostBoard } from "@/components/conversation/workspace/CostBoard";
+import { CostPanel } from "@/components/conversation/workspace/CostPanel";
 import { stepLimitTailVisible } from "@/lib/step-limit";
 import { cn } from "@/lib/utils";
 import { useMessagesStore } from "@/stores/messages";
@@ -733,7 +733,11 @@ function MainViewContent({
         </div>
       </div>
       </div>
-      <RightRail panels={{ cost: <CostBoard /> }} />
+      <RightRail
+        panels={{
+          cost: <CostPanel sessionId={activeSessionId ?? null} messageCount={turns.length} />,
+        }}
+      />
     </div>
   );
 }

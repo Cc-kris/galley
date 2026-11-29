@@ -1,6 +1,6 @@
 import * as Popover from "@radix-ui/react-popover";
 import { Check, Target } from "@phosphor-icons/react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import {
   COMPOSER_GOAL_BUTTON_ARMED,
@@ -60,6 +60,13 @@ function describeModes(copy: AppCopy): Record<ModeId, ModeDescription> {
   };
 }
 
+/** Draft edit kept next to the props it was seeded from. */
+interface ModeDraft {
+  seed: string;
+  mode: ModeId | null;
+  arg: string;
+}
+
 export interface ComposerModeMenuProps {
   /** Mode currently armed on the composer, or null for plain chat. */
   armedMode: ModeId | null;
@@ -81,17 +88,22 @@ export function ComposerModeMenu({
   const copy = useCopy();
   const descriptions = describeModes(copy);
   const [open, setOpen] = useState(false);
-  const [draftMode, setDraftMode] = useState<ModeId | null>(armedMode);
-  const [draftArg, setDraftArg] = useState(modeArg);
-
-  // Re-sync the draft when the armed mode changes from outside (e.g. the
-  // run finished and the composer dropped back to plain chat).
-  useEffect(() => {
-    if (!open) {
-      setDraftMode(armedMode);
-      setDraftArg(modeArg);
-    }
-  }, [armedMode, modeArg, open]);
+  // The draft is keyed by the props it was seeded from. When the composer
+  // arms a different mode from outside (e.g. the run finished and it dropped
+  // back to plain chat), the seed stops matching and the draft falls back to
+  // the props on the next render — no effect, no cascading render.
+  const [draft, setDraft] = useState<ModeDraft | null>(null);
+  const seed = `${armedMode ?? ""}|${modeArg}`;
+  const kept = draft && draft.seed === seed ? draft : null;
+  const draftMode = kept ? kept.mode : armedMode;
+  const draftArg = kept ? kept.arg : modeArg;
+  const patchDraft = (next: Partial<Omit<ModeDraft, "seed">>) => {
+    setDraft({
+      seed,
+      mode: next.mode !== undefined ? next.mode : draftMode,
+      arg: next.arg !== undefined ? next.arg : draftArg,
+    });
+  };
 
   const armedLabel = armedMode ? descriptions[armedMode].name : null;
   // Each mode carries its own ceiling: `/hive` targets are short, a
@@ -154,8 +166,7 @@ export function ComposerModeMenu({
                   role="menuitemradio"
                   aria-checked={selected}
                   onClick={() => {
-                    setDraftMode(id);
-                    if (id === "goal") setDraftArg("");
+                    patchDraft(id === "goal" ? { mode: id, arg: "" } : { mode: id });
                   }}
                   className={cn(
                     "flex w-full items-start gap-2 rounded px-2 py-1.5 text-left",
@@ -201,7 +212,7 @@ export function ComposerModeMenu({
               <input
                 id="composer-mode-arg"
                 value={draftArg}
-                onChange={(event) => setDraftArg(event.target.value)}
+                onChange={(event) => patchDraft({ arg: event.target.value })}
                 onKeyDown={(event) => {
                   if (event.key === "Enter") {
                     event.preventDefault();

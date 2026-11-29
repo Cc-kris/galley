@@ -1,4 +1,17 @@
 export const zhCopy = {
+  costPanel: {
+    totalCost: "总成本",
+    tokens: "总 token",
+    empty: "这个会话还没有成本记录。",
+    unpriced: "{n} 轮缺价",
+    addPrices: "补充价格",
+    loadFailed: "成本加载失败。",
+    retry: "重试",
+    viewSummary: "查看汇总",
+    moreModels: "还有 {n} 个模型",
+    unknownModel: "未记录模型",
+    pricesNotReady: "价格表未就绪",
+  },
   rightRail: {
     cost: "成本",
     workspace: "工作区",
