@@ -1,0 +1,18 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.9 [39m[90m/Users/mac/Documents/Dev/galley/gui[39m
+
+ [32m✓[39m src/components/conversation/ModeRunMarkers.test.tsx[2m > [22mModeRunMarkers[2m > [22mrenders the three run states[32m 12[2mms[22m[39m
+ [32m✓[39m src/components/conversation/ModeRunMarkers.test.tsx[2m > [22mModeRunMarkers[2m > [22mgoal stop goes through the native stop path[32m 5[2mms[22m[39m
+ [32m✓[39m src/components/conversation/ModeRunMarkers.test.tsx[2m > [22mModeRunMarkers[2m > [22mGA stop goes through the facade stop path[32m 4[2mms[22m[39m
+ [32m✓[39m src/components/conversation/ModeRunMarkers.test.tsx[2m > [22mModeRunMarkers[2m > [22mmarks a stopped run as 已停止 after a successful stop[32m 3[2mms[22m[39m
+ [32m✓[39m src/components/conversation/ModeRunMarkers.test.tsx[2m > [22mModeRunMarkers[2m > [22ma run flagged as not stoppable shows no stop button[32m 1[2mms[22m[39m
+ [32m✓[39m src/components/conversation/ModeRunMarkers.test.tsx[2m > [22mModeRunMarkers[2m > [22ma run whose stop capability is missing shows a disabled stop button with a tooltip[32m 1[2mms[22m[39m
+ [32m✓[39m src/components/conversation/ModeRunMarkers.test.tsx[2m > [22mModeRunMarkers[2m > [22ma timed-out stop keeps 运行中 and toasts the retry hint[32m 54[2mms[22m[39m
+ [32m✓[39m src/components/conversation/ModeRunMarkers.test.tsx[2m > [22mModeRunMarkers[2m > [22mkeeps only the 3 most recent markers and expands the history[32m 4[2mms[22m[39m
+ [32m✓[39m src/components/conversation/ModeRunMarkers.test.tsx[2m > [22mModeRunMarkers[2m > [22mlegacy rows without state show the mode name only[32m 1[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m9 passed[39m[22m[90m (9)[39m
+[2m   Start at [22m 07:44:50
+[2m   Duration [22m 1.01s[2m (transform 68ms, setup 15ms, import 674ms, tests 84ms, environment 158ms)[22m
+

@@ -1,0 +1,14 @@
+# TASK-015 style-grep 证据（验收#8：无硬编码颜色与内联样式）
+# pattern: style=\{\{|#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(|text-\[#[0-9a-fA-F]|bg-\[#[0-9a-fA-F]
+# scope A: 新建组件全文扫描（ComposerModeEyebrow.tsx / ModeRunMarkers.tsx）
+# scope B: 改动文件仅扫 git diff 新增行（Composer.tsx / i18n.tsx）
+# 备注: Composer.tsx:711 的 style={{ maxHeight: COMPOSER_MAX_HEIGHT_PX }} 为既有代码，不在本次 diff 内
+## A|gui/src/components/conversation/ComposerModeEyebrow.tsx: 0 处
+(no hits)
+## A|gui/src/components/conversation/ModeRunMarkers.tsx: 0 处
+(no hits)
+## B|gui/src/components/conversation/Composer.tsx (added lines only): 0 处 / 48 added lines
+(no hits)
+## B|gui/src/lib/i18n.tsx (added lines only): 0 处 / 95 added lines
+(no hits)
+# TOTAL HITS: 0

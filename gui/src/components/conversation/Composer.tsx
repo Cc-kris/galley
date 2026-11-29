@@ -27,7 +27,11 @@ import {
   slashTokenAt,
 } from "@/lib/slash-commands";
 import { serializeModeInvocation, type ModeId } from "@/lib/modes";
-import { ComposerGoalEyebrow } from "@/components/conversation/ComposerGoalEyebrow";
+import {
+  ComposerModeEyebrow,
+  composeModeArgTail,
+  type ModeParams,
+} from "@/components/conversation/ComposerModeEyebrow";
 import { ComposerImageStrip } from "@/components/conversation/ComposerImageStrip";
 import { ComposerQueueStrip } from "@/components/conversation/ComposerQueueStrip";
 import { ImagePreviewDialog } from "@/components/conversation/ImagePreviewDialog";
@@ -390,6 +394,9 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(
     // one mode may be armed at a time, so arming either clears the other.
     const [armedMode, setArmedMode] = useState<ModeId | null>(null);
     const [modeArg, setModeArg] = useState("");
+    // Structured params for the armed GA mode (eyebrow row, TASK-015);
+    // folded into the free-text argument at send time (handleSubmit).
+    const [modeParams, setModeParams] = useState<ModeParams>({});
 
     const [promptsOpen, setPromptsOpen] = useState(false);
     const focusTextarea = () => {
@@ -491,7 +498,15 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(
       // A non-goal mode turns the turn into `/cmd arg`. Goal itself never
       // reaches here: it takes the native launchGoal path above.
       if (armedMode && armedMode !== "goal") {
-        const serialized = serializeModeInvocation(armedMode, modeArg);
+        // GA builders take one free-text argument; the eyebrow's structured
+        // params fold into it as `key=value` tokens (workers defaults to 3).
+        const argWithParams = [
+          modeArg.trim(),
+          composeModeArgTail(armedMode, modeParams),
+        ]
+          .filter(Boolean)
+          .join(" ");
+        const serialized = serializeModeInvocation(armedMode, argWithParams);
         if (!serialized.ok) return;
         const acceptedMode = onSubmit?.(
           serialized.invocation.text,
@@ -542,6 +557,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(
         e.preventDefault();
         setArmedMode(null);
         setModeArg("");
+        setModeParams({});
         return;
       }
       // Accept the ghost suggestion. Only reachable while the textarea
@@ -602,10 +618,34 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(
             />
           )}
           {effectiveGoalArmed && (
-            <ComposerGoalEyebrow
-              budgetMinutes={goalBudgetMinutes}
+            <ComposerModeEyebrow
+              mode="goal"
+              params={{ budgetMinutes: goalBudgetMinutes }}
+              onChange={(key, value) => {
+                if (
+                  key === "budgetMinutes" &&
+                  (value === null || typeof value === "number")
+                ) {
+                  setGoalBudgetMinutes(value);
+                }
+              }}
+              onClear={disarmGoal}
               disabled={goalSubmitting}
-              onBudgetMinutesChange={setGoalBudgetMinutes}
+            />
+          )}
+          {armedMode && armedMode !== "goal" && (
+            <ComposerModeEyebrow
+              mode={armedMode}
+              params={modeParams}
+              onChange={(key, value) =>
+                setModeParams((prev) => ({ ...prev, [key]: value }))
+              }
+              onClear={() => {
+                setArmedMode(null);
+                setModeArg("");
+                setModeParams({});
+              }}
+              disabled={disabled || stopMode || goalSubmitting}
             />
           )}
           {ghostVisible && (
@@ -747,6 +787,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(
                   if (mode === "goal") {
                     setArmedMode(null);
                     setModeArg("");
+                    setModeParams({});
                     // Native goal owns the budget wheel; hand off rather
                     // than duplicating its launch path here.
                     if (!effectiveGoalArmed) handleGoalArmToggle();
@@ -755,10 +796,12 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(
                   if (effectiveGoalArmed) disarmGoal();
                   setArmedMode(mode);
                   setModeArg(arg);
+                  setModeParams({});
                 }}
                 onDisarm={() => {
                   setArmedMode(null);
                   setModeArg("");
+                  setModeParams({});
                 }}
               />
               {effectiveGoalArmed && (
