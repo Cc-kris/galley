@@ -6,6 +6,7 @@ import {
   useEffect,
   useId,
   useImperativeHandle,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -16,6 +17,15 @@ import { ComposerDropOverlay } from "@/components/conversation/ComposerDropOverl
 import { ComposerFooterHint } from "@/components/conversation/ComposerFooterHint";
 import { ComposerGoalControls } from "@/components/conversation/ComposerGoalControls";
 import { ComposerModeMenu } from "@/components/conversation/ComposerModeMenu";
+import { ComposerSlashMenu } from "@/components/conversation/ComposerSlashMenu";
+import {
+  applyCommandFill,
+  filterCommands,
+  getSlashCommands,
+  menuKeyAction,
+  shouldShowSlashMenu,
+  slashTokenAt,
+} from "@/lib/slash-commands";
 import { serializeModeInvocation, type ModeId } from "@/lib/modes";
 import { ComposerGoalEyebrow } from "@/components/conversation/ComposerGoalEyebrow";
 import { ComposerImageStrip } from "@/components/conversation/ComposerImageStrip";
@@ -126,6 +136,16 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(
     const isControlled = value !== undefined;
     const text = isControlled ? value : internal;
     const textareaRef = useRef<HTMLTextAreaElement>(null);
+    // Slash completion. The open flag, the token being edited and the
+    // highlighted row all live here because the composer owns the caret;
+    // the menu component is a pure list (see ComposerSlashMenu).
+    const [slashOpen, setSlashOpen] = useState(false);
+    const [slashQuery, setSlashQuery] = useState("");
+    const [slashStart, setSlashStart] = useState(0);
+    const [slashIndex, setSlashIndex] = useState(0);
+    // IME composition must not pop the menu: the candidate window's Enter
+    // and arrows belong to the input method, not to us (card §1.5).
+    const composingRef = useRef(false);
     const composerRootRef = useRef<HTMLDivElement>(null);
     // Screen-reader bridge for the ghost suggestion: the overlay is
     // aria-hidden (visual duplicate of what aria-describedby carries),
@@ -300,6 +320,30 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(
       const next = e.target.value;
       if (!isControlled) setInternal(next);
       onChange?.(next);
+      const caret = e.target.selectionStart ?? next.length;
+      if (!shouldShowSlashMenu(next, caret, composingRef.current)) {
+        setSlashOpen(false);
+        return;
+      }
+      const token = slashTokenAt(next, caret)!;
+      setSlashOpen(true);
+      setSlashQuery(token.query);
+      setSlashStart(token.start);
+      setSlashIndex(0);
+    };
+
+    const slashCommands = useMemo(
+      () => filterCommands(getSlashCommands(), slashQuery),
+      [slashQuery],
+    );
+    // Clamp on read: the list shrinks as the query narrows, and a stale
+    // index must not point past the end.
+    const slashActiveIndex =
+      slashCommands.length === 0 ? 0 : Math.min(slashIndex, slashCommands.length - 1);
+
+    const fillSlashCommand = (name: string) => {
+      applyComposerText(applyCommandFill(text, slashStart, name).text);
+      setSlashOpen(false);
     };
 
     const resetDraftAfterSubmit = () => {
@@ -468,6 +512,27 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(
       // dismissing the candidate window) belongs to the IME — it must
       // not submit the draft or disarm Goal mode.
       if (isImeCompositionKeydown(e)) return;
+      // While the completion list is up it owns the arrows / Enter / Tab /
+      // Esc. Enter fills, never sends — the GUI never runs a command.
+      if (slashOpen) {
+        const action = menuKeyAction(e.key, slashActiveIndex, slashCommands.length);
+        if (action?.type === "move") {
+          e.preventDefault();
+          setSlashIndex(action.index);
+          return;
+        }
+        if (action?.type === "close") {
+          e.preventDefault();
+          setSlashOpen(false);
+          return;
+        }
+        const picked = action?.type === "fill" ? slashCommands[action.index] : undefined;
+        if (picked) {
+          e.preventDefault();
+          fillSlashCommand(picked.name);
+          return;
+        }
+      }
       if (e.key === "Escape" && effectiveGoalArmed) {
         e.preventDefault();
         disarmGoal();
@@ -528,6 +593,14 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(
           // useImageAttachments; `isDropActive` below is fed from there.
         >
           {isDropActive && <ComposerDropOverlay imagesEnabled={imagesEnabled} />}
+          {slashOpen && (
+            <ComposerSlashMenu
+              commands={slashCommands}
+              activeIndex={slashActiveIndex}
+              onHover={setSlashIndex}
+              onFill={(command) => fillSlashCommand(command.name)}
+            />
+          )}
           {effectiveGoalArmed && (
             <ComposerGoalEyebrow
               budgetMinutes={goalBudgetMinutes}
@@ -579,6 +652,12 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(
             value={text}
             onChange={handleChange}
             onKeyDown={handleKeyDown}
+            onCompositionStart={() => {
+              composingRef.current = true;
+            }}
+            onCompositionEnd={() => {
+              composingRef.current = false;
+            }}
             onPaste={handlePaste}
             placeholder={resolvedPlaceholder}
             // Ghost affordances that the overlay can't carry itself:

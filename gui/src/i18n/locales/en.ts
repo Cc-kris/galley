@@ -530,6 +530,21 @@ export const enCopy: AppCopy = {
     tabSubtitle:
       "Let Galley read and operate your browser, using your existing login state",
   },
+  slash: {
+    menuTitle: "Commands",
+    noMatch: "No matching commands",
+    noMatchHint: "Keep typing, or press Enter to send as-is",
+    descContinue: "Resume the interrupted task",
+    descReview: "Review changes in the workspace",
+    descModel: "Switch model for this turn",
+    descExport: "Export this session",
+    descWorkspace: "Manage workspace folders",
+    descUpdate: "Update GA runtime components",
+    descAutorun: "Enter autonomous mode",
+    descMorphling: "Enable Morphling distillation",
+    descHive: "Multi-worker swarm on one cluster goal",
+    descConductor: "Orchestrate subagents for one task",
+  },
   composer: {
     modeMenuTitle: "Mode",
     modeEntryTooltip: "Mode: Goal / Hive / Conductor / Morphling / Autopilot",

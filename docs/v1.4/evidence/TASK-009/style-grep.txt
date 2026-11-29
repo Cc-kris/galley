@@ -1,0 +1,4 @@
+0 hits: all copy comes from i18n keys
+
+--- raw colors / arbitrary color utilities in new code ---
+0 hits: no raw colors or arbitrary color utilities
