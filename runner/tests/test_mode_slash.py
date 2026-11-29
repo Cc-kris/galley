@@ -55,3 +55,22 @@ def test_expand_returns_text_when_builder_declines():
         mode_slash.expand_mode_slash("/goal 目标", prompt_for=lambda c, a: None)
         == "/goal 目标"
     )
+
+def test_expand_ignores_a_polluted_frontends_module(monkeypatch):
+    """Regression: another test (or the TUI) may cache a `frontends` package.
+
+    Resolving through ``sys.modules`` made the expansion silently degrade to
+    verbatim text once that happened; loading the vendored file by path keeps
+    it working.
+    """
+    import sys
+    import types
+
+    mode_slash._prompt_for = None
+    mode_slash._loaded = False
+    bogus = types.ModuleType("frontends")
+    bogus.slash_cmds = types.ModuleType("frontends.slash_cmds")
+    monkeypatch.setitem(sys.modules, "frontends", bogus)
+    monkeypatch.setitem(sys.modules, "frontends.slash_cmds", bogus.slash_cmds)
+
+    assert "Hive" in mode_slash.expand_mode_slash("/hive 目标")

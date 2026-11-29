@@ -40,29 +40,58 @@ _prompt_for: Optional[Callable[[str, str], Optional[str]]] = None
 _loaded = False
 
 
+def _load_module_from_path(path: Path, name: str):
+    """Import a module straight from a file, bypassing package resolution.
+
+    ``sys.modules`` is process-global, so a suite that imported *some*
+    ``frontends`` package earlier would shadow the vendored one and silently
+    degrade every mode slash. Loading the file by path is deterministic.
+    """
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(name, path)
+    if spec is None or spec.loader is None:
+        return None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules.setdefault(name, module)
+    try:
+        spec.loader.exec_module(module)
+    except Exception:
+        return None
+    return module
+
+
 def _load_prompt_for() -> Optional[Callable[[str, str], Optional[str]]]:
     """Locate GA's ``slash_cmds.prompt_for``, once.
 
-    ``frontends`` is importable when the bridge runs inside GA's code dir
-    (the normal case). When it is not — unit tests, tooling — fall back to
-    the vendored copy under ``managed-ga/code``.
+    Prefers the vendored copy under ``managed-ga/code`` (the source of truth,
+    and dependency-free); otherwise tries the normal ``frontends`` import,
+    which is what the bridge sees when it runs inside GA's code dir.
     """
     global _prompt_for, _loaded
     if _loaded:
         return _prompt_for
     _loaded = True
-    try:
-        from frontends import slash_cmds  # type: ignore
-    except Exception:
-        slash_cmds = None  # type: ignore
-        if (_GA_CODE_DIR / "frontends" / "slash_cmds.py").is_file():
-            sys.path.insert(0, str(_GA_CODE_DIR))
-            try:
-                from frontends import slash_cmds  # type: ignore
-            except Exception:
-                slash_cmds = None  # type: ignore
-    if slash_cmds is not None and hasattr(slash_cmds, "prompt_for"):
-        _prompt_for = slash_cmds.prompt_for
+
+    module = None
+    vendored = _GA_CODE_DIR / "frontends" / "slash_cmds.py"
+    if vendored.is_file():
+        module = _load_module_from_path(vendored, "_galley_ga_slash_cmds")
+    if module is None or not hasattr(module, "prompt_for"):
+        try:
+            from frontends import slash_cmds as module  # type: ignore[no-redef]
+        except Exception:
+            module = None
+
+    if module is not None and hasattr(module, "prompt_for"):
+        _prompt_for = module.prompt_for
+    else:
+        # Never silent: a pass-through here would look like the menu works,
+        # while the mode never actually starts.
+        print(
+            "[mode_slash] GA slash_cmds unavailable; mode slashes pass through verbatim",
+            file=sys.stderr,
+        )
     return _prompt_for
 
 

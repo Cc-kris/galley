@@ -21,7 +21,7 @@
 | TASK-013 | 模式注册表 `modes.ts` 与调用序列化纯函数 | P0 | 组件/工具卡 | 无 | `gui/src/lib/modes.ts`、`gui/src/lib/modes.test.ts` | 已验收（94dcc4a2，14 tests） |
 | TASK-014 | 模式菜单：Goal 按钮改造 + 列出全部模式 | P0 | 页面卡 | TASK-013 已验收 | `gui/src/components/conversation/ComposerModeMenu.tsx`、`Composer.tsx` | 进行中（菜单+接线已提交，待真机可见性验收） |
 | TASK-015 | 模式参数行与运行标记 | P1 | 页面卡 | TASK-013/014 未实现 | `ComposerModeEyebrow.tsx`、`ModeRunMarkers.tsx` | 进行中（参数输入与 Esc 退出已随菜单落地，运行标记未做） |
-| TASK-016 | GA facade patch `0030` 与四个 GA 模式转发 | P0 | 后端接口卡 | 无（GA 侧补丁独立） | `managed-ga/code/frontends/galley_facade.py`、`runner/handlers.py` | 待开工 |
+
 | TASK-017 | P2P 组网：本机服务、配对码、连接与节点列表 | P0 | 后端接口卡 | 无 | `core/src/p2p/mod.rs`、`gui/src/components/screens/settings/P2PSection.tsx` | 待开工 |
 | TASK-018 | P2P 派活、结果回传与安全边界 | P0 | 功能卡 | TASK-017 未实现 | `core/src/p2p/dispatch.rs` | 待开工 |
 | TASK-019 | IM 三平台注册表扩容与 QQ/钉钉/企微接入 | P0 | 后端接口卡 | 无 | `core/src/im_supervisor/mod.rs`、`runner/managed_im_supervisor.py` | 待开工 |
