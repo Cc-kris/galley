@@ -374,4 +374,30 @@ impl GalleyApi for SqliteGalley {
     ) -> Result<crate::db::CostSummary> {
         self.cost_summary_db(group_by, &from, &to).await
     }
+
+    async fn start_review(
+        &self,
+        session_id: String,
+        scope: Option<String>,
+    ) -> Result<crate::db::ReviewRun> {
+        self.start_review_db(&session_id, scope.as_deref()).await
+    }
+
+    async fn finish_review(
+        &self,
+        run_id: String,
+        summary_json: Option<String>,
+        findings: Vec<crate::db::ReviewFindingInput>,
+    ) -> Result<crate::db::ReviewRun> {
+        self.finish_review_db(&run_id, summary_json.as_deref(), &findings)
+            .await
+    }
+
+    async fn get_review(&self, run_id: String) -> Result<Option<crate::db::ReviewRun>> {
+        self.get_review_db(&run_id).await
+    }
+
+    async fn dismiss_review(&self, run_id: String) -> Result<crate::db::ReviewRun> {
+        self.dismiss_review_db(&run_id).await
+    }
 }

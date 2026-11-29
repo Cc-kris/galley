@@ -144,6 +144,7 @@ mod prefs;
 mod message_cost;
 mod pricing;
 mod project;
+mod review;
 mod rows;
 mod schedule;
 mod search;
@@ -165,5 +166,10 @@ pub use message_cost::{compute_cost, snapshot_json, CostOutcome, TokenCounts};
 pub use pricing::{
     PriceRow, BUILTIN_PRICES, ERR_BUILTIN_IMMUTABLE, ERR_CURRENCY_UNSUPPORTED, ERR_INVALID_PRICE,
     ERR_TABLE_MISSING,
+};
+pub use review::{
+    normalize_severity, sort_findings, ReviewFinding, ReviewFindingInput, ReviewRun,
+    REVIEW_COMPLETED, REVIEW_DISMISSED, REVIEW_FAILED, REVIEW_IN_PROGRESS, REVIEW_RUNNING,
+    REVIEW_TIMEOUT,
 };
 pub use session::RenameTitleSource;

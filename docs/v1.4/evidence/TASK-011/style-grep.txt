@@ -1,0 +1,17 @@
+--- CJK literals in new component (copy must come from i18n) ---
+-> CJK literal count (code, not comments): 0
+
+--- hardcoded colours / inline styles ---
+-> hits: 0
+
+--- tailwind colour tokens used ---
+bg-brand-strong
+bg-hover
+bg-ink
+bg-ink-muted
+bg-surface
+border-line
+text-brand-strong
+text-ink
+text-ink-muted
+text-ink-soft

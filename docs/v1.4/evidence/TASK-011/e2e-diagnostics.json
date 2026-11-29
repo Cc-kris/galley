@@ -1,0 +1,11 @@
+{
+  "tool": "tsc --strict --noUnusedLocals on a deliberately broken file",
+  "findings": [
+    {
+      "file": "bad.ts",
+      "line": 2,
+      "severity": "error",
+      "message": "'unusedLocal' is declared but its value is never read."
+    }
+  ]
+}

@@ -563,4 +563,30 @@ pub trait GalleyApi: Send + Sync {
         from: String,
         to: String,
     ) -> Result<crate::db::CostSummary>;
+
+    // ---------------- v1.4 M1 · /review results (TASK-011) ----------------
+
+    /// Opens a review run for a session. Errors with
+    /// `invalid_args` whose message is `REVIEW_IN_PROGRESS` while another run
+    /// for the same session is still going.
+    async fn start_review(
+        &self,
+        session_id: String,
+        scope: Option<String>,
+    ) -> Result<crate::db::ReviewRun>;
+
+    /// Stores the agent's verdict (raw JSON + structured findings) and
+    /// returns the finished run.
+    async fn finish_review(
+        &self,
+        run_id: String,
+        summary_json: Option<String>,
+        findings: Vec<crate::db::ReviewFindingInput>,
+    ) -> Result<crate::db::ReviewRun>;
+
+    /// `Ok(None)` when the run id is unknown.
+    async fn get_review(&self, run_id: String) -> Result<Option<crate::db::ReviewRun>>;
+
+    /// Collapses the card for this run.
+    async fn dismiss_review(&self, run_id: String) -> Result<crate::db::ReviewRun>;
 }

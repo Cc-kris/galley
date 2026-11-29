@@ -1,0 +1,1 @@
+[{"file": "bad.ts", "line": 2, "severity": "error", "message": "'unusedLocal' is declared but its value is never read."}, {"file": "bad.ts", "line": 3, "severity": "error", "message": "Type 'number' is not assignable to type 'string'."}, {"file": "bad.ts", "line": 4, "severity": "error", "message": "Object is possibly 'undefined'."}]

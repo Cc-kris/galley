@@ -263,5 +263,17 @@ pub(crate) fn all() -> Vec<Migration> {
             sql: include_str!("../migrations/042_managed_model_advanced_layers.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 43,
+            description: "cost foundation: messages.model_id/cost_micros/price_snapshot + model_prices",
+            sql: include_str!("../migrations/043_cost_model_pricing.sql"),
+            kind: MigrationKind::Up,
+        },
+        Migration {
+            version: 44,
+            description: "review runs + findings (/review results)",
+            sql: include_str!("../migrations/044_review_findings.sql"),
+            kind: MigrationKind::Up,
+        },
     ]
 }

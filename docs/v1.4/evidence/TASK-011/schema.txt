@@ -1,0 +1,20 @@
+$ sqlite3 :memory: < core/migrations/044_review_findings.sql
+== review_runs ==
+0|id|TEXT|0||1
+1|session_id|TEXT|1||0
+2|scope|TEXT|1|''|0
+3|status|TEXT|1||0
+4|created_at|TEXT|1||0
+5|finished_at|TEXT|0||0
+6|summary_json|TEXT|0||0
+== review_findings ==
+0|id|TEXT|0||1
+1|run_id|TEXT|1||0
+2|file_path|TEXT|1||0
+3|line|INTEGER|0||0
+4|severity|TEXT|1||0
+5|message|TEXT|1||0
+6|created_at|TEXT|1||0
+== counts ==
+review_runs|7
+review_findings|7
