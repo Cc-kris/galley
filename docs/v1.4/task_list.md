@@ -17,7 +17,7 @@
 | TASK-009 | 斜杠命令注册表与输入补全菜单 | P0 | 页面卡 | TASK-013 未实现（共用注册表） | `gui/src/lib/slash-commands.ts`、`ComposerSlashMenu.tsx` | 已完成（9fbec7dd） |
 | TASK-010 | `/continue` 继续上次中断任务 | P0 | 功能卡 | TASK-009 未实现 | `gui/src/lib/continue-intent.ts`、`core/src/commands/session.rs` | 已完成（185bfca4） |
 | TASK-011 | `/review` 代码审查命令 | P0 | 功能卡 | TASK-009 未实现 | `core/src/db/review.rs`、`gui/src/components/conversation/ReviewCard.tsx` | 已完成（3862d81d） |
-| TASK-012 | `/model`、`/export`、`/workspace` 三命令 | P1 | 功能卡 | TASK-009 未实现 | `gui/src/lib/slash-commands.ts` 及相关面板 | 待开工 |
+| TASK-012 | `/model`、`/export`、`/workspace` 三命令 | P1 | 功能卡 | TASK-009 未实现 | `gui/src/lib/slash-commands.ts` 及相关面板 | 已完成（2fc7eee9） |
 | TASK-013 | 模式注册表 `modes.ts` 与调用序列化纯函数 | P0 | 组件/工具卡 | 无 | `gui/src/lib/modes.ts`、`gui/src/lib/modes.test.ts` | 已验收（94dcc4a2，14 tests） |
 | TASK-014 | 模式菜单：Goal 按钮改造 + 列出全部模式 | P0 | 页面卡 | TASK-013 已验收 | `gui/src/components/conversation/ComposerModeMenu.tsx`、`Composer.tsx` | 进行中（菜单+接线已提交，待真机可见性验收） |
 | TASK-015 | 模式参数行与运行标记 | P1 | 页面卡 | TASK-013/014 未实现 | `ComposerModeEyebrow.tsx`、`ModeRunMarkers.tsx` | 进行中（参数输入与 Esc 退出已随菜单落地，运行标记未做） |

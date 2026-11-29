@@ -1,0 +1,2 @@
+$ cd gui && npx eslint src --max-warnings 0
+exit=0（无输出即无错误无警告）
