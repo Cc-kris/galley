@@ -15,6 +15,8 @@ import { ComposerAddMenu } from "@/components/conversation/ComposerAddMenu";
 import { ComposerDropOverlay } from "@/components/conversation/ComposerDropOverlay";
 import { ComposerFooterHint } from "@/components/conversation/ComposerFooterHint";
 import { ComposerGoalControls } from "@/components/conversation/ComposerGoalControls";
+import { ComposerModeMenu } from "@/components/conversation/ComposerModeMenu";
+import { serializeModeInvocation, type ModeId } from "@/lib/modes";
 import { ComposerGoalEyebrow } from "@/components/conversation/ComposerGoalEyebrow";
 import { ComposerImageStrip } from "@/components/conversation/ComposerImageStrip";
 import { ComposerQueueStrip } from "@/components/conversation/ComposerQueueStrip";
@@ -339,6 +341,12 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(
       }
     };
 
+    // Mode menu state. Goal stays on its own native path (budget wheel,
+    // goal engine); the four GA modes ride along as `/slash` text. Only
+    // one mode may be armed at a time, so arming either clears the other.
+    const [armedMode, setArmedMode] = useState<ModeId | null>(null);
+    const [modeArg, setModeArg] = useState("");
+
     const [promptsOpen, setPromptsOpen] = useState(false);
     const focusTextarea = () => {
       requestAnimationFrame(() => textareaRef.current?.focus());
@@ -436,6 +444,19 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(
         void launchGoal();
         return;
       }
+      // A non-goal mode turns the turn into `/cmd arg`. Goal itself never
+      // reaches here: it takes the native launchGoal path above.
+      if (armedMode && armedMode !== "goal") {
+        const serialized = serializeModeInvocation(armedMode, modeArg);
+        if (!serialized.ok) return;
+        const acceptedMode = onSubmit?.(
+          serialized.invocation.text,
+          pendingImages,
+        );
+        if (acceptedMode === false) return;
+        resetDraftAfterSubmit();
+        return;
+      }
       const submittedText = trimmed || copy.composer.imageOnlyFallback;
       const accepted = onSubmit?.(submittedText, pendingImages);
       if (accepted === false) return;
@@ -450,6 +471,12 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(
       if (e.key === "Escape" && effectiveGoalArmed) {
         e.preventDefault();
         disarmGoal();
+        return;
+      }
+      if (e.key === "Escape" && armedMode) {
+        e.preventDefault();
+        setArmedMode(null);
+        setModeArg("");
         return;
       }
       // Accept the ghost suggestion. Only reachable while the textarea
@@ -633,15 +660,39 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(
             {goal && <GoalContextBadge goal={goal} />}
 
             <div className="ml-auto flex shrink-0 items-center gap-1.5">
-              <ComposerGoalControls
-                canShowGoalEntry={canShowGoalEntry}
-                effectiveGoalArmed={effectiveGoalArmed}
-                goalBlockedByActive={goalBlockedByActive}
-                goalEntryDisabled={goalEntryDisabled}
-                requiresModelConfig={requiresModelConfig}
-                stopMode={stopMode}
-                onArmToggle={handleGoalArmToggle}
+              <ComposerModeMenu
+                armedMode={armedMode}
+                modeArg={modeArg}
+                disabled={disabled || stopMode || goalSubmitting}
+                onArm={(mode, arg) => {
+                  if (mode === "goal") {
+                    setArmedMode(null);
+                    setModeArg("");
+                    // Native goal owns the budget wheel; hand off rather
+                    // than duplicating its launch path here.
+                    if (!effectiveGoalArmed) handleGoalArmToggle();
+                    return;
+                  }
+                  if (effectiveGoalArmed) disarmGoal();
+                  setArmedMode(mode);
+                  setModeArg(arg);
+                }}
+                onDisarm={() => {
+                  setArmedMode(null);
+                  setModeArg("");
+                }}
               />
+              {effectiveGoalArmed && (
+                <ComposerGoalControls
+                  canShowGoalEntry={canShowGoalEntry}
+                  effectiveGoalArmed={effectiveGoalArmed}
+                  goalBlockedByActive={goalBlockedByActive}
+                  goalEntryDisabled={goalEntryDisabled}
+                  requiresModelConfig={requiresModelConfig}
+                  stopMode={stopMode}
+                  onArmToggle={handleGoalArmToggle}
+                />
+              )}
               <ComposerActionSlot
                 stopMode={stopMode}
                 isSideQuestion={sideQuestionStaged}

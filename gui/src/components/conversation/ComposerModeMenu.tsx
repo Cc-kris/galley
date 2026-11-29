@@ -1,0 +1,264 @@
+import * as Popover from "@radix-ui/react-popover";
+import { Check, Target } from "@phosphor-icons/react";
+import { useEffect, useState } from "react";
+
+import {
+  COMPOSER_GOAL_BUTTON_ARMED,
+  COMPOSER_TERTIARY_ICON_BUTTON,
+} from "@/components/conversation/composer-styles";
+import { TooltipLabel } from "@/components/ui/tooltip";
+import type { AppCopy } from "@/i18n/types";
+import { useCopy } from "@/lib/i18n";
+import { MODE_IDS, getMode, type ModeId } from "@/lib/modes";
+import { cn } from "@/lib/utils";
+
+/**
+ * Single entry point for every execution mode the composer can run in.
+ *
+ * Before this component each mode had its own affordance: a Goal chip, a
+ * `/hive` typed by hand, a `/conductor` memorised from docs. They now hang
+ * off one button — the former Goal toggle — so "which modes exist" is
+ * answered by the registry in `lib/modes.ts` and nowhere else.
+ *
+ * The menu never submits on its own: it reports the armed mode upward and
+ * the composer decides how to send it (native goal vs `/slash` text).
+ */
+
+interface ModeDescription {
+  name: string;
+  desc: string;
+  hint: string;
+}
+
+function describeModes(copy: AppCopy): Record<ModeId, ModeDescription> {
+  return {
+    goal: {
+      name: copy.composer.modeGoalName,
+      desc: copy.composer.modeGoalDesc,
+      hint: copy.composer.modeGoalArgHint,
+    },
+    hive: {
+      name: copy.composer.modeHiveName,
+      desc: copy.composer.modeHiveDesc,
+      hint: copy.composer.modeHiveArgHint,
+    },
+    conductor: {
+      name: copy.composer.modeConductorName,
+      desc: copy.composer.modeConductorDesc,
+      hint: copy.composer.modeConductorArgHint,
+    },
+    morphling: {
+      name: copy.composer.modeMorphlingName,
+      desc: copy.composer.modeMorphlingDesc,
+      hint: copy.composer.modeMorphlingArgHint,
+    },
+    autorun: {
+      name: copy.composer.modeAutorunName,
+      desc: copy.composer.modeAutorunDesc,
+      hint: copy.composer.modeAutorunArgHint,
+    },
+  };
+}
+
+export interface ComposerModeMenuProps {
+  /** Mode currently armed on the composer, or null for plain chat. */
+  armedMode: ModeId | null;
+  /** Free-text argument carried by the armed mode. */
+  modeArg: string;
+  /** Busy sessions cannot change modes mid-run. */
+  disabled: boolean;
+  onArm: (mode: ModeId, arg: string) => void;
+  onDisarm: () => void;
+}
+
+export function ComposerModeMenu({
+  armedMode,
+  modeArg,
+  disabled,
+  onArm,
+  onDisarm,
+}: ComposerModeMenuProps) {
+  const copy = useCopy();
+  const descriptions = describeModes(copy);
+  const [open, setOpen] = useState(false);
+  const [draftMode, setDraftMode] = useState<ModeId | null>(armedMode);
+  const [draftArg, setDraftArg] = useState(modeArg);
+
+  // Re-sync the draft when the armed mode changes from outside (e.g. the
+  // run finished and the composer dropped back to plain chat).
+  useEffect(() => {
+    if (!open) {
+      setDraftMode(armedMode);
+      setDraftArg(modeArg);
+    }
+  }, [armedMode, modeArg, open]);
+
+  const armedLabel = armedMode ? descriptions[armedMode].name : null;
+  // Each mode carries its own ceiling: `/hive` targets are short, a
+  // `/conductor` task description is not.
+  const argLimit = draftMode ? getMode(draftMode).maxArgLength : 0;
+  const tooLong = draftArg.length > argLimit;
+  const needsArg = draftMode !== null && draftMode !== "goal";
+  const canArm = draftMode !== null && !tooLong && !disabled;
+
+  const handleArm = () => {
+    if (!draftMode || !canArm) return;
+    onArm(draftMode, draftArg);
+    setOpen(false);
+  };
+
+  return (
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <TooltipLabel
+        text={
+          armedLabel
+            ? `${copy.composer.modeArmedPrefix}：${armedLabel}`
+            : copy.composer.modeEntryTooltip
+        }
+      >
+        <Popover.Trigger asChild>
+          <button
+            type="button"
+            aria-label={copy.composer.modeEntryTooltip}
+            aria-haspopup="menu"
+            aria-expanded={open}
+            disabled={disabled}
+            className={cn(
+              COMPOSER_TERTIARY_ICON_BUTTON,
+              armedMode && COMPOSER_GOAL_BUTTON_ARMED,
+            )}
+          >
+            <Target size={16} weight={armedMode ? "fill" : "regular"} />
+          </button>
+        </Popover.Trigger>
+      </TooltipLabel>
+      <Popover.Portal>
+        <Popover.Content
+          side="top"
+          align="start"
+          sideOffset={8}
+          className="galley-pop-in z-50 w-[300px] rounded-md border border-line bg-elevated p-1 shadow-elevated outline-none"
+        >
+          <div
+            role="menu"
+            aria-label={copy.composer.modeMenuTitle}
+            className="flex flex-col"
+          >
+            {MODE_IDS.map((id) => {
+              const selected = draftMode === id;
+              const active = armedMode === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={selected}
+                  onClick={() => {
+                    setDraftMode(id);
+                    if (id === "goal") setDraftArg("");
+                  }}
+                  className={cn(
+                    "flex w-full items-start gap-2 rounded px-2 py-1.5 text-left",
+                    "transition-colors",
+                    selected ? "bg-hover" : "hover:bg-hover",
+                  )}
+                >
+                  <span className="mt-0.5 flex h-3 w-3 shrink-0 items-center justify-center">
+                    {selected ? (
+                      <Check size={12} className="text-brand" />
+                    ) : (
+                      <span className="h-1 w-1 rounded-full bg-ink-soft/40" />
+                    )}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-baseline gap-1.5">
+                      <span className="text-[12px] font-medium text-ink">
+                        {descriptions[id].name}
+                      </span>
+                      {active && (
+                        <span className="text-[10px] uppercase tracking-wide text-brand">
+                          {copy.composer.modeArmedPrefix}
+                        </span>
+                      )}
+                    </span>
+                    <span className="mt-0.5 block text-[11px] leading-snug text-ink-soft">
+                      {descriptions[id].desc}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {needsArg && draftMode && (
+            <div className="mt-1 border-t border-line px-2 pb-1 pt-2">
+              <label
+                htmlFor="composer-mode-arg"
+                className="mb-1 block text-[11px] text-ink-soft"
+              >
+                {copy.composer.modeArgLabel}
+              </label>
+              <input
+                id="composer-mode-arg"
+                value={draftArg}
+                onChange={(event) => setDraftArg(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    handleArm();
+                  }
+                }}
+                placeholder={descriptions[draftMode].hint}
+                className={cn(
+                  "w-full rounded border bg-surface px-2 py-1 text-[12px] text-ink",
+                  "placeholder:text-ink-soft/70 focus:outline-none",
+                  tooLong ? "border-danger" : "border-line focus:border-brand/45",
+                )}
+              />
+              <div className="mt-1 flex items-center justify-between text-[10px] text-ink-soft">
+                <span>{copy.composer.modeArgOptional}</span>
+                <span className={tooLong ? "text-danger" : undefined}>
+                  {draftArg.length}/{argLimit}
+                </span>
+              </div>
+              {tooLong && (
+                <p className="mt-1 text-[10px] text-danger">
+                  {copy.composer.modeArgTooLong(argLimit)}
+                </p>
+              )}
+            </div>
+          )}
+
+          <div className="mt-1 flex items-center gap-1 border-t border-line px-1 pt-1">
+            {armedMode && (
+              <button
+                type="button"
+                onClick={() => {
+                  onDisarm();
+                  setOpen(false);
+                }}
+                className="rounded px-2 py-1 text-[11px] text-ink-soft hover:bg-hover hover:text-ink"
+              >
+                {copy.composer.modeDisarm}
+              </button>
+            )}
+            <span className="flex-1" />
+            <button
+              type="button"
+              onClick={handleArm}
+              disabled={!canArm}
+              className={cn(
+                "rounded px-2.5 py-1 text-[11px] font-medium",
+                canArm
+                  ? "bg-brand text-white hover:bg-brand-strong"
+                  : "bg-hover text-ink-soft/60",
+              )}
+            >
+              {copy.composer.modeArm}
+            </button>
+          </div>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}
