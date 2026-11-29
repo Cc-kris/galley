@@ -1,6 +1,29 @@
 import type { AppCopy } from "@/i18n/types";
 
 export const enCopy: AppCopy = {
+  workspace: {
+    addFolder: "Add folder",
+    remove: "Remove",
+    reveal: "Reveal in Finder",
+    empty: "No folders yet. Add a project folder to start.",
+    moreItems: "{n} more items not shown",
+    missing: "Folder not found",
+    unreadable: "Can't read",
+    limit: "Up to 12 folders",
+    largeFile: "Large file opened in the default app.",
+  },
+  taskPanel: {
+    empty: "No plan in this session yet.",
+    pending: "To do",
+    running: "In progress",
+    done: "Done",
+  },
+  sessionPanel: {
+    search: "Search sessions",
+    empty: "No sessions yet.",
+    messages: "{n} messages",
+  },
+
   costPanel: {
     totalCost: "Total cost",
     tokens: "Tokens",

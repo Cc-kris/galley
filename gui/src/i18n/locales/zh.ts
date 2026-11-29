@@ -1,4 +1,27 @@
 export const zhCopy = {
+  workspace: {
+    addFolder: "添加目录",
+    remove: "移除",
+    reveal: "在访达中显示",
+    empty: "还没有登记目录。添加一个项目文件夹开始。",
+    moreItems: "还有 {n} 项未显示",
+    missing: "目录不存在",
+    unreadable: "无法读取",
+    limit: "最多登记 12 个目录",
+    largeFile: "文件较大，已用系统默认程序打开。",
+  },
+  taskPanel: {
+    empty: "这个会话还没有计划。",
+    pending: "待办",
+    running: "进行中",
+    done: "完成",
+  },
+  sessionPanel: {
+    search: "搜索会话",
+    empty: "还没有会话。",
+    messages: "{n} 条消息",
+  },
+
   costPanel: {
     totalCost: "总成本",
     tokens: "总 token",

@@ -42,6 +42,9 @@ import {
   extractPreamble,
 } from "@/lib/ipc/ga-output-cleaning";
 import { mendStreamingMarkdown } from "@/lib/mend-streaming-markdown";
+import { SessionRailPanel } from "@/components/conversation/workspace/SessionRailPanel";
+import { TaskPanel } from "@/components/conversation/workspace/TaskPanel";
+import { WorkspacePanel } from "@/components/conversation/workspace/WorkspacePanel";
 import { RightRail } from "@/components/layout/RightRail";
 import { CostPanel } from "@/components/conversation/workspace/CostPanel";
 import { stepLimitTailVisible } from "@/lib/step-limit";
@@ -736,6 +739,9 @@ function MainViewContent({
       <RightRail
         panels={{
           cost: <CostPanel sessionId={activeSessionId ?? null} messageCount={turns.length} />,
+          workspace: <WorkspacePanel />,
+          task: <TaskPanel />,
+          session: <SessionRailPanel />,
         }}
       />
     </div>
