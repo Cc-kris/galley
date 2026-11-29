@@ -1,0 +1,8 @@
+--- CJK literals in new code (copy must come from i18n) ---
+0 hits: all copy comes from i18n keys
+
+--- raw colors / arbitrary color utilities ---
+0 hits: token classes only
+
+--- undefined tailwind tokens ---
+bg-surface

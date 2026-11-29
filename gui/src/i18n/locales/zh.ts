@@ -509,6 +509,14 @@ export const zhCopy = {
       "请打开百度，搜索今天的天气，并告诉我结果。不要用代码或外部 API 查询。",
     tabSubtitle: "让 Galley 读取和操作你的浏览器，并沿用你的登录态",
   },
+  continuePrompt: {
+    bar: "上次任务未完成：{summary}",
+    button: "继续",
+    nothing: "没有找到可继续的片段，已按普通消息处理。",
+    already: "已在继续同一任务。",
+    toolFailed: "{tool} 执行失败",
+    stopped: "已在执行中停止",
+  },
   slash: {
     menuTitle: "命令",
     noMatch: "没有匹配的命令",

@@ -530,6 +530,14 @@ export const enCopy: AppCopy = {
     tabSubtitle:
       "Let Galley read and operate your browser, using your existing login state",
   },
+  continuePrompt: {
+    bar: "Unfinished work: {summary}",
+    button: "Continue",
+    nothing: "Nothing to resume; sent as a normal message.",
+    already: "Already continuing this task.",
+    toolFailed: "{tool} failed",
+    stopped: "Stopped while running",
+  },
   slash: {
     menuTitle: "Commands",
     noMatch: "No matching commands",
