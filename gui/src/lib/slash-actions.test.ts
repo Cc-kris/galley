@@ -1,0 +1,376 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import {
+  dispatchLocalCommand,
+  exportFileName,
+  hasExportableContent,
+  parseExportArgs,
+  parseLocalCommand,
+  resolveModelPick,
+  runExportFlow,
+  selectTurnsForExport,
+  turnsToJson,
+  turnsToMarkdown,
+  runLocalCommand,
+  type ExportMeta,
+} from "@/lib/slash-actions";
+import { useMessagesStore } from "@/stores/messages";
+import { useRuntimeStore, type LLMOption } from "@/stores/runtime";
+import { useSessionsStore } from "@/stores/sessions";
+import { makeSession } from "@/test/factories";
+import { resetStores } from "@/test/store-reset";
+import type { Turn } from "@/types/conversation";
+
+function handlers(overrides: Partial<Parameters<typeof runLocalCommand>[1]> = {}) {
+  return {
+    hasActiveSession: true,
+    hasExportableContent: true,
+    openModelPicker: vi.fn(),
+    openExportDialog: vi.fn(),
+    focusWorkspace: vi.fn(),
+    ...overrides,
+  };
+}
+
+const conv: Turn[] = [
+  { role: "user", content: "帮我看看这个报错" },
+  {
+    role: "agent",
+    tools: [{ id: "t1", name: "file_read", status: "success-historical", summary: "读取 core/src/db/mod.rs" }],
+    finalAnswer: "原因是迁移文件没加进 db_migrations。",
+    thinking: "先读迁移注册表",
+  },
+  { role: "system", content: "会话已切换到 managed runtime", variant: "system" },
+];
+
+const meta: ExportMeta = {
+  sessionId: "sess_1",
+  title: "迁移报错排查",
+  exportedAt: "2026-11-29T10:00:00.000Z",
+  llmDisplayName: "Claude Sonnet",
+};
+
+describe("parseLocalCommand", () => {
+  it("splits name and args", () => {
+    expect(parseLocalCommand("/export json recent")).toEqual({
+      name: "export",
+      args: "json recent",
+    });
+    expect(parseLocalCommand("  /model  ")).toEqual({ name: "model", args: "" });
+  });
+
+  it("returns null when the text is not a slash command", () => {
+    expect(parseLocalCommand("hello")).toBeNull();
+  });
+});
+
+describe("runLocalCommand", () => {
+  it("/model opens the picker once and never sends a message", () => {
+    const h = handlers();
+    expect(runLocalCommand("/model", h)).toEqual({ kind: "model" });
+    expect(h.openModelPicker).toHaveBeenCalledTimes(1);
+    expect(h.openExportDialog).not.toHaveBeenCalled();
+  });
+
+  it("/export opens the dialog with no format preselected", () => {
+    const h = handlers();
+    expect(runLocalCommand("/export", h)).toEqual({
+      kind: "export",
+      request: { format: null, scope: "all" },
+    });
+    expect(h.openExportDialog).toHaveBeenCalledWith({ format: null, scope: "all" });
+  });
+
+  it("/export json recent preselects both options", () => {
+    const h = handlers();
+    runLocalCommand("/export json recent", h);
+    expect(h.openExportDialog).toHaveBeenCalledWith({ format: "json", scope: "recent" });
+  });
+
+  it("/workspace focuses the rail", () => {
+    const h = handlers();
+    expect(runLocalCommand("/workspace", h)).toEqual({ kind: "workspace" });
+    expect(h.focusWorkspace).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves /continue and /review to the agent", () => {
+    const h = handlers();
+    expect(runLocalCommand("/continue", h)).toEqual({ kind: "not-local" });
+    expect(runLocalCommand("/review", h)).toEqual({ kind: "not-local" });
+    expect(h.openModelPicker).not.toHaveBeenCalled();
+    expect(h.focusWorkspace).not.toHaveBeenCalled();
+  });
+
+  it("does not open /model or /export without a session", () => {
+    const h = handlers({ hasActiveSession: false });
+    expect(runLocalCommand("/model", h)).toEqual({ kind: "not-local" });
+    expect(runLocalCommand("/export", h)).toEqual({ kind: "not-local" });
+  });
+
+  it("never reaches the save dialog for an empty conversation", () => {
+    const h = handlers({ hasExportableContent: false });
+    expect(runLocalCommand("/export", h)).toEqual({ kind: "export-empty" });
+    expect(h.openExportDialog).not.toHaveBeenCalled();
+  });
+
+  it("ignores unknown export words", () => {
+    expect(parseExportArgs("please json")).toEqual({ format: "json", scope: "all" });
+  });
+});
+
+describe("export payloads", () => {
+  it("json carries the five predictable fields", () => {
+    const parsed = JSON.parse(turnsToJson(conv, meta));
+    expect(Object.keys(parsed).sort()).toEqual([
+      "exportedAt",
+      "llmDisplayName",
+      "sessionId",
+      "title",
+      "turns",
+    ]);
+    expect(parsed.turns).toHaveLength(3);
+  });
+
+  it("markdown has a header plus one section per role", () => {
+    const md = turnsToMarkdown(conv, meta);
+    expect(md.startsWith("# 迁移报错排查")).toBe(true);
+    expect(md).toContain("## 你");
+    expect(md).toContain("## Galley");
+    expect(md).toContain("## 系统");
+    expect(md).toContain("file_read");
+    expect(md).toContain("原因是迁移文件没加进 db_migrations。");
+  });
+
+  it("an empty conversation is not exportable", () => {
+    expect(hasExportableContent([])).toBe(false);
+    expect(hasExportableContent([{ role: "user", content: "   " }])).toBe(false);
+    expect(hasExportableContent(conv)).toBe(true);
+  });
+
+  it("recent keeps only the tail", () => {
+    const many: Turn[] = Array.from({ length: 60 }, (_, i) => ({
+      role: "user" as const,
+      content: `m${i}`,
+    }));
+    expect(selectTurnsForExport(many, "recent")).toHaveLength(50);
+    expect(selectTurnsForExport(many, "recent")[0]).toEqual({ role: "user", content: "m10" });
+    expect(selectTurnsForExport(many, "all")).toHaveLength(60);
+  });
+
+  it("file names are safe and carry the date and the time", () => {
+    const stamp = new Date(2026, 10, 29, 13, 45);
+    const name = exportFileName({ ...meta, title: "a/b:c*?\"d" }, "markdown", stamp);
+    expect(name).toBe("galley-a-b-c-d-20261129-1345.md");
+    expect(exportFileName(meta, "json", stamp)).toBe(
+      "galley-迁移报错排查-20261129-1345.json",
+    );
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * TASK-012 acceptance
+ * ------------------------------------------------------------------ */
+
+const richConv: Turn[] = [
+  {
+    role: "user",
+    content: "帮我看下这段代码",
+    attachments: [
+      {
+        id: "att_1",
+        messageId: "msg_1",
+        sessionId: "sess_1",
+        kind: "image",
+        path: "/tmp/shot.png",
+        mimeType: "image/png",
+        byteSize: 2048,
+        createdAt: "2026-11-29T10:00:00.000Z",
+      },
+    ],
+  },
+  {
+    role: "agent",
+    tools: [],
+    finalAnswer: "问题在这里：\n\n```ts\nconst x = 1;\n```",
+  },
+];
+
+describe("acceptance 1: the three commands never create a message", () => {
+  beforeEach(() => {
+    resetStores();
+    useSessionsStore.setState({
+      sessions: [makeSession({ id: "s-test", gaRuntimeKind: "managed" })],
+      activeSessionId: "s-test",
+    });
+    useMessagesStore.getState().ensureMessages("s-test");
+  });
+
+  it("keeps the message count at +0 for /model, /export and /workspace", () => {
+    const sid = "s-test";
+    const before = useMessagesStore.getState().byId[sid].turns.length;
+
+    for (const text of ["/model", "/export", "/workspace"]) {
+      // This is what the composer does: the dispatcher decides, and a
+      // message is only appended when it hands text back.
+      const { sendText } = dispatchLocalCommand(text, handlers());
+      if (sendText !== null) {
+        useMessagesStore.getState().appendUserTurnExternal(sid, sendText);
+      }
+    }
+
+    expect(useMessagesStore.getState().byId[sid].turns.length - before).toBe(0);
+  });
+
+  it("fires the right-rail action exactly once for /workspace", () => {
+    const h = handlers();
+    const { outcome } = dispatchLocalCommand("/workspace", h);
+    expect(outcome.kind).toBe("workspace");
+    expect(h.focusWorkspace).toHaveBeenCalledTimes(1);
+  });
+
+  it("still sends an ordinary message", () => {
+    const { outcome, sendText } = dispatchLocalCommand("帮我看看这个报错", handlers());
+    expect(outcome.kind).toBe("not-local");
+    expect(sendText).toBe("帮我看看这个报错");
+  });
+});
+
+describe("acceptance 2: markdown structure", () => {
+  it("has a title, the body, the code block and the separators", () => {
+    const md = turnsToMarkdown(richConv, meta);
+    // 标题
+    expect(md.startsWith("# 迁移报错排查")).toBe(true);
+    // 正文
+    expect(md).toContain("帮我看下这段代码");
+    expect(md).toContain("## Galley");
+    // 代码块
+    expect(md).toContain("```ts");
+    expect(md).toContain("const x = 1;");
+    // 分隔（头部一个 + 两段之间一个）
+    expect(md.split("---").length - 1).toBeGreaterThanOrEqual(2);
+    expect(md).toContain("\n---\n");
+    // 图片消息也在
+    expect(md).toContain("/tmp/shot.png");
+  });
+});
+
+describe("acceptance 4: switching the model touches this session only", () => {
+  const cached: LLMOption[] = [
+    { index: 0, key: "alpha", name: "Native/alpha", displayName: "Alpha", isCurrent: true },
+    { index: 1, key: "beta", name: "Native/beta", displayName: "Beta", isCurrent: false },
+  ];
+
+  beforeEach(() => {
+    resetStores();
+    useSessionsStore.setState({
+      sessions: [makeSession({ id: "s-managed", gaRuntimeKind: "managed" })],
+      activeSessionId: "s-managed",
+    });
+    useRuntimeStore.setState({
+      cachedLLMs: cached,
+      cachedLLMDisplayName: "Alpha",
+    });
+    useRuntimeStore.getState().ensureRuntime("s-managed", {
+      cachedLLMs: cached,
+      persistedKey: "alpha",
+    });
+  });
+
+  it("changes the session model and leaves the global default at diff 0", () => {
+    const globalBefore = useRuntimeStore.getState().cachedLLMDisplayName;
+
+    useRuntimeStore.getState().selectLLMForSession("s-managed", 1);
+
+    const after = useRuntimeStore.getState();
+    // 本会话的模型变了
+    expect(after.byId["s-managed"].llmDisplayName).toBe("Beta");
+    // 全局默认值差 0
+    expect(after.cachedLLMDisplayName.length - globalBefore.length).toBe(0);
+    expect(after.cachedLLMDisplayName).toBe(globalBefore);
+  });
+});
+
+describe("acceptance 5: the export flow", () => {
+  it("never reaches the save dialog for an empty conversation", async () => {
+    const saveDialog = vi.fn();
+    const writeTextFile = vi.fn();
+
+    const result = await runExportFlow({
+      turns: [],
+      meta,
+      format: "markdown",
+      scope: "all",
+      deps: { saveDialog, writeTextFile },
+    });
+
+    expect(result).toEqual({ kind: "empty" });
+    expect(saveDialog).not.toHaveBeenCalled();
+    expect(writeTextFile).not.toHaveBeenCalled();
+  });
+
+  it("writes the picked file", async () => {
+    const saveDialog = vi.fn().mockResolvedValue("/tmp/galley-out.md");
+    const writeTextFile = vi.fn().mockResolvedValue(undefined);
+
+    const result = await runExportFlow({
+      turns: richConv,
+      meta,
+      format: "markdown",
+      scope: "all",
+      deps: { saveDialog, writeTextFile },
+    });
+
+    expect(result).toEqual({ kind: "saved", fileName: "galley-out.md" });
+    expect(saveDialog).toHaveBeenCalledTimes(1);
+    expect(writeTextFile).toHaveBeenCalledTimes(1);
+    expect(writeTextFile.mock.calls[0][1]).toContain("# 迁移报错排查");
+  });
+
+  it("treats a cancelled dialog as a no-op", async () => {
+    const saveDialog = vi.fn().mockResolvedValue(null);
+    const writeTextFile = vi.fn();
+
+    const result = await runExportFlow({
+      turns: richConv,
+      meta,
+      format: "json",
+      scope: "all",
+      deps: { saveDialog, writeTextFile },
+    });
+
+    expect(result).toEqual({ kind: "cancelled" });
+    expect(writeTextFile).not.toHaveBeenCalled();
+  });
+
+  it("reports a refused write instead of throwing", async () => {
+    const saveDialog = vi.fn().mockResolvedValue("/readonly/out.json");
+    const writeTextFile = vi.fn().mockRejectedValue(new Error("EACCES"));
+
+    const result = await runExportFlow({
+      turns: richConv,
+      meta,
+      format: "json",
+      scope: "all",
+      deps: { saveDialog, writeTextFile },
+    });
+
+    expect(result).toEqual({ kind: "write-denied" });
+  });
+});
+
+describe("model pick resolution", () => {
+  const options = [
+    { index: 0, name: "Native/claude", displayName: "Claude" },
+    { index: 1, name: "Native/gpt", displayName: "GPT" },
+  ];
+
+  it("matches a model by name or display name", () => {
+    expect(resolveModelPick(options, "gpt")?.index).toBe(1);
+    expect(resolveModelPick(options, "claude")?.index).toBe(0);
+  });
+
+  it("returns null for an empty or unknown query", () => {
+    expect(resolveModelPick(options, "  ")).toBeNull();
+    expect(resolveModelPick(options, "llama")).toBeNull();
+  });
+});

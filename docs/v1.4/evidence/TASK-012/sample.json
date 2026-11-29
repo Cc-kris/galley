@@ -1,0 +1,29 @@
+{
+  "sessionId": "sess_20261129_120000",
+  "title": "迁移报错排查",
+  "exportedAt": "2026-11-29T12:00:00.000Z",
+  "llmDisplayName": "Native/default",
+  "turns": [
+    {
+      "role": "user",
+      "content": "帮我看下这段代码",
+      "attachments": [
+        {
+          "id": "att_1",
+          "messageId": "msg_1",
+          "sessionId": "sess_20261129_120000",
+          "kind": "image",
+          "path": "/tmp/shot.png",
+          "mimeType": "image/png",
+          "byteSize": 2048,
+          "createdAt": "2026-11-29T11:59:00.000Z"
+        }
+      ]
+    },
+    {
+      "role": "agent",
+      "tools": [],
+      "finalAnswer": "问题在这里：\n\n```ts\nconst x = 1;\n```"
+    }
+  ]
+}

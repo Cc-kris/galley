@@ -174,6 +174,12 @@ export function RightRailView({
 
 export interface RightRailProps {
   panels?: Partial<Record<RightRailTab, ReactNode>>;
+  /**
+   * Bumped by the owner to focus the rail on a specific tab (TASK-012:
+   * the `/workspace` slash command). The value itself is irrelevant —
+   * only a change matters, so the first render never forces the rail open.
+   */
+  focusSignal?: number;
   /** Injected for tests; defaults to `window.localStorage`. */
   storage?: PrefsStorage | null;
   /** Injected for tests; defaults to the window width. */
@@ -184,7 +190,12 @@ export interface RightRailProps {
  * Container: owns the persisted prefs + responsive state and the ⌘/Ctrl+\
  * shortcut. Everything visual is in `RightRailView`.
  */
-export function RightRail({ panels, storage, viewportWidth }: RightRailProps) {
+export function RightRail({
+  panels,
+  storage,
+  viewportWidth,
+  focusSignal = 0,
+}: RightRailProps) {
   const store =
     storage === undefined
       ? typeof window === "undefined"
@@ -193,6 +204,57 @@ export function RightRail({ panels, storage, viewportWidth }: RightRailProps) {
       : storage;
 
   const [prefs, setPrefs] = useState(() => readRightRailPrefs(store));
+  // `/workspace` focuses the rail: open it and land on the workspace tab.
+  // The ref makes the comparison "did the signal change", so mounting the
+  // rail (signal 0) never overrides the user's stored preference.
+  const lastFocusSignal = useRef(focusSignal);
+  // The flash lives in a timer the rail owns: a second `/workspace` must
+  // not stack a second timer, it replaces the running one.
+  const flashTimer = useRef<number | null>(null);
+  const flashAnimation = useRef<Animation | null>(null);
+  useEffect(() => {
+    if (focusSignal === lastFocusSignal.current) return;
+    lastFocusSignal.current = focusSignal;
+    setPrefs((prev) =>
+      writeRightRailPrefs(store, { ...prev, open: true, tab: "workspace" }),
+    );
+    if (typeof window === "undefined" || typeof document === "undefined") return;
+    // The button only exists once the workspace tab has rendered, so look
+    // for it on the next frames and give up after ~500ms.
+    let frames = 0;
+    let raf = 0;
+    const findAndFlash = () => {
+      const button = document.querySelector<HTMLElement>("[data-add-folder]");
+      if (!button) {
+        frames += 1;
+        if (frames > 30) return;
+        raf = window.requestAnimationFrame(findAndFlash);
+        return;
+      }
+      // One flash, one timer: a second `/workspace` cancels the running
+      // animation instead of stacking another one.
+      if (flashTimer.current !== null) window.clearTimeout(flashTimer.current);
+      flashAnimation.current?.cancel();
+      const animation = button.animate(
+        [
+          { boxShadow: "0 0 0 3px var(--color-brand-strong)" },
+          { boxShadow: "0 0 0 3px transparent" },
+        ],
+        { duration: 1500, easing: "ease-out" },
+      );
+      flashAnimation.current = animation;
+      flashTimer.current = window.setTimeout(() => {
+        animation.cancel();
+        flashTimer.current = null;
+      }, 1500);
+    };
+    raf = window.requestAnimationFrame(findAndFlash);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      if (flashTimer.current !== null) window.clearTimeout(flashTimer.current);
+      flashAnimation.current?.cancel();
+    };
+  }, [focusSignal, store]);
   const [viewport, setViewport] = useState(() => {
     if (viewportWidth) return viewportWidth();
     return typeof window === "undefined" ? 1440 : window.innerWidth;

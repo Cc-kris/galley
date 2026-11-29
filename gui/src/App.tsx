@@ -1,5 +1,8 @@
 import { useMemo, useState } from "react";
 
+import { save } from "@tauri-apps/plugin-dialog";
+import { writeTextFile } from "@tauri-apps/plugin-fs";
+
 import { ToastHost } from "@/components/error-card/ToastHost";
 import { AppShell } from "@/components/layout/AppShell";
 import { MainHeaderHost } from "@/components/layout/MainHeaderHost";
@@ -9,7 +12,10 @@ import { CommandPalette } from "@/components/overlay/CommandPalette";
 import { ThemeProvider } from "@/components/theme/ThemeContext";
 import { BrowserControlAttentionSurface } from "@/components/screens/BrowserControlAttentionBanner";
 import { EmptyState } from "@/components/screens/EmptyState";
+import { RIGHT_RAIL_MIN_WINDOW } from "@/components/layout/RightRail";
 import { MainView } from "@/components/screens/MainView";
+import { ExportDialog } from "@/components/conversation/ExportDialog";
+import { ModelPickerDialog } from "@/components/conversation/ModelPickerDialog";
 import { LocalFileWorkspace } from "@/components/conversation/LocalFileWorkspace";
 import { OnboardingScreen } from "@/components/screens/onboarding/OnboardingScreen";
 import { SettingsHost } from "@/components/screens/settings/SettingsHost";
@@ -26,6 +32,16 @@ import {
   EditProjectDialog,
 } from "@/components/screens/project/EditProjectDialog";
 import { CopyProvider, copyForLanguage } from "@/lib/i18n";
+import {
+  dispatchLocalCommand,
+  emptyExportRequest,
+  hasExportableContent,
+  resolveModelPick,
+  runExportFlow,
+  type ExportMeta,
+  type ExportRequest,
+} from "@/lib/slash-actions";
+import { makeAppError } from "@/types/app-error";
 import { useAppHydrationEffects } from "@/hooks/useAppHydrationEffects";
 import { useBrowserControlLiveStatus } from "@/hooks/useBrowserControlLiveStatus";
 import { useChannelsStatus } from "@/hooks/useChannelsStatus";
@@ -159,6 +175,20 @@ function App() {
   const pushToast = useUiStore((s) => s.pushToast);
   const dismissToast = useUiStore((s) => s.dismissToast);
   const [emptyComposerFocusTick, setEmptyComposerFocusTick] = useState(0);
+
+  // ── TASK-012: local slash commands (/model, /export, /workspace) ──
+  // These never reach the agent: the submit path intercepts them first.
+  const [modelPickerOpen, setModelPickerOpen] = useState(false);
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
+  // Remount keys: each open starts from the command's own selection
+  // instead of the previous dialog state.
+  const [modelPickerSeed, setModelPickerSeed] = useState(0);
+  const [exportDialogSeed, setExportDialogSeed] = useState(0);
+  const [exportRequest, setExportRequest] = useState<ExportRequest>(
+    emptyExportRequest,
+  );
+  // Bumped to focus the right rail on the workspace tab.
+  const [workspaceFocusTick, setWorkspaceFocusTick] = useState(0);
 
   const bridgeStatus = useActiveRuntime((r) => r.bridgeStatus, "idle");
   // Reasoning effort: the model's configured tier (and whether any
@@ -521,6 +551,190 @@ function App() {
     );
   }
 
+  // ── TASK-012: /export writes the conversation to a file the user picks ──
+  const runExport = async (request: ExportRequest) => {
+    const sid = activeSessionId ?? activeSession?.id ?? null;
+    if (!sid) return;
+    const format = request.format ?? "markdown";
+    const meta: ExportMeta = {
+      sessionId: sid,
+      title: activeSession?.title ?? sid,
+      exportedAt: new Date().toISOString(),
+      llmDisplayName,
+    };
+    const result = await runExportFlow({
+      turns,
+      meta,
+      format,
+      scope: request.scope,
+      deps: {
+        saveDialog: (options) => save(options),
+        writeTextFile,
+      },
+    });
+    if (result.kind === "cancelled") return;
+    if (result.kind === "empty") {
+      pushToast(
+        makeAppError({
+          category: "business",
+          severity: "warning",
+          title: copy.slash.exportDialogTitle,
+          message: copy.slash.exportDialogEmpty,
+          hint: null,
+          retryable: false,
+          context: "slashExport",
+          traceback: null,
+          autoDismissMs: 4000,
+        }),
+      );
+      return;
+    }
+    if (result.kind === "write-denied") {
+      // A folder we cannot write to is the common case (permissions,
+      // a read-only volume). Say so instead of a raw fs error.
+      pushToast(
+        makeAppError({
+          category: "business",
+          severity: "error",
+          title: copy.slash.exportDialogTitle,
+          message: copy.slash.exportDialogNoPermission,
+          hint: null,
+          retryable: false,
+          context: "slashExport",
+          traceback: null,
+          autoDismissMs: 5000,
+        }),
+      );
+      return;
+    }
+    if (result.kind === "save-failed") {
+      pushToast(
+        makeAppError({
+          category: "business",
+          severity: "error",
+          title: copy.slash.exportDialogTitle,
+          message: copy.slash.exportDialogFailed.replace(
+            "{message}",
+            result.message,
+          ),
+          hint: null,
+          retryable: false,
+          context: "slashExport",
+          traceback: null,
+          autoDismissMs: 5000,
+        }),
+      );
+      return;
+    }
+    pushToast(
+      makeAppError({
+        category: "business",
+        severity: "info",
+        title: copy.slash.exportDialogTitle,
+        message: copy.slash.exportDialogDone.replace("{file}", result.fileName),
+        hint: null,
+        retryable: false,
+        context: "slashExport",
+        traceback: null,
+        autoDismissMs: 3200,
+      }),
+    );
+  };
+
+  // ── TASK-012: intercept the three local slash commands before the
+  // agent sees them. Anything else falls through to the normal send.
+  const handleSubmit = (
+    text: string,
+    images: Parameters<typeof sendUserMessage>[1],
+  ) => {
+    const { outcome, sendText } = dispatchLocalCommand(text, {
+      hasActiveSession: Boolean(activeSessionId),
+      openModelPicker: (name) => {
+        // `/model gpt` picks that model right away; only an unknown or
+        // missing name opens the picker.
+        const hit = resolveModelPick(llms, name);
+        if (hit) {
+          selectSessionModel(hit.index);
+          return;
+        }
+        setModelPickerSeed((seed) => seed + 1);
+        setModelPickerOpen(true);
+      },
+      openExportDialog: (request) => {
+        setExportRequest(request);
+        setExportDialogSeed((seed) => seed + 1);
+        setExportDialogOpen(true);
+      },
+      focusWorkspace: () => {
+        const width = typeof window === "undefined" ? 1440 : window.innerWidth;
+        if (width < RIGHT_RAIL_MIN_WINDOW) {
+          pushToast(
+            makeAppError({
+              category: "business",
+              severity: "warning",
+              title: copy.slash.menuTitle,
+              message: copy.slash.workspaceUnavailable,
+              hint: null,
+              retryable: false,
+              context: "slashWorkspace",
+              traceback: null,
+              autoDismissMs: 4000,
+            }),
+          );
+          return;
+        }
+        setWorkspaceFocusTick((tick) => tick + 1);
+        pushToast(
+          makeAppError({
+            category: "business",
+            severity: "info",
+            title: copy.slash.menuTitle,
+            message: copy.slash.workspaceFocused,
+            hint: null,
+            retryable: false,
+            context: "slashWorkspace",
+            traceback: null,
+            autoDismissMs: 2400,
+          }),
+        );
+      },
+      hasExportableContent: hasExportableContent(turns),
+    });
+    if (sendText !== null) {
+      sendUserMessage(sendText, images);
+    } else if (outcome.kind === "export-empty") {
+      pushToast(
+        makeAppError({
+          category: "business",
+          severity: "warning",
+          title: copy.slash.exportDialogTitle,
+          message: copy.slash.exportDialogEmpty,
+          hint: null,
+          retryable: false,
+          context: "slashExport",
+          traceback: null,
+          autoDismissMs: 4000,
+        }),
+      );
+    }
+  };
+
+  // Picks a model for this session only: the store keeps the global
+  // default untouched, the live bridge is told as a best-effort.
+  const selectSessionModel = (index: number) => {
+    if (!activeSessionId) return;
+    const current = llms.find((option) => option.isCurrent)?.index;
+    // Same model as now: close, no request.
+    if (current === index) return;
+    selectLLMForSession(activeSessionId, index);
+    if (bridgeStatus === "connected" || bridgeStatus === "spawning") {
+      void sendIPCCommand(activeSessionId, {
+        kind: "set_llm",
+        llmIndex: index,
+      });
+    }
+  };
+
   return (
     <CopyProvider language={resolvedLanguage}>
       <AppShell
@@ -697,7 +911,8 @@ function App() {
                     }
                     onImageBlocked={handleImageBlocked}
                     onTextDropBlocked={handleTextDropBlocked}
-                    onSubmit={sendUserMessage}
+                    onSubmit={handleSubmit}
+                    workspaceFocusTick={workspaceFocusTick}
                     onStop={stopRun}
                     isRunning={isRunning}
                     isStopping={isStopping}
@@ -769,6 +984,26 @@ function App() {
           console.info("[palette] free-text submit:", text);
           setScreen("main");
         }}
+      />
+
+      <ModelPickerDialog
+        key={modelPickerSeed}
+        open={modelPickerOpen}
+        onOpenChange={setModelPickerOpen}
+        options={llms}
+        onSelect={(index) => selectSessionModel(index)}
+        onOpenSettings={() => {
+          setModelPickerOpen(false);
+          openSettings();
+        }}
+      />
+      <ExportDialog
+        key={exportDialogSeed}
+        open={exportDialogOpen}
+        onOpenChange={setExportDialogOpen}
+        hasContent={hasExportableContent(turns)}
+        initialRequest={exportRequest}
+        onExport={(request) => void runExport(request)}
       />
 
       <SettingsHost

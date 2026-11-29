@@ -167,6 +167,8 @@ export interface MainViewProps {
   imagesEnabled?: boolean;
   onImageBlocked?: (reason: ImageBlockReason) => void;
   onTextDropBlocked?: () => void;
+  /** Bumped by App when `/workspace` should focus the right rail. */
+  workspaceFocusTick?: number;
 }
 
 /**
@@ -189,6 +191,7 @@ function MainViewContent({
   turns,
   llmDisplayName,
   activeSessionId,
+  workspaceFocusTick,
   onSubmit,
   onGoalSubmit,
   onStop,
@@ -737,6 +740,7 @@ function MainViewContent({
       </div>
       </div>
       <RightRail
+        focusSignal={workspaceFocusTick}
         panels={{
           cost: <CostPanel sessionId={activeSessionId ?? null} messageCount={turns.length} />,
           workspace: <WorkspacePanel />,
