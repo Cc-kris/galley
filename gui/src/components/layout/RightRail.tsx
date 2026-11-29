@@ -42,9 +42,9 @@ function iconButtonClass(): string {
  * TASK-006 — the rail shell. Docked at 280…640px on wide containers; below
  * 768px it slides over the conversation instead (drawer + backdrop).
  *
- * Width is applied imperatively (`el.style.width`) rather than through a JSX
- * `style={{…}}` prop: the drag handler rewrites it on every pointer move, and
- * the acceptance check keeps the new files free of inline style props.
+ * Width is applied imperatively (`el.style.width`) rather than through an
+ * inline JSX style prop: the drag handler rewrites it on every pointer move,
+ * and the acceptance check keeps the new files free of inline style props.
  */
 export function RightRailView({
   open,
