@@ -1,0 +1,5 @@
+TASK-005 style check (card AC-6: 0 hits for #/rgb(/style={{)
+files: gui/src/components/conversation/workspace/CostBoard.tsx, gui/src/lib/cost-format.ts
+grep -nE "#[0-9a-fA-F]{3,8}|rgb\(|style=\{" -> hits: 0
+
+exit=0

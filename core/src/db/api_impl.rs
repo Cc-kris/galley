@@ -365,4 +365,13 @@ impl GalleyApi for SqliteGalley {
     ) -> Result<Option<crate::db::SessionCostDetail>> {
         self.session_cost_detail_db(&session_id).await
     }
+
+    async fn query_cost_summary(
+        &self,
+        group_by: crate::db::CostGroupBy,
+        from: String,
+        to: String,
+    ) -> Result<crate::db::CostSummary> {
+        self.cost_summary_db(group_by, &from, &to).await
+    }
 }

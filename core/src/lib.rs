@@ -134,6 +134,7 @@ pub fn run() {
         .manage(app_update::PreparedAppUpdate::default())
         .invoke_handler(tauri::generate_handler![
             get_session_cost,
+            query_cost_summary,
             get_model_prices,
             set_model_price,
             delete_model_price,

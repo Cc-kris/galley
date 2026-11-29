@@ -136,6 +136,7 @@ impl SqliteGalley {
 
 mod api_impl;
 mod cost_query;
+mod cost_summary;
 mod goal;
 mod helpers;
 mod managed_model;
@@ -154,6 +155,10 @@ use rows::*;
 pub use rows::{
     ManagedModelSecretRow, MessageAttachmentCreate, MessageSearchHit, PersistAssistantMessage,
     PersistedMessageRow, UpsertManagedModelMetadata, UpsertManagedModelProviderMetadata,
+};
+pub use cost_summary::{
+    parse_iso_date, validate_range, CostBucket, CostGroupBy, CostSummary, CostTotals,
+    ERR_RANGE_INVALID, ERR_RANGE_TOO_LONG, UNASSIGNED_PROJECT,
 };
 pub use cost_query::{is_session_cost_empty, sort_slices, ModelCostSlice, SessionCostDetail};
 pub use message_cost::{compute_cost, snapshot_json, CostOutcome, TokenCounts};

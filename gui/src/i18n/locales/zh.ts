@@ -1,4 +1,25 @@
 export const zhCopy = {
+  usage: {
+    title: "用量",
+    totalCost: "总成本",
+    totalTokens: "总 token",
+    sessions: "会话数",
+    unpricedTurns: "缺价轮次",
+    byDay: "按天",
+    byModel: "按模型",
+    byProject: "按项目",
+    today: "今日",
+    last7Days: "7 天",
+    last30Days: "30 天",
+    empty: "这段时间还没有用量记录。",
+    loadFailed: "用量数据加载失败。",
+    footnote:
+      "按会话记录的价格快照统计；与上游账单可能因四舍五入、缓存计价差异而不同。",
+    dimension: "维度",
+    tokens: "Token",
+    cost: "成本",
+    viewSummary: "查看汇总",
+  },
   gitReview: {
     openChanges: "查看工作区改动",
     closeChanges: "关闭工作区改动",

@@ -555,4 +555,12 @@ pub trait GalleyApi: Send + Sync {
     /// does not exist; a session with no statisticable turns yields a zeroed
     /// `Some(..)` so the GUI can tell "empty" from "missing".
     async fn get_session_cost(&self, session_id: String) -> Result<Option<crate::db::SessionCostDetail>>;
+
+    /// TASK-005: cross-session rollup by day / model / project.
+    async fn query_cost_summary(
+        &self,
+        group_by: crate::db::CostGroupBy,
+        from: String,
+        to: String,
+    ) -> Result<crate::db::CostSummary>;
 }

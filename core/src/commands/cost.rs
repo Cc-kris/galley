@@ -95,3 +95,23 @@ pub(crate) async fn resolve_model_price(
         .await
         .map_err(stringify_error)
 }
+
+/// `{ groupBy, from, to }` from the GUI's usage board (TASK-005).
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct CostSummaryInput {
+    pub group_by: crate::db::CostGroupBy,
+    pub from: String,
+    pub to: String,
+}
+
+#[tauri::command]
+pub(crate) async fn query_cost_summary(
+    galley: State<'_, SqliteGalley>,
+    input: CostSummaryInput,
+) -> std::result::Result<crate::db::CostSummary, String> {
+    galley
+        .query_cost_summary(input.group_by, input.from, input.to)
+        .await
+        .map_err(stringify_error)
+}

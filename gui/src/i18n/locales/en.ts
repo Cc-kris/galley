@@ -1,6 +1,27 @@
 import type { AppCopy } from "@/i18n/types";
 
 export const enCopy: AppCopy = {
+  usage: {
+    title: "Usage",
+    totalCost: "Total cost",
+    totalTokens: "Tokens",
+    sessions: "Sessions",
+    unpricedTurns: "Unpriced turns",
+    byDay: "By day",
+    byModel: "By model",
+    byProject: "By project",
+    today: "Today",
+    last7Days: "7 days",
+    last30Days: "30 days",
+    empty: "No usage in this period yet.",
+    loadFailed: "Could not load usage data.",
+    footnote:
+      "Priced from the snapshot recorded with each session; upstream invoices may differ through rounding and cache pricing.",
+    dimension: "Group",
+    tokens: "Token",
+    cost: "Cost",
+    viewSummary: "View summary",
+  },
   gitReview: {
     openChanges: "View worktree changes",
     closeChanges: "Close worktree changes",
