@@ -30,7 +30,7 @@ import traceback
 from pathlib import Path
 from typing import IO, Any
 
-from runner import _watchdog, managed_runtime, process_command
+from runner import _watchdog, managed_runtime, mode_slash, process_command
 from runner.ga_session import GaSession
 from runner.ipc import (
     PROTOCOL_VERSION,
@@ -1728,8 +1728,15 @@ class Bridge:
             run_generation = self._open_run()
             self._emit_turn_start(1)
             self._arm_image_delivery(cmd.images)
+            # Mode slashes (/hive, /conductor, /morphling, /autorun) are
+            # prompt injections upstream, not core slash commands: GA's
+            # _handle_slash_cmd only knows /session.* and /resume. Expand
+            # them here so the Composer's mode menu reaches the same code
+            # path the TUI palette does. Plain text and /btw pass through.
             display_queue = self.agent.put_task(
-                cmd.text, source="workbench", images=cmd.images
+                mode_slash.expand_mode_slash(cmd.text),
+                source="workbench",
+                images=cmd.images,
             )
             self._start_progress_drain(display_queue, run_generation)
         elif isinstance(cmd, AskUserResponseCommand):
