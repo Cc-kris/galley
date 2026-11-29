@@ -42,6 +42,8 @@ import {
   extractPreamble,
 } from "@/lib/ipc/ga-output-cleaning";
 import { mendStreamingMarkdown } from "@/lib/mend-streaming-markdown";
+import { RightRail } from "@/components/layout/RightRail";
+import { CostBoard } from "@/components/conversation/workspace/CostBoard";
 import { stepLimitTailVisible } from "@/lib/step-limit";
 import { cn } from "@/lib/utils";
 import { useMessagesStore } from "@/stores/messages";
@@ -406,10 +408,14 @@ function MainViewContent({
   }
 
   return (
+    // Horizontal shell: conversation column (flex-1) + the right rail
+    // (TASK-006). The rail is a layout sibling, not an overlay card, so it
+    // can be dragged and the conversation reflows around it.
     <div
-      className="relative flex min-h-0 flex-1 flex-col bg-app"
+      className="relative flex min-h-0 flex-1 bg-app"
       style={conversationTypographyStyle(conversationFontSize)}
     >
+      <div className="relative flex min-h-0 flex-1 flex-col">
       {/* Scrollable conversation column. Width follows the TopBar
           toggle: 760px (typography sweet spot) by default, 1200px
           in wide mode. Bottom stack matches — see MainViewProps doc
@@ -726,6 +732,8 @@ function MainViewContent({
           />
         </div>
       </div>
+      </div>
+      <RightRail panels={{ cost: <CostBoard /> }} />
     </div>
   );
 }

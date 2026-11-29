@@ -1,6 +1,16 @@
 import type { AppCopy } from "@/i18n/types";
 
 export const enCopy: AppCopy = {
+  rightRail: {
+    cost: "Cost",
+    workspace: "Workspace",
+    task: "Task",
+    session: "Session",
+    collapse: "Collapse panel",
+    expand: "Expand panel",
+    tooNarrow: "Window too narrow — enlarge it first",
+    label: "Right panel",
+  },
   usage: {
     title: "Usage",
     totalCost: "Total cost",

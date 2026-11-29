@@ -1,4 +1,14 @@
 export const zhCopy = {
+  rightRail: {
+    cost: "成本",
+    workspace: "工作区",
+    task: "任务",
+    session: "会话",
+    collapse: "收起右栏",
+    expand: "展开右栏",
+    tooNarrow: "窗口太窄，先放大窗口",
+    label: "右侧栏",
+  },
   usage: {
     title: "用量",
     totalCost: "总成本",
