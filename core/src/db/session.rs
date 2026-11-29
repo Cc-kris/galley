@@ -222,6 +222,24 @@ impl SqliteGalley {
                     .await;
             }
         }
+        // TASK-003: attribute cost *after* the row exists, so a pricing
+        // problem can never roll back a message. The statement is
+        // idempotent (fixed target id), so a repeated turn_end re-writes
+        // the same numbers instead of double-charging.
+        if let Some(attribution) = self.cost_for_telemetry(p.telemetry.as_ref()).await {
+            let (model_id, cost_micros, price_snapshot) = attribution;
+            let _ = sqlx::query(
+                "UPDATE messages
+                   SET model_id = ?, cost_micros = ?, price_snapshot = ?
+                 WHERE id = ?",
+            )
+            .bind(model_id)
+            .bind(cost_micros)
+            .bind(price_snapshot)
+            .bind(&id)
+            .execute(&self.pool)
+            .await;
+        }
         Ok(())
     }
 }

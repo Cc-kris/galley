@@ -64,6 +64,11 @@ pub struct MessageTelemetry {
     pub context_used_chars: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub context_limit_chars: Option<i64>,
+    /// Model id that produced this turn (TASK-003 cost attribution).
+    /// `None` when the runner could not attribute it, in which case the
+    /// stored cost stays NULL rather than silently becoming zero.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
 }
 
 /// Summary of one persisted message. Full conversation rendering needs

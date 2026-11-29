@@ -133,6 +133,11 @@ pub fn run() {
         // "Restart and Update" (see app_update.rs module docs).
         .manage(app_update::PreparedAppUpdate::default())
         .invoke_handler(tauri::generate_handler![
+            get_session_cost,
+            get_model_prices,
+            set_model_price,
+            delete_model_price,
+            resolve_model_price,
             path_exists,
             access_local_file,
             review_git,

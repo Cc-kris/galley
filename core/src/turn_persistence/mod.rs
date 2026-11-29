@@ -109,6 +109,7 @@ fn message_telemetry(t: &TurnTelemetry) -> MessageTelemetry {
         request_count: t.request_count,
         context_used_chars: t.context_used_chars,
         context_limit_chars: t.context_limit_chars,
+        model: t.model.clone(),
     }
 }
 

@@ -188,6 +188,7 @@ async fn assistant_message_telemetry_round_trips() {
             preamble: None,
             visibility: MessageVisibility::Visible,
             telemetry: Some(MessageTelemetry {
+                model: None,
                 elapsed_ms: Some(135_000),
                 input_tokens: Some(18_000),
                 output_tokens: Some(1_200),

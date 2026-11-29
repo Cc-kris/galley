@@ -782,7 +782,10 @@ class Bridge:
 
         self.agentmain = agentmain
         self.agent = agentmain.GeneraticAgent()
-        self.agent.next_llm(self._initial_llm_index())
+        # Remember the resolved index so turn telemetry can name the model
+        # that actually ran (TASK-003 cost attribution).
+        self._active_llm_index = self._initial_llm_index()
+        self.agent.next_llm(self._active_llm_index)
         # next_llm may have rebuilt the LLM clients; replay the session
         # override onto whichever backend is live now. `ready` reports
         # the outcome (see _emit_ready).
@@ -1030,8 +1033,31 @@ class Bridge:
         """Read GA backend context usage without mutating runtime state."""
         return self.ga.context_usage()
 
-    def _final_turn_telemetry(self) -> dict[str, int | None] | None:
-        telemetry: dict[str, int | None] = {}
+    def _active_model_id(self) -> str | None:
+        """The `model` string of the LLM currently driving this session.
+
+        Read from Galley's managed model config at the resolved index. Never
+        raises: an unattributable turn simply reports no model, and cost stays
+        NULL instead of being guessed.
+        """
+        index = getattr(self, "_active_llm_index", None)
+        if not isinstance(index, int):
+            return None
+        try:
+            config = _managed_model_config_from_env()
+            entries = list(config.values()) if isinstance(config, dict) else []
+            if 0 <= index < len(entries):
+                entry = entries[index]
+                if isinstance(entry, dict):
+                    model = entry.get("model")
+                    if isinstance(model, str) and model.strip():
+                        return model.strip()
+        except Exception:
+            return None
+        return None
+
+    def _final_turn_telemetry(self) -> dict[str, int | str | None] | None:
+        telemetry: dict[str, int | str | None] = {}
         if self._current_run_started_at is not None:
             telemetry["elapsedMs"] = max(
                 0,
@@ -1052,6 +1078,9 @@ class Bridge:
             telemetry["cacheCreateTokens"] = usage["cache_create"]
             telemetry["cacheReadTokens"] = usage["cache_read"]
             telemetry["requestCount"] = usage["requests"]
+        model_id = self._active_model_id()
+        if model_id:
+            telemetry["model"] = model_id
         telemetry.update(self._context_snapshot())
         return telemetry or None
 

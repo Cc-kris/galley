@@ -23,6 +23,7 @@ use serde::Deserialize;
 // `SqliteGalley::open()` per invocation.
 pub(crate) use tauri::State;
 
+mod cost;
 mod goal;
 mod managed_model;
 mod project;
@@ -31,6 +32,7 @@ mod schedule;
 mod session;
 mod system;
 
+pub(crate) use cost::*;
 pub(crate) use goal::*;
 pub(crate) use managed_model::*;
 pub(crate) use project::*;

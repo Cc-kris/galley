@@ -520,4 +520,39 @@ pub trait GalleyApi: Send + Sync {
     /// `Err(InvalidArgs)` if the stored value can't deserialize to `T`
     /// (means GUI wrote a different shape — schema drift signal).
     async fn get_pref_json(&self, key: &str) -> Result<Option<serde_json::Value>>;
+
+    // ---------------- v1.4 M1 · model price table (TASK-002) ----------------
+
+    /// All price rows, ordered `source` then `pattern` (builtin before user).
+    async fn get_model_prices(&self) -> Result<Vec<crate::db::PriceRow>>;
+
+    /// Upsert one operator price (`source='user'`). Re-setting an existing
+    /// pattern updates in place.
+    async fn set_model_price(
+        &self,
+        pattern: String,
+        input_per_mtok: f64,
+        output_per_mtok: f64,
+        cached_input_per_mtok: Option<f64>,
+        currency: Option<String>,
+    ) -> Result<crate::db::PriceRow>;
+
+    /// Delete a user row; builtin rows are immutable (`PRICE_BUILTIN_IMMUTABLE`).
+    async fn delete_model_price(&self, pattern: String) -> Result<bool>;
+
+    /// Resolve the price that applies to `model_id`, or `None` when unpriced.
+    async fn resolve_model_price(
+        &self,
+        model_id: String,
+    ) -> Result<Option<crate::db::PriceRow>>;
+
+    /// Seed the builtin baseline once (idempotent). Returns rows inserted.
+    async fn seed_builtin_prices(&self) -> Result<u64>;
+
+    // ---------------- v1.4 M1 · session cost detail (TASK-004) ----------------
+
+    /// Token + cost breakdown for one session. `Ok(None)` means the session
+    /// does not exist; a session with no statisticable turns yields a zeroed
+    /// `Some(..)` so the GUI can tell "empty" from "missing".
+    async fn get_session_cost(&self, session_id: String) -> Result<Option<crate::db::SessionCostDetail>>;
 }

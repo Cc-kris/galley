@@ -135,10 +135,13 @@ impl SqliteGalley {
 }
 
 mod api_impl;
+mod cost_query;
 mod goal;
 mod helpers;
 mod managed_model;
 mod prefs;
+mod message_cost;
+mod pricing;
 mod project;
 mod rows;
 mod schedule;
@@ -151,5 +154,11 @@ use rows::*;
 pub use rows::{
     ManagedModelSecretRow, MessageAttachmentCreate, MessageSearchHit, PersistAssistantMessage,
     PersistedMessageRow, UpsertManagedModelMetadata, UpsertManagedModelProviderMetadata,
+};
+pub use cost_query::{is_session_cost_empty, sort_slices, ModelCostSlice, SessionCostDetail};
+pub use message_cost::{compute_cost, snapshot_json, CostOutcome, TokenCounts};
+pub use pricing::{
+    PriceRow, BUILTIN_PRICES, ERR_BUILTIN_IMMUTABLE, ERR_CURRENCY_UNSUPPORTED, ERR_INVALID_PRICE,
+    ERR_TABLE_MISSING,
 };
 pub use session::RenameTitleSource;

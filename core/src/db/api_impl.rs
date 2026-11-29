@@ -319,4 +319,50 @@ impl GalleyApi for SqliteGalley {
     async fn get_pref_json(&self, key: &str) -> Result<Option<serde_json::Value>> {
         self.get_pref_json_db(key).await
     }
+
+    // ---------------- v1.4 M1 · model price table (TASK-002) ----------------
+
+    async fn get_model_prices(&self) -> Result<Vec<crate::db::PriceRow>> {
+        self.list_model_prices_db().await
+    }
+
+    async fn set_model_price(
+        &self,
+        pattern: String,
+        input_per_mtok: f64,
+        output_per_mtok: f64,
+        cached_input_per_mtok: Option<f64>,
+        currency: Option<String>,
+    ) -> Result<crate::db::PriceRow> {
+        self.set_model_price_db(
+            &pattern,
+            input_per_mtok,
+            output_per_mtok,
+            cached_input_per_mtok,
+            currency.as_deref().unwrap_or("USD"),
+        )
+        .await
+    }
+
+    async fn delete_model_price(&self, pattern: String) -> Result<bool> {
+        self.delete_model_price_db(&pattern).await
+    }
+
+    async fn resolve_model_price(
+        &self,
+        model_id: String,
+    ) -> Result<Option<crate::db::PriceRow>> {
+        self.resolve_model_price_db(&model_id).await
+    }
+
+    async fn seed_builtin_prices(&self) -> Result<u64> {
+        self.seed_builtin_prices_db().await
+    }
+
+    async fn get_session_cost(
+        &self,
+        session_id: String,
+    ) -> Result<Option<crate::db::SessionCostDetail>> {
+        self.session_cost_detail_db(&session_id).await
+    }
 }
