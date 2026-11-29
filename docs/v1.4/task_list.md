@@ -18,9 +18,9 @@
 | TASK-010 | `/continue` 继续上次中断任务 | P0 | 功能卡 | TASK-009 未实现 | `gui/src/lib/continue-intent.ts`、`core/src/commands/session.rs` | 待开工 |
 | TASK-011 | `/review` 代码审查命令 | P0 | 功能卡 | TASK-009 未实现 | `core/src/db/review.rs`、`gui/src/components/conversation/ReviewCard.tsx` | 待开工 |
 | TASK-012 | `/model`、`/export`、`/workspace` 三命令 | P1 | 功能卡 | TASK-009 未实现 | `gui/src/lib/slash-commands.ts` 及相关面板 | 待开工 |
-| TASK-013 | 模式注册表 `modes.ts` 与调用序列化纯函数 | P0 | 组件/工具卡 | 无 | `gui/src/lib/modes.ts`、`gui/src/lib/modes.test.ts` | 待开工 |
-| TASK-014 | 模式菜单：Goal 按钮改造 + 列出全部模式 | P0 | 页面卡 | TASK-013 未实现 | `gui/src/components/conversation/ModeMenu.tsx`、`ComposerActionSlot.tsx` | 待开工 |
-| TASK-015 | 模式参数行与运行标记 | P1 | 页面卡 | TASK-013/014 未实现 | `ComposerModeEyebrow.tsx`、`ModeRunMarkers.tsx` | 待开工 |
+| TASK-013 | 模式注册表 `modes.ts` 与调用序列化纯函数 | P0 | 组件/工具卡 | 无 | `gui/src/lib/modes.ts`、`gui/src/lib/modes.test.ts` | 已验收（94dcc4a2，14 tests） |
+| TASK-014 | 模式菜单：Goal 按钮改造 + 列出全部模式 | P0 | 页面卡 | TASK-013 已验收 | `gui/src/components/conversation/ComposerModeMenu.tsx`、`Composer.tsx` | 进行中（菜单+接线已提交，待真机可见性验收） |
+| TASK-015 | 模式参数行与运行标记 | P1 | 页面卡 | TASK-013/014 未实现 | `ComposerModeEyebrow.tsx`、`ModeRunMarkers.tsx` | 进行中（参数输入与 Esc 退出已随菜单落地，运行标记未做） |
 | TASK-016 | GA facade patch `0030` 与四个 GA 模式转发 | P0 | 后端接口卡 | 无（GA 侧补丁独立） | `managed-ga/code/frontends/galley_facade.py`、`runner/handlers.py` | 待开工 |
 | TASK-017 | P2P 组网：本机服务、配对码、连接与节点列表 | P0 | 后端接口卡 | 无 | `core/src/p2p/mod.rs`、`gui/src/components/screens/settings/P2PSection.tsx` | 待开工 |
 | TASK-018 | P2P 派活、结果回传与安全边界 | P0 | 功能卡 | TASK-017 未实现 | `core/src/p2p/dispatch.rs` | 待开工 |
@@ -41,3 +41,15 @@
 | 第 3 批（M3 模式入口） | TASK-014 → TASK-015、TASK-016 联调 | Goal 按钮点开列 5 模式，四 GA 模式可发起 |
 | 第 4 批（M4/M5/M6） | TASK-017 → TASK-018、TASK-019 → TASK-020、TASK-021 → TASK-022 | 组网、IM、宠物各自可用 |
 | 第 5 批（收口） | TASK-024 | 性能/无障碍/日志/构建全绿 |
+
+## 实施进度（2026-11-29 会话）
+
+| 提交 | 内容 | 验证证据 |
+|------|------|----------|
+| `94dcc4a2` | TASK-013 注册表 + TASK-014 菜单与 Composer 接线 | `pnpm exec tsc --noEmit` 无输出；`vitest run` 96 文件 / 920 用例全绿；`modes.test.ts` 14 用例 |
+
+实施期发现的**前置偏差**（后续卡需按此修正，勿再按原文路径写）：
+
+1. 文案落点不是 `gui/src/lib/i18n.tsx`，而是 `gui/src/i18n/locales/{zh,en}.ts`（`i18n.tsx` 只是 re-export 入口）。
+2. GA 四种模式在 CLI 侧只有**一个可选自由文本参数**：`/hive [target]`、`/conductor [task]`、`/morphling [target]`、`/autorun [seed]`（`managed-ga/code/frontends/slash_cmds.py`）。参数行是文本输入，不是枚举下拉。
+3. Rust 侧任何 `cargo check/test` 之前必须先跑 `scripts/prepare-cli-sidecar.sh --profile debug`，否则 `tauri-build` 报 `resource path target/tauri-sidecars/galley-aarch64-apple-darwin doesn't exist` 而整体失败。这是**所有 Rust 卡的物理前置**。
