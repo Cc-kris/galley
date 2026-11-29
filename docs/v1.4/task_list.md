@@ -6,17 +6,17 @@
 
 | 卡ID | 标题 | 优先级 | 卡类型 | 前置依赖及落地状态 | 主要落点 | 状态 |
 |------|------|--------|--------|--------------------|----------|------|
-| TASK-001 | 成本数据底座：messages 模型归属与价格表迁移 | P0 | DB 迁移卡 | 无 | `core/migrations/043_cost_model_pricing.sql` | 待开工 |
-| TASK-002 | 模型价格表读写命令与内置价目 | P0 | 后端接口卡 | TASK-001 未实现 | `core/src/db/pricing.rs`、`core/src/commands/*.rs` | 待开工 |
-| TASK-003 | 成本计算与缺价标记（写入时快照） | P0 | 后端接口卡 | TASK-001/002 未实现 | `core/src/db/message_cost.rs` | 待开工 |
-| TASK-004 | 会话成本明细查询命令 | P0 | 后端接口卡 | TASK-003 未实现 | `core/src/db/cost_query.rs` | 待开工 |
-| TASK-005 | 跨会话汇总查询与成本看板页面 | P0 | 页面卡 | TASK-004 未实现 | `core/src/db/cost_summary.rs`、`gui/src/components/conversation/workspace/CostPanel.tsx` | 待开工 |
-| TASK-006 | 右栏工作区外壳与四分区标签 | P0 | 页面卡 | 无 | `gui/src/components/layout/RightRail*.tsx` | 待开工 |
-| TASK-007 | 右栏成本分区 | P0 | 页面卡 | TASK-005/006 未实现 | `workspace/CostPanel.tsx` | 待开工 |
-| TASK-008 | 工作区注册表、文件树与任务/会话分区 | P1 | 页面卡 | TASK-006 未实现 | `workspace/WorkspacePanel.tsx`、`core/src/db/project.rs` | 待开工 |
-| TASK-009 | 斜杠命令注册表与输入补全菜单 | P0 | 页面卡 | TASK-013 未实现（共用注册表） | `gui/src/lib/slash-commands.ts`、`ComposerSlashMenu.tsx` | 待开工 |
-| TASK-010 | `/continue` 继续上次中断任务 | P0 | 功能卡 | TASK-009 未实现 | `gui/src/lib/continue-intent.ts`、`core/src/commands/session.rs` | 待开工 |
-| TASK-011 | `/review` 代码审查命令 | P0 | 功能卡 | TASK-009 未实现 | `core/src/db/review.rs`、`gui/src/components/conversation/ReviewCard.tsx` | 待开工 |
+| TASK-001 | 成本数据底座：messages 模型归属与价格表迁移 | P0 | DB 迁移卡 | 无 | `core/migrations/043_cost_model_pricing.sql` | 已完成（a485e9b4） |
+| TASK-002 | 模型价格表读写命令与内置价目 | P0 | 后端接口卡 | TASK-001 未实现 | `core/src/db/pricing.rs`、`core/src/commands/*.rs` | 已完成（a485e9b4） |
+| TASK-003 | 成本计算与缺价标记（写入时快照） | P0 | 后端接口卡 | TASK-001/002 未实现 | `core/src/db/message_cost.rs` | 已完成（a485e9b4） |
+| TASK-004 | 会话成本明细查询命令 | P0 | 后端接口卡 | TASK-003 未实现 | `core/src/db/cost_query.rs` | 已完成（a485e9b4） |
+| TASK-005 | 跨会话汇总查询与成本看板页面 | P0 | 页面卡 | TASK-004 未实现 | `core/src/db/cost_summary.rs`、`gui/src/components/conversation/workspace/CostPanel.tsx` | 已完成（71dd4919） |
+| TASK-006 | 右栏工作区外壳与四分区标签 | P0 | 页面卡 | 无 | `gui/src/components/layout/RightRail*.tsx` | 已完成（19fe22bd） |
+| TASK-007 | 右栏成本分区 | P0 | 页面卡 | TASK-005/006 未实现 | `workspace/CostPanel.tsx` | 已完成（af6e86bb） |
+| TASK-008 | 工作区注册表、文件树与任务/会话分区 | P1 | 页面卡 | TASK-006 未实现 | `workspace/WorkspacePanel.tsx`、`core/src/db/project.rs` | 已完成（06ff651e） |
+| TASK-009 | 斜杠命令注册表与输入补全菜单 | P0 | 页面卡 | TASK-013 未实现（共用注册表） | `gui/src/lib/slash-commands.ts`、`ComposerSlashMenu.tsx` | 已完成（9fbec7dd） |
+| TASK-010 | `/continue` 继续上次中断任务 | P0 | 功能卡 | TASK-009 未实现 | `gui/src/lib/continue-intent.ts`、`core/src/commands/session.rs` | 已完成（185bfca4） |
+| TASK-011 | `/review` 代码审查命令 | P0 | 功能卡 | TASK-009 未实现 | `core/src/db/review.rs`、`gui/src/components/conversation/ReviewCard.tsx` | 已完成（3862d81d） |
 | TASK-012 | `/model`、`/export`、`/workspace` 三命令 | P1 | 功能卡 | TASK-009 未实现 | `gui/src/lib/slash-commands.ts` 及相关面板 | 待开工 |
 | TASK-013 | 模式注册表 `modes.ts` 与调用序列化纯函数 | P0 | 组件/工具卡 | 无 | `gui/src/lib/modes.ts`、`gui/src/lib/modes.test.ts` | 已验收（94dcc4a2，14 tests） |
 | TASK-014 | 模式菜单：Goal 按钮改造 + 列出全部模式 | P0 | 页面卡 | TASK-013 已验收 | `gui/src/components/conversation/ComposerModeMenu.tsx`、`Composer.tsx` | 进行中（菜单+接线已提交，待真机可见性验收） |
