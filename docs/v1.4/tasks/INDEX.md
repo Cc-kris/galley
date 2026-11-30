@@ -22,11 +22,11 @@
 | TASK-014 | TASK-014_mode_menu.md | 第 3 批 |
 | TASK-015 | TASK-015_mode_eyebrow_and_markers.md | 第 3 批 |
 | TASK-016 | TASK-016_ga_facade_patch.md | 第 0/3 批 |
-| TASK-017 | TASK-017_p2p_service_pairing.md | 第 4 批 |
-| TASK-018 | TASK-018_p2p_dispatch_and_security.md | 第 4 批 |
-| TASK-019 | TASK-019_im_three_platforms.md | 第 4 批 |
-| TASK-020 | TASK-020_im_credentials_and_status.md | 第 4 批 |
+| TASK-017 | TASK-017_p2p_mesh_core.md | 第 4 批 |
+| TASK-018 | TASK-018_p2p_dispatch_and_panel.md | 第 4 批 |
+| TASK-019 | TASK-019_im_platforms_qq_dingtalk_wecom.md | 第 4 批 |
+| TASK-020 | TASK-020_im_settings_cards.md | 第 4 批 |
 | TASK-021 | TASK-021_pet_settings_section.md | 第 4 批 |
-| TASK-022 | TASK-022_pet_render_and_skins.md | 第 4 批 |
+| TASK-022 | TASK-022_pet_runtime_wiring.md | 第 4 批 |
 | TASK-023 | TASK-023_style_and_copy_audit.md | 第 0 批 |
-| TASK-024 | TASK-024_perf_a11y_logging_build.md | 第 5 批 |
+| TASK-024 | TASK-024_perf_a11y_logging_gate.md | 第 5 批 |
