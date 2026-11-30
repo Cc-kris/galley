@@ -13,10 +13,12 @@ mod platform_config;
 
 pub use manager::ImSupervisorManager;
 pub use platform_config::{
-    delete_discord_im_config, delete_feishu_im_config, delete_telegram_im_config,
-    get_discord_im_config, get_feishu_im_config, get_telegram_im_config, save_discord_im_config,
-    save_feishu_im_config, save_telegram_im_config, DiscordImConfig, FeishuImConfig,
-    SaveDiscordImConfigInput, SaveFeishuImConfigInput, SaveTelegramImConfigInput, TelegramImConfig,
+    delete_channel_im_config, delete_discord_im_config, delete_feishu_im_config,
+    delete_telegram_im_config, get_channel_im_config, get_discord_im_config, get_feishu_im_config,
+    get_telegram_im_config, save_channel_im_config, save_discord_im_config, save_feishu_im_config,
+    save_telegram_im_config, ChannelImConfig, DiscordImConfig, FeishuImConfig,
+    SaveChannelImConfigInput, SaveDiscordImConfigInput, SaveFeishuImConfigInput,
+    SaveTelegramImConfigInput, TelegramImConfig,
 };
 
 use crate::api::GalleyApi;
@@ -33,18 +35,38 @@ const WECHAT: &str = "wechat";
 const FEISHU: &str = "feishu";
 const TELEGRAM: &str = "telegram";
 const DISCORD: &str = "discord";
+const QQ: &str = "qq";
+const DINGTALK: &str = "dingtalk";
+const WECOM: &str = "wecom";
 const WECHAT_PREF: &str = "im_supervisor_wechat";
 const FEISHU_PREF: &str = "im_supervisor_feishu";
 const TELEGRAM_PREF: &str = "im_supervisor_telegram";
 const DISCORD_PREF: &str = "im_supervisor_discord";
+const QQ_PREF: &str = "im_supervisor_qq";
+const DINGTALK_PREF: &str = "im_supervisor_dingtalk";
+const WECOM_PREF: &str = "im_supervisor_wecom";
 const FEISHU_CONFIG_PREF: &str = "im_supervisor_feishu_config";
 const TELEGRAM_CONFIG_PREF: &str = "im_supervisor_telegram_config";
 const DISCORD_CONFIG_PREF: &str = "im_supervisor_discord_config";
+const QQ_CONFIG_PREF: &str = "im_supervisor_qq_config";
+const DINGTALK_CONFIG_PREF: &str = "im_supervisor_dingtalk_config";
+const WECOM_CONFIG_PREF: &str = "im_supervisor_wecom_config";
 const FEISHU_SECRET_REF: &str = "im-supervisor:feishu:app-secret";
 const TELEGRAM_TOKEN_REF: &str = "im-supervisor:telegram:bot-token";
 const DISCORD_TOKEN_REF: &str = "im-supervisor:discord:bot-token";
+const QQ_SECRET_REF: &str = "im-supervisor:qq:app-secret";
+const DINGTALK_SECRET_REF: &str = "im-supervisor:dingtalk:app-secret";
+const DINGTALK_TOKEN_REF: &str = "im-supervisor:dingtalk:token";
+const DINGTALK_AES_KEY_REF: &str = "im-supervisor:dingtalk:aes-key";
+const WECOM_SECRET_REF: &str = "im-supervisor:wecom:app-secret";
+const WECOM_TOKEN_REF: &str = "im-supervisor:wecom:token";
+const WECOM_AES_KEY_REF: &str = "im-supervisor:wecom:aes-key";
 const GALLEY_CORE_PID_ENV: &str = "GALLEY_CORE_PID";
-const PLATFORMS: [&str; 4] = [WECHAT, FEISHU, TELEGRAM, DISCORD];
+/// Every channel Galley can supervise. Adding one here is what makes it
+/// visible to autostart, restart-on-model-change, shutdown and the status
+/// fan-out — the per-platform work lives in `platform_config` (credentials
+/// + spawn env) and in the runner's `--platform` dispatch.
+const PLATFORMS: [&str; 7] = [WECHAT, FEISHU, TELEGRAM, DISCORD, QQ, DINGTALK, WECOM];
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -112,6 +134,9 @@ fn normalize_platform(platform: &str) -> Result<&'static str, String> {
         FEISHU => Ok(FEISHU),
         TELEGRAM => Ok(TELEGRAM),
         DISCORD => Ok(DISCORD),
+        QQ => Ok(QQ),
+        DINGTALK => Ok(DINGTALK),
+        WECOM => Ok(WECOM),
         other => Err(format!("unsupported IM platform: {other}")),
     }
 }
@@ -210,6 +235,9 @@ fn pref_key(platform: &str) -> Option<&'static str> {
         FEISHU => Some(FEISHU_PREF),
         TELEGRAM => Some(TELEGRAM_PREF),
         DISCORD => Some(DISCORD_PREF),
+        QQ => Some(QQ_PREF),
+        DINGTALK => Some(DINGTALK_PREF),
+        WECOM => Some(WECOM_PREF),
         _ => None,
     }
 }
@@ -337,4 +365,28 @@ mod tests {
             std::fs::read_to_string(dir.join("galley-supervisor-reference.md")).expect("read ref");
         assert!(reference.contains("## Boundaries"));
     }
+}
+
+// ---------------------------------------------------------------------------
+// Commands for the shared bot channels (QQ / DingTalk / WeCom).
+// One shape, three platforms: the GUI passes the platform id it is
+// rendering and never has to know the spec table.
+// ---------------------------------------------------------------------------
+
+#[tauri::command]
+pub async fn im_channel_config(platform: String) -> Result<ChannelImConfig, String> {
+    get_channel_im_config(&platform).await
+}
+
+#[tauri::command]
+pub async fn im_save_channel_config(
+    platform: String,
+    input: SaveChannelImConfigInput,
+) -> Result<ChannelImConfig, String> {
+    save_channel_im_config(&platform, input).await
+}
+
+#[tauri::command]
+pub async fn im_delete_channel_config(platform: String) -> Result<(), String> {
+    delete_channel_im_config(&platform).await
 }

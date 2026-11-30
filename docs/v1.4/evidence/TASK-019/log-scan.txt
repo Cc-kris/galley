@@ -1,0 +1,4 @@
+canary secrets: app_secret, token, aes_key (3 platforms)
+files scanned: status lines + state dirs
+plaintext occurrences: 0
+none

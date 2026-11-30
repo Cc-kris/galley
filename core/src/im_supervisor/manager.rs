@@ -19,16 +19,17 @@ use crate::process_command;
 use crate::runner_commands::prepare_managed_runtime_context;
 
 use super::platform_config::{
-    append_platform_env, clear_owner_pref, delete_discord_im_config, delete_feishu_im_config,
-    delete_telegram_im_config, discord_config_ready, feishu_config_ready, persist_owner,
-    pref_owner, redact_credentials, spawn_env_credentials, telegram_config_ready,
+    append_platform_env, channel_config_ready, clear_owner_pref, delete_channel_im_config,
+    delete_discord_im_config, delete_feishu_im_config, delete_telegram_im_config,
+    discord_config_ready, feishu_config_ready, persist_owner, pref_owner, redact_credentials,
+    spawn_env_credentials, telegram_config_ready,
 };
 use super::{
     im_state_dir, latest_wechat_qr_path, managed_python_for_app, materialize_sop_reference,
     model_config_stale, normalize_platform, now_iso, read_model_config_revision, read_pref,
     remove_conversation_state, remove_wechat_qr_files, write_pref, ImSupervisorPref,
-    ImSupervisorState, ImSupervisorStatus, DISCORD, EVENT_NAME, FEISHU, GALLEY_CORE_PID_ENV,
-    PLATFORMS, TELEGRAM, WECHAT,
+    ImSupervisorState, ImSupervisorStatus, DINGTALK, DISCORD, EVENT_NAME, FEISHU,
+    GALLEY_CORE_PID_ENV, PLATFORMS, QQ, TELEGRAM, WECOM, WECHAT,
 };
 
 struct ProcessSlot {
@@ -68,6 +69,9 @@ pub struct ImSupervisorManager {
     feishu_lifecycle: Mutex<()>,
     telegram_lifecycle: Mutex<()>,
     discord_lifecycle: Mutex<()>,
+    qq_lifecycle: Mutex<()>,
+    dingtalk_lifecycle: Mutex<()>,
+    wecom_lifecycle: Mutex<()>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -94,6 +98,9 @@ impl ImSupervisorManager {
             FEISHU => &self.feishu_lifecycle,
             TELEGRAM => &self.telegram_lifecycle,
             DISCORD => &self.discord_lifecycle,
+            QQ => &self.qq_lifecycle,
+            DINGTALK => &self.dingtalk_lifecycle,
+            WECOM => &self.wecom_lifecycle,
             _ => &self.wechat_lifecycle,
         }
     }
@@ -413,6 +420,8 @@ impl ImSupervisorManager {
             let _ = delete_telegram_im_config().await;
         } else if platform == DISCORD {
             let _ = delete_discord_im_config().await;
+        } else if matches!(platform, QQ | DINGTALK | WECOM) {
+            let _ = delete_channel_im_config(platform).await;
         }
         let status = ImSupervisorStatus {
             platform: platform.into(),
@@ -794,6 +803,7 @@ impl ImSupervisorManager {
                 FEISHU => feishu_config_ready().await,
                 TELEGRAM => telegram_config_ready().await,
                 DISCORD => discord_config_ready().await,
+                QQ | DINGTALK | WECOM => channel_config_ready(platform).await,
                 _ => false,
             };
             (

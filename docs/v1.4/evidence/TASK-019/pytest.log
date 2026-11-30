@@ -1,0 +1,19 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.14.6, pytest-9.2.0, pluggy-1.7.0 -- /Users/mac/.cache/uv/builds-v0/.tmpXUPhAn/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/mac/Documents/Dev/galley
+configfile: pyproject.toml
+collecting ... collected 10 items
+
+runner/tests/test_im_platforms.py::test_channel_config_from_env_reads_prefixed_keys PASSED [ 10%]
+runner/tests/test_im_platforms.py::test_channel_missing_fields_report_gui_labels PASSED [ 20%]
+runner/tests/test_im_platforms.py::test_channel_mykeys_overlay_drops_galley_only_keys PASSED [ 30%]
+runner/tests/test_im_platforms.py::test_channel_secrets_are_redacted_in_logs PASSED [ 40%]
+runner/tests/test_im_platforms.py::test_channel_stub_gateway_closes_loop[qq] PASSED [ 50%]
+runner/tests/test_im_platforms.py::test_channel_stub_gateway_closes_loop[dingtalk] PASSED [ 60%]
+runner/tests/test_im_platforms.py::test_channel_stub_gateway_closes_loop[wecom] PASSED [ 70%]
+runner/tests/test_im_platforms.py::test_channel_second_start_is_refused PASSED [ 80%]
+runner/tests/test_im_platforms.py::test_channel_stops_within_five_seconds PASSED [ 90%]
+runner/tests/test_im_platforms.py::test_channel_platform_choice_is_exposed PASSED [100%]
+
+============================== 10 passed in 1.87s ==============================

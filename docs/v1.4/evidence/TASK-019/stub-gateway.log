@@ -1,0 +1,9 @@
+[qq] inbound <- user=owner-1 text=/help
+[qq] outbound -> chat_id=owner-1 text='📖 命令列表:\n/help - 显示帮助\n/status - 查看状态\n/stop - 停止当前任务\n/new - 开启'
+[qq] ok: loop closed
+[dingtalk] inbound <- user=owner-1 text=/help
+[dingtalk] outbound -> chat_id=owner-1 text='📖 命令列表:\n/help - 显示帮助\n/status - 查看状态\n/stop - 停止当前任务\n/new - 开启'
+[dingtalk] ok: loop closed
+[wecom] inbound <- user=owner-1 text=/help
+[wecom] outbound -> chat_id=owner-1 text='📖 命令列表:\n/help - 显示帮助\n/status - 查看状态\n/stop - 停止当前任务\n/new - 开启'
+[wecom] ok: loop closed

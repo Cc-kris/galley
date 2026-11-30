@@ -6,6 +6,7 @@ prompt, state paths, and process lifetime owned by Galley.
 from __future__ import annotations
 
 import argparse
+import asyncio
 import errno
 import json
 import logging
@@ -55,6 +56,13 @@ SECRET_CONFIG_FIELDS = (
     ("GALLEY_FEISHU_CONFIG_JSON", "fs_app_secret"),
     ("GALLEY_TELEGRAM_CONFIG_JSON", "tg_bot_token"),
     ("GALLEY_DISCORD_CONFIG_JSON", "discord_bot_token"),
+    # QQ / DingTalk / WeCom carry a bot secret, and the two callback
+    # platforms also carry a signing token + AES key.
+    ("GALLEY_QQ_CONFIG_JSON", "qq_app_secret"),
+    ("GALLEY_DINGTALK_CONFIG_JSON", "dingtalk_app_secret"),
+    ("GALLEY_DINGTALK_CONFIG_JSON", "dingtalk_aes_key"),
+    ("GALLEY_WECOM_CONFIG_JSON", "wecom_app_secret"),
+    ("GALLEY_WECOM_CONFIG_JSON", "wecom_aes_key"),
 )
 # Shorter strings are not credentials, and masking them would garble
 # ordinary text.
@@ -880,11 +888,512 @@ def _run_discord(args: argparse.Namespace, out: IO[str]) -> int:
         _flush_and_release_lock(logf, lock)
 
 
+# ---------------------------------------------------------------------------
+# QQ / DingTalk / WeCom (TASK-019)
+#
+# The upstream frontends read their bot id, bot secret and allow list from
+# the managed runtime's `mykeys` at import time. Galley owns the secret in
+# its keychain and injects it as env, so the runner merges the credentials
+# into `mykeys` right before the frontend is imported — no managed-runtime
+# file is touched, and the secret never reaches a config file.
+# ---------------------------------------------------------------------------
+
+IM_ERROR_MISSING_FIELD = "IM_MISSING_FIELD"
+IM_ERROR_UNSUPPORTED = "IM_PLATFORM_UNSUPPORTED"
+IM_ERROR_AUTH_FAILED = "IM_AUTH_FAILED"
+IM_ERROR_RUNTIME_MISSING = "IM_RUNTIME_MISSING"
+
+# `mykeys` names the upstream frontends read; `field` is the Galley config
+# field the value comes from.
+CHANNEL_SPECS: dict[str, dict[str, Any]] = {
+    "qq": {
+        "label": "QQ",
+        "json_prefix": "qq",
+        "env": "GALLEY_QQ_CONFIG_JSON",
+        "module": "frontends.qqapp",
+        "app_class": "QQApp",
+        "log": "qq.log",
+        # QQ's websocket transport only needs the app pair.
+        "required": (("app_id", "appId"), ("app_secret", "appSecret")),
+    },
+    "dingtalk": {
+        "label": "DingTalk",
+        "json_prefix": "dingtalk",
+        "env": "GALLEY_DINGTALK_CONFIG_JSON",
+        "module": "frontends.dingtalkapp",
+        "app_class": "DingTalkApp",
+        "log": "dingtalk.log",
+        # Callback signing needs the token and the AES key as well.
+        "required": (
+            ("app_id", "appId"),
+            ("app_secret", "appSecret"),
+            ("token", "token"),
+            ("aes_key", "aesKey"),
+        ),
+    },
+    "wecom": {
+        "label": "WeCom",
+        "json_prefix": "wecom",
+        "env": "GALLEY_WECOM_CONFIG_JSON",
+        "module": "frontends.wecomapp",
+        "app_class": "WeComApp",
+        "log": "wecom.log",
+        "takes_agent": True,
+        "required": (
+            ("app_id", "appId"),
+            ("app_secret", "appSecret"),
+            ("token", "token"),
+            ("aes_key", "aesKey"),
+        ),
+    },
+}
+
+
+def _channel_config_from_env(platform: str) -> dict[str, Any] | None:
+    """Read the config Core injected for this platform.
+
+    Core writes one flat JSON object with prefixed keys (`qq_app_id`,
+    `qq_app_secret`, `qq_mode`, `qq_allowed_users`, ...) so a runner never
+    has to guess which platform it is holding.
+    """
+    raw = os.environ.get(CHANNEL_SPECS[platform]["env"], "")
+    if not raw.strip():
+        return None
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError:
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _channel_value(platform: str, config: Mapping[str, Any], field: str) -> str:
+    key = f"{CHANNEL_SPECS[platform]['json_prefix']}_{field}"
+    return str(config.get(key) or "").strip()
+
+
+def _channel_allowed_users(platform: str, config: Mapping[str, Any]) -> list[str]:
+    key = f"{CHANNEL_SPECS[platform]['json_prefix']}_allowed_users"
+    raw = config.get(key) or []
+    if not isinstance(raw, (list, tuple)):
+        return []
+    return [str(x).strip() for x in raw if str(x).strip()]
+
+
+def _channel_missing_fields(platform: str, config: Mapping[str, Any]) -> list[str]:
+    """Fields the gateway insists on, in the order the user should fix them.
+
+    The names match what the GUI shows (`appId`, `aesKey`), so the error
+    line can be rendered without a second mapping table.
+    """
+    missing: list[str] = []
+    for field, label in CHANNEL_SPECS[platform]["required"]:
+        if not _channel_value(platform, config, field):
+            missing.append(label)
+    return missing
+
+
+def _install_channel_mykeys(platform: str, config: Mapping[str, Any]) -> None:
+    """Merge Galley-owned channel credentials into the managed `mykeys`.
+
+    The upstream frontends read `mykeys.get("qq_app_id", ...)` at import
+    time, so the overlay has to be in place before the import. Core's keys
+    already carry the prefix the frontends expect, so they pass straight
+    through; `*_mode` and `*_owner_bind_code` are Galley-only and dropped.
+    """
+    import llmcore  # type: ignore[import-not-found]
+
+    base_loader = llmcore._load_mykeys
+    prefix = CHANNEL_SPECS[platform]["json_prefix"] + "_"
+    galley_only = {f"{prefix}mode", f"{prefix}owner_bind_code"}
+
+    def _load_merged() -> dict[str, Any]:
+        merged = dict(base_loader())
+        for key, value in config.items():
+            if not str(key).startswith(prefix) or key in galley_only:
+                continue
+            merged[str(key)] = value
+        return merged
+
+    llmcore._load_mykeys = _load_merged
+    llmcore._mykey_mtime = None
+
+
+def _channel_error_is_auth(text: str) -> bool:
+    lowered = text.lower()
+    return any(
+        marker in lowered
+        for marker in (
+            "unauthorized",
+            "invalid appid",
+            "invalid app_id",
+            "invalid secret",
+            "invalid token",
+            "authentication",
+            "401",
+            "403",
+        )
+    )
+
+def _run_channel(args: argparse.Namespace, out: IO[str], platform: str) -> int:
+    """Start one of QQ / DingTalk / WeCom under Galley's supervision."""
+    spec = CHANNEL_SPECS[platform]
+    state_dir = Path(args.state_dir).expanduser().resolve()
+    temp_dir = state_dir / "temp"
+    user_data_dir = state_dir / "ga_config"
+    state_dir.mkdir(parents=True, exist_ok=True)
+    log_path = state_dir / str(spec["log"])
+    lock = _acquire_supervisor_lock(
+        platform=platform,
+        state_dir=state_dir,
+        log_path=log_path,
+        out=out,
+    )
+    if lock is None:
+        return 1
+    logf = _redirect_logs(log_path)
+    temp_dir.mkdir(parents=True, exist_ok=True)
+    user_data_dir.mkdir(parents=True, exist_ok=True)
+    os.environ["GA_WORKSPACE_ROOT"] = str(state_dir)
+    os.environ["GA_USER_DATA_DIR"] = str(user_data_dir)
+
+    config = _channel_config_from_env(platform)
+    if config is None:
+        _emit(
+            out,
+            platform=platform,
+            state="error",
+            lastError=f"{IM_ERROR_MISSING_FIELD}: app_id",
+            logPath=str(log_path),
+        )
+        _flush_and_release_lock(logf, lock)
+        return 1
+    missing = _channel_missing_fields(platform, config)
+    if missing:
+        _emit(
+            out,
+            platform=platform,
+            state="error",
+            lastError=f"{IM_ERROR_MISSING_FIELD}: {missing[0]}",
+            logPath=str(log_path),
+        )
+        _flush_and_release_lock(logf, lock)
+        return 1
+
+    _install_paths(args.ga_path)
+    try:
+        managed_runtime.install_managed_mykey_loader()
+    except Exception as e:  # managed runtime missing or unreadable
+        _emit(
+            out,
+            platform=platform,
+            state="error",
+            lastError=f"{IM_ERROR_RUNTIME_MISSING}: {e}",
+            logPath=str(log_path),
+        )
+        _flush_and_release_lock(logf, lock)
+        return 1
+    managed_state_root = managed_runtime.managed_state_root()
+    if managed_state_root:
+        os.chdir(managed_state_root)
+
+    if os.environ.get("GALLEY_IM_STUB_GATEWAY", "").strip() not in ("", "0", "false"):
+        return _run_channel_stub(args, out, platform, config, state_dir, logf, lock)
+
+    _install_channel_mykeys(platform, config)
+    try:
+        module = __import__(str(spec["module"]), fromlist=["*"])
+    except SystemExit:
+        # The upstream frontends exit when their SDK is missing.
+        _emit(
+            out,
+            platform=platform,
+            state="error",
+            lastError=f"{IM_ERROR_RUNTIME_MISSING}: {spec['label']} SDK is not installed",
+            logPath=str(log_path),
+        )
+        _flush_and_release_lock(logf, lock)
+        return 1
+    except ImportError as e:
+        _emit(
+            out,
+            platform=platform,
+            state="error",
+            lastError=f"{IM_ERROR_RUNTIME_MISSING}: {e}",
+            logPath=str(log_path),
+        )
+        _flush_and_release_lock(logf, lock)
+        return 1
+    except Exception as e:
+        _emit(
+            out,
+            platform=platform,
+            state="error",
+            lastError=f"{IM_ERROR_UNSUPPORTED}: {e}",
+            logPath=str(log_path),
+        )
+        _flush_and_release_lock(logf, lock)
+        return 1
+
+    try:
+        agent = getattr(module, "agent", None)
+        if agent is None:
+            agent = module.GeneraticAgent()
+            agent.verbose = False
+        app_cls = getattr(module, str(spec["app_class"]))
+        app = app_cls(agent) if spec.get("takes_agent") else app_cls()
+        managed_runtime.install_managed_prompt_profile(
+            agent,
+            extra_env_names=(IM_SUPERVISOR_PROMPT_ENV,),
+        )
+        threading.Thread(target=agent.run, daemon=True).start()
+        _emit(
+            out,
+            platform=platform,
+            state="running",
+            lastError=None,
+            logPath=str(log_path),
+        )
+        asyncio.run(app.start())
+    except Exception as e:
+        code = (
+            IM_ERROR_AUTH_FAILED
+            if _channel_error_is_auth(str(e))
+            else IM_ERROR_UNSUPPORTED
+        )
+        _emit(
+            out,
+            platform=platform,
+            state="error",
+            lastError=f"{code}: {e}",
+            logPath=str(log_path),
+        )
+        _flush_and_release_lock(logf, lock)
+        return 1
+    _flush_and_release_lock(logf, lock)
+    return 0
+
+
+class _StubChannel:
+    """A vendor-free channel used to close the loop without accounts.
+
+    It reuses the upstream `AgentChatMixin` so the message path (allow
+    list, slash commands, agent turn, reply) is the same code the real
+    frontends run — only the transport is replaced by the local stub
+    gateway.
+    """
+
+    def __init__(self, agent: Any, mixin: Any, platform: str, allowed: list[str]) -> None:
+        self.agent = agent
+        self.mixin = mixin
+        self.platform = platform
+        self.allowed = {str(x) for x in allowed if str(x).strip()}
+        self.user_tasks: dict[str, Any] = {}
+        self.outbox: list[dict[str, str]] = []
+        self.processed: set[str] = set()
+        self.label = CHANNEL_SPECS[platform]["label"]
+        self.source = platform
+        self.split_limit = 1500
+        self.ping_interval = 20
+
+    async def send_text(self, chat_id: str, content: str, **ctx: Any) -> None:
+        self.outbox.append({"chat_id": chat_id, "text": content})
+        print(f"[{self.label}] -> {chat_id}: {content}")
+
+    async def send_done(self, chat_id: str, raw_text: str, **ctx: Any) -> None:
+        await self.send_text(chat_id, self.mixin.build_done_text(raw_text), **ctx)
+
+    async def handle_command(self, chat_id: str, cmd: str, **ctx: Any) -> None:
+        parts = (cmd or "").split()
+        op = (parts[0] if parts else "").lower()
+        if op == "/help":
+            return await self.send_text(chat_id, self.mixin.HELP_TEXT, **ctx)
+        if op == "/status":
+            llm = self.agent.get_llm_name() if self.agent.llmclient else "未配置"
+            return await self.send_text(
+                chat_id,
+                f"状态: {'🔴 运行中' if self.agent.is_running else '🟢 空闲'}\nLLM: [{self.agent.llm_no}] {llm}",
+                **ctx,
+            )
+        if op == "/stop":
+            state = self.user_tasks.get(chat_id)
+            if state:
+                state["running"] = False
+            self.agent.abort()
+            return await self.send_text(chat_id, "⏹️ 正在停止...", **ctx)
+        return await self.send_text(chat_id, f"未知命令: {cmd}", **ctx)
+
+    async def run_agent(self, chat_id: str, text: str, **ctx: Any) -> None:
+        state = {"running": True}
+        self.user_tasks[chat_id] = state
+        try:
+            await self.send_text(chat_id, "思考中...", **ctx)
+            dq = self.agent.put_task(text, source=self.source)
+            import queue as Q
+
+            while state["running"]:
+                try:
+                    item = await asyncio.to_thread(dq.get, True, 3)
+                except Q.Empty:
+                    continue
+                if "done" in item:
+                    await self.send_done(chat_id, item.get("done", ""), **ctx)
+                    break
+        finally:
+            self.user_tasks.pop(chat_id, None)
+
+    async def on_message(self, data: Mapping[str, Any]) -> None:
+        msg_id = str(data.get("id") or "")
+        if msg_id and msg_id in self.processed:
+            return
+        if msg_id:
+            self.processed.add(msg_id)
+        content = str(data.get("text") or "").strip()
+        if not content:
+            return
+        user_id = str(data.get("user") or "unknown")
+        if self.allowed and user_id not in self.allowed:
+            print(f"[{self.label}] unauthorized user: {user_id}")
+            return
+        print(f"[{self.label}] message from {user_id}: {content}")
+        if content.startswith("/"):
+            await self.handle_command(user_id, content)
+            return
+        asyncio.create_task(self.run_agent(user_id, content))
+
+def _run_channel_stub(
+    args: argparse.Namespace,
+    out: IO[str],
+    platform: str,
+    config: Mapping[str, Any],
+    state_dir: Path,
+    logf: IO[str],
+    lock: Any,
+) -> int:
+    """Run a channel against the local stub gateway.
+
+    The stub keeps the whole message path (allow list, slash commands,
+    agent turn, reply) and only replaces the vendor transport, so the
+    channel can be exercised end to end without a vendor account.
+    """
+    import http.server
+    import queue as Q
+    import socketserver
+
+    spec = CHANNEL_SPECS[platform]
+    log_path = state_dir / str(spec["log"])
+    inbound: "Q.Queue[dict[str, Any]]" = Q.Queue()
+
+    class _Handler(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *a: Any) -> None:  # keep the log clean
+            pass
+
+        def _reply(self, payload: Any, code: int = 200) -> None:
+            body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_GET(self) -> None:  # noqa: N802 - http.server API
+            if self.path.startswith("/health"):
+                self._reply({"ok": True, "platform": platform})
+                return
+            if self.path.startswith("/outbound"):
+                items = list(channel.outbox)
+                channel.outbox.clear()
+                self._reply({"replies": items})
+                return
+            self._reply({"error": "not found"}, 404)
+
+        def do_POST(self) -> None:  # noqa: N802 - http.server API
+            if not self.path.startswith("/inbound"):
+                self._reply({"error": "not found"}, 404)
+                return
+            length = int(self.headers.get("Content-Length") or 0)
+            raw = self.rfile.read(length).decode("utf-8") if length else "{}"
+            try:
+                data = json.loads(raw or "{}")
+            except json.JSONDecodeError:
+                self._reply({"error": "bad json"}, 400)
+                return
+            inbound.put(data if isinstance(data, dict) else {})
+            self._reply({"ok": True})
+
+    try:
+        from frontends import chatapp_common  # type: ignore[import-not-found]
+    except Exception as e:
+        _emit(
+            out,
+            platform=platform,
+            state="error",
+            lastError=f"{IM_ERROR_RUNTIME_MISSING}: {e}",
+            logPath=str(log_path),
+        )
+        _flush_and_release_lock(logf, lock)
+        return 1
+
+    try:
+        from agentmain import GeneraticAgent  # type: ignore[import-not-found]
+    except Exception as e:
+        _emit(
+            out,
+            platform=platform,
+            state="error",
+            lastError=f"{IM_ERROR_RUNTIME_MISSING}: {e}",
+            logPath=str(log_path),
+        )
+        _flush_and_release_lock(logf, lock)
+        return 1
+
+    agent = GeneraticAgent()
+    agent.verbose = False
+    allowed = _channel_allowed_users(platform, config)
+    channel = _StubChannel(agent, chatapp_common, platform, allowed)
+    managed_runtime.install_managed_prompt_profile(
+        agent,
+        extra_env_names=(IM_SUPERVISOR_PROMPT_ENV,),
+    )
+    threading.Thread(target=agent.run, daemon=True).start()
+
+    with socketserver.ThreadingTCPServer(("127.0.0.1", 0), _Handler) as server:
+        port = server.server_address[1]
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        stub_url = f"http://127.0.0.1:{port}"
+        _emit(
+            out,
+            platform=platform,
+            state="running",
+            lastError=None,
+            logPath=str(log_path),
+            stubUrl=stub_url,
+        )
+        print(f"[{spec['label']}] stub gateway listening on {stub_url}")
+
+        async def _pump() -> None:
+            while True:
+                try:
+                    payload = await asyncio.to_thread(inbound.get, True, 0.5)
+                except Q.Empty:
+                    continue
+                try:
+                    await channel.on_message(payload)
+                except Exception as e:
+                    print(f"[{spec['label']}] stub message error: {e}")
+
+        try:
+            asyncio.run(_pump())
+        except KeyboardInterrupt:
+            pass
+    _flush_and_release_lock(logf, lock)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run a Galley-managed IM Supervisor.")
     parser.add_argument(
         "--platform",
-        choices=["wechat", "feishu", "telegram", "discord"],
+        choices=["wechat", "feishu", "telegram", "discord", "qq", "dingtalk", "wecom"],
         required=True,
     )
     parser.add_argument("--ga-path", required=True)
@@ -910,6 +1419,8 @@ def main(argv: list[str] | None = None) -> int:
         return _run_telegram(args, out)
     if args.platform == "discord":
         return _run_discord(args, out)
+    if args.platform in CHANNEL_SPECS:
+        return _run_channel(args, out, args.platform)
     _emit(out, platform=args.platform, state="error", lastError="unsupported platform")
     return 1
 

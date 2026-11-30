@@ -10,8 +10,11 @@ use crate::credential_store;
 use crate::db::SqliteGalley;
 
 use super::{
-    now_iso, DISCORD, DISCORD_CONFIG_PREF, DISCORD_TOKEN_REF, FEISHU, FEISHU_CONFIG_PREF,
-    FEISHU_SECRET_REF, TELEGRAM, TELEGRAM_CONFIG_PREF, TELEGRAM_TOKEN_REF,
+    now_iso, DINGTALK, DINGTALK_AES_KEY_REF, DINGTALK_CONFIG_PREF, DINGTALK_SECRET_REF,
+    DINGTALK_TOKEN_REF, DISCORD, DISCORD_CONFIG_PREF, DISCORD_TOKEN_REF, FEISHU, FEISHU_CONFIG_PREF,
+    FEISHU_SECRET_REF, QQ, QQ_CONFIG_PREF, QQ_SECRET_REF, TELEGRAM, TELEGRAM_CONFIG_PREF,
+    TELEGRAM_TOKEN_REF, WECOM, WECOM_AES_KEY_REF, WECOM_CONFIG_PREF, WECOM_SECRET_REF,
+    WECOM_TOKEN_REF,
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -393,7 +396,12 @@ pub(super) async fn append_platform_env(
                 bind_code,
             })
         }
-        _ => Ok(OwnerBindingContext::default()),
+        platform => match channel_spec(platform) {
+            Some(spec) => append_channel_env(spec, env).await,
+            // WeChat pairs by QR code inside its own runner, so it gets
+            // no config env and no owner binding.
+            None => Ok(OwnerBindingContext::default()),
+        },
     }
 }
 
@@ -402,10 +410,17 @@ pub(super) async fn append_platform_env(
 /// (`runner/managed_im_supervisor.py`, `SECRET_CONFIG_FIELDS`) masks the
 /// same set in its log and status lines; Core masks it in what reaches it
 /// past the runner (the child's raw stderr).
-const CREDENTIAL_ENV_FIELDS: [(&str, &str); 3] = [
+const CREDENTIAL_ENV_FIELDS: &[(&str, &str)] = &[
     ("GALLEY_FEISHU_CONFIG_JSON", "fs_app_secret"),
     ("GALLEY_TELEGRAM_CONFIG_JSON", "tg_bot_token"),
     ("GALLEY_DISCORD_CONFIG_JSON", "discord_bot_token"),
+    ("GALLEY_QQ_CONFIG_JSON", "qq_app_secret"),
+    ("GALLEY_DINGTALK_CONFIG_JSON", "dingtalk_app_secret"),
+    ("GALLEY_DINGTALK_CONFIG_JSON", "dingtalk_token"),
+    ("GALLEY_DINGTALK_CONFIG_JSON", "dingtalk_aes_key"),
+    ("GALLEY_WECOM_CONFIG_JSON", "wecom_app_secret"),
+    ("GALLEY_WECOM_CONFIG_JSON", "wecom_token"),
+    ("GALLEY_WECOM_CONFIG_JSON", "wecom_aes_key"),
 ];
 /// Shorter strings are not credentials; masking them would garble text.
 const CREDENTIAL_MIN_CHARS: usize = 8;
@@ -489,7 +504,14 @@ pub(super) async fn pref_owner(platform: &str) -> Option<String> {
             .ok()?
             .owner_user_id
             .filter(|s| !s.trim().is_empty()),
-        _ => None,
+        other => {
+            let spec = channel_spec(other)?;
+            read_channel_config_pref(&galley, spec.config_pref)
+                .await
+                .ok()?
+                .owner_id
+                .filter(|s| !s.trim().is_empty())
+        }
     }
 }
 
@@ -523,7 +545,17 @@ pub(super) async fn persist_owner(platform: &str, owner_id: &str) -> Result<(), 
                 .await
                 .map_err(|e| e.to_string())
         }
-        other => Err(format!("platform {other} has no owner pairing")),
+        other => {
+            let spec = channel_spec(other)
+                .ok_or_else(|| format!("platform {other} has no owner pairing"))?;
+            let mut pref = read_channel_config_pref(&galley, spec.config_pref).await?;
+            pref.owner_id = Some(owner_id.to_string());
+            pref.owner_bound_at = Some(now_iso());
+            galley
+                .set_pref_json(spec.config_pref, json!(pref))
+                .await
+                .map_err(|e| e.to_string())
+        }
     }
 }
 
@@ -557,7 +589,17 @@ pub(super) async fn clear_owner_pref(platform: &str) -> Result<(), String> {
                 .await
                 .map_err(|e| e.to_string())
         }
-        other => Err(format!("platform {other} has no owner pairing")),
+        other => {
+            let spec = channel_spec(other)
+                .ok_or_else(|| format!("platform {other} has no owner pairing"))?;
+            let mut pref = read_channel_config_pref(&galley, spec.config_pref).await?;
+            pref.owner_id = None;
+            pref.owner_bound_at = None;
+            galley
+                .set_pref_json(spec.config_pref, json!(pref))
+                .await
+                .map_err(|e| e.to_string())
+        }
     }
 }
 
@@ -790,5 +832,591 @@ mod tests {
         assert_eq!(pref.app_id, "cli_a1b2");
         assert!(pref.owner_open_id.is_none());
         assert!(pref.owner_bound_at.is_none());
+    }
+}
+// ---------------------------------------------------------------------------
+// QQ / DingTalk / WeCom
+//
+// The three channels added in v1.4 share one shape: an app id and app
+// secret, plus the token / AES key their callback transport signs with.
+// They differ only in which fields the gateway insists on, so one spec
+// table drives validation, persistence, spawn env and the GUI cards.
+// ---------------------------------------------------------------------------
+
+/// Everything the shared channel code needs to know about one platform.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct ChannelSpec {
+    pub platform: &'static str,
+    /// Spawn-env variable carrying the JSON the runner reads.
+    pub env_name: &'static str,
+    /// Prefix of every key inside that JSON (`qq_app_id`, ...).
+    pub json_prefix: &'static str,
+    pub config_pref: &'static str,
+    pub secret_ref: &'static str,
+    pub token_ref: Option<&'static str>,
+    pub aes_key_ref: Option<&'static str>,
+    /// Field names in the order the GUI shows them. A blank one is
+    /// reported as `IM_MISSING_FIELD: <name>`.
+    pub required: &'static [&'static str],
+    /// Transport used when the stored config names none.
+    pub default_mode: &'static str,
+}
+
+/// DingTalk and WeCom sign callbacks, so they insist on a token and an
+/// AES key; QQ's websocket transport only needs the app pair.
+const CHANNEL_SPECS: [ChannelSpec; 3] = [
+    ChannelSpec {
+        platform: QQ,
+        env_name: "GALLEY_QQ_CONFIG_JSON",
+        json_prefix: "qq",
+        config_pref: QQ_CONFIG_PREF,
+        secret_ref: QQ_SECRET_REF,
+        token_ref: None,
+        aes_key_ref: None,
+        required: &["appId", "appSecret"],
+        default_mode: "websocket",
+    },
+    ChannelSpec {
+        platform: DINGTALK,
+        env_name: "GALLEY_DINGTALK_CONFIG_JSON",
+        json_prefix: "dingtalk",
+        config_pref: DINGTALK_CONFIG_PREF,
+        secret_ref: DINGTALK_SECRET_REF,
+        token_ref: Some(DINGTALK_TOKEN_REF),
+        aes_key_ref: Some(DINGTALK_AES_KEY_REF),
+        required: &["appId", "appSecret", "token", "aesKey"],
+        default_mode: "websocket",
+    },
+    ChannelSpec {
+        platform: WECOM,
+        env_name: "GALLEY_WECOM_CONFIG_JSON",
+        json_prefix: "wecom",
+        config_pref: WECOM_CONFIG_PREF,
+        secret_ref: WECOM_SECRET_REF,
+        token_ref: Some(WECOM_TOKEN_REF),
+        aes_key_ref: Some(WECOM_AES_KEY_REF),
+        required: &["appId", "appSecret", "token", "aesKey"],
+        default_mode: "webhook",
+    },
+];
+
+pub(super) fn channel_spec(platform: &str) -> Option<&'static ChannelSpec> {
+    CHANNEL_SPECS.iter().find(|spec| spec.platform == platform)
+}
+
+/// A validation failure carrying a stable code the GUI maps to a line of
+/// copy, plus the offending field so the card can point at the right box.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct ChannelConfigError {
+    pub code: &'static str,
+    pub field: Option<&'static str>,
+}
+
+impl ChannelConfigError {
+    pub(super) fn missing(field: &'static str) -> Self {
+        Self {
+            code: "IM_MISSING_FIELD",
+            field: Some(field),
+        }
+    }
+
+    pub(super) fn auth_failed() -> Self {
+        Self {
+            code: "IM_AUTH_FAILED",
+            field: None,
+        }
+    }
+
+    pub(super) fn unsupported() -> Self {
+        Self {
+            code: "IM_PLATFORM_UNSUPPORTED",
+            field: None,
+        }
+    }
+}
+
+impl std::fmt::Display for ChannelConfigError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self.field {
+            Some(field) => write!(f, "{}: {}", self.code, field),
+            None => write!(f, "{}", self.code),
+        }
+    }
+}
+
+/// The four values a channel config can carry, as typed by the user
+/// (blank means "not provided").
+#[derive(Debug, Clone, Copy, Default)]
+pub(super) struct ChannelFieldValues<'a> {
+    pub app_id: &'a str,
+    pub app_secret: &'a str,
+    pub token: &'a str,
+    pub aes_key: &'a str,
+}
+
+/// The first required field that is blank, per the platform's spec.
+pub(super) fn validate_channel_fields(
+    platform: &str,
+    values: &ChannelFieldValues<'_>,
+) -> Result<(), ChannelConfigError> {
+    let spec = channel_spec(platform).ok_or_else(ChannelConfigError::unsupported)?;
+    for field in spec.required {
+        let value = match *field {
+            "appId" => values.app_id,
+            "appSecret" => values.app_secret,
+            "token" => values.token,
+            "aesKey" => values.aes_key,
+            other => {
+                debug_assert!(false, "unknown required channel field {other}");
+                ""
+            }
+        };
+        if value.trim().is_empty() {
+            return Err(ChannelConfigError::missing(field));
+        }
+    }
+    Ok(())
+}
+
+/// `webhook` / `websocket` only; anything else falls back to the spec's
+/// default rather than silently spawning an unknown transport.
+pub(super) fn normalize_mode(spec: &ChannelSpec, mode: Option<&str>) -> String {
+    match mode.map(str::trim) {
+        Some("webhook") => "webhook".into(),
+        Some("websocket") => "websocket".into(),
+        _ => spec.default_mode.into(),
+    }
+}
+
+/// Persisted channel prefs. Secrets never live here — they go to the
+/// encrypted store, which is why the pref only carries the app id and the
+/// non-secret extras.
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+struct ChannelConfigPref {
+    #[serde(default)]
+    app_id: String,
+    #[serde(default)]
+    mode: Option<String>,
+    #[serde(default)]
+    allow_users: Vec<String>,
+    /// Bot-scoped owner (QQ/DingTalk/WeCom user id), same semantics as
+    /// Telegram: Some = locked to that user, None = awaiting pairing.
+    #[serde(default)]
+    owner_id: Option<String>,
+    #[serde(default)]
+    owner_bound_at: Option<String>,
+    #[serde(default)]
+    updated_at: Option<String>,
+}
+
+async fn read_channel_config_pref(
+    galley: &SqliteGalley,
+    pref_key: &str,
+) -> Result<ChannelConfigPref, String> {
+    let raw = galley
+        .get_pref_json(pref_key)
+        .await
+        .map_err(|e| e.to_string())?;
+    match raw {
+        Some(value) => serde_json::from_value(value).map_err(|e| e.to_string()),
+        None => Ok(ChannelConfigPref::default()),
+    }
+}
+
+async fn stored_secret(galley: &SqliteGalley, reference: Option<&str>) -> String {
+    let Some(reference) = reference else {
+        return String::new();
+    };
+    credential_store::get_secret(galley, reference)
+        .await
+        .unwrap_or_default()
+}
+
+/// What the GUI shows for one channel. Secrets are reduced to flags: the
+/// panel must be able to say "stored" without ever holding the value.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChannelImConfig {
+    pub platform: String,
+    pub app_id: String,
+    pub mode: String,
+    pub allow_users: Vec<String>,
+    pub has_app_secret: bool,
+    pub has_token: bool,
+    pub has_aes_key: bool,
+    pub updated_at: Option<String>,
+    pub owner_id: Option<String>,
+    pub owner_bound_at: Option<String>,
+}
+
+impl ChannelImConfig {
+    fn from_parts(
+        spec: &ChannelSpec,
+        pref: ChannelConfigPref,
+        app_secret: &str,
+        token: &str,
+        aes_key: &str,
+    ) -> Self {
+        Self {
+            platform: spec.platform.to_string(),
+            app_id: pref.app_id,
+            mode: normalize_mode(spec, pref.mode.as_deref()),
+            allow_users: pref.allow_users,
+            has_app_secret: !app_secret.trim().is_empty(),
+            has_token: !token.trim().is_empty(),
+            has_aes_key: !aes_key.trim().is_empty(),
+            updated_at: pref.updated_at,
+            owner_id: pref.owner_id,
+            owner_bound_at: pref.owner_bound_at,
+        }
+    }
+}
+
+/// The card's save payload. A blank secret means "keep the stored one" —
+/// the GUI never receives the value, so it cannot send it back.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SaveChannelImConfigInput {
+    #[serde(default)]
+    pub app_id: String,
+    #[serde(default)]
+    pub app_secret: Option<String>,
+    #[serde(default)]
+    pub token: Option<String>,
+    #[serde(default)]
+    pub aes_key: Option<String>,
+    #[serde(default)]
+    pub mode: Option<String>,
+    #[serde(default)]
+    pub allow_users: Option<Vec<String>>,
+}
+
+pub async fn get_channel_im_config(platform: &str) -> Result<ChannelImConfig, String> {
+    let spec = channel_spec(platform).ok_or_else(|| ChannelConfigError::unsupported().to_string())?;
+    let galley = SqliteGalley::open().await.map_err(|e| e.to_string())?;
+    let pref = read_channel_config_pref(&galley, spec.config_pref).await?;
+    let app_secret = stored_secret(&galley, Some(spec.secret_ref)).await;
+    let token = stored_secret(&galley, spec.token_ref).await;
+    let aes_key = stored_secret(&galley, spec.aes_key_ref).await;
+    Ok(ChannelImConfig::from_parts(spec, pref, &app_secret, &token, &aes_key))
+}
+
+pub async fn save_channel_im_config(
+    platform: &str,
+    input: SaveChannelImConfigInput,
+) -> Result<ChannelImConfig, String> {
+    let spec = channel_spec(platform).ok_or_else(|| ChannelConfigError::unsupported().to_string())?;
+    let galley = SqliteGalley::open().await.map_err(|e| e.to_string())?;
+    let mut pref = read_channel_config_pref(&galley, spec.config_pref).await?;
+
+    // Merge: what the user typed wins, otherwise what is already stored.
+    let app_id = input.app_id.trim().to_string();
+    let app_secret = match input.app_secret.as_deref().map(str::trim) {
+        Some(value) if !value.is_empty() => value.to_string(),
+        _ => stored_secret(&galley, Some(spec.secret_ref)).await,
+    };
+    let token = match input.token.as_deref().map(str::trim) {
+        Some(value) if !value.is_empty() => value.to_string(),
+        _ => stored_secret(&galley, spec.token_ref).await,
+    };
+    let aes_key = match input.aes_key.as_deref().map(str::trim) {
+        Some(value) if !value.is_empty() => value.to_string(),
+        _ => stored_secret(&galley, spec.aes_key_ref).await,
+    };
+
+    // Validate the merged state, so re-saving a partial form whose
+    // secrets are already stored does not fail.
+    validate_channel_fields(
+        platform,
+        &ChannelFieldValues {
+            app_id: &app_id,
+            app_secret: &app_secret,
+            token: &token,
+            aes_key: &aes_key,
+        },
+    )
+    .map_err(|e| e.to_string())?;
+
+    if let Some(value) = input.app_secret.as_deref().map(str::trim) {
+        if !value.is_empty() {
+            credential_store::set_secret(&galley, spec.secret_ref, value)
+                .await
+                .map_err(|e| e.to_string())?;
+        }
+    }
+    for (provided, reference) in [
+        (input.token.as_deref().map(str::trim), spec.token_ref),
+        (input.aes_key.as_deref().map(str::trim), spec.aes_key_ref),
+    ] {
+        if let (Some(value), Some(reference)) = (provided, reference) {
+            if !value.is_empty() {
+                credential_store::set_secret(&galley, reference, value)
+                    .await
+                    .map_err(|e| e.to_string())?;
+            }
+        }
+    }
+
+    pref.app_id = app_id;
+    pref.mode = Some(normalize_mode(spec, input.mode.as_deref().or(pref.mode.as_deref())));
+    if let Some(allow_users) = input.allow_users {
+        pref.allow_users = allow_users
+            .into_iter()
+            .map(|user| user.trim().to_string())
+            .filter(|user| !user.is_empty())
+            .collect();
+    }
+    pref.updated_at = Some(now_iso());
+    let stored = pref.clone();
+    galley
+        .set_pref_json(spec.config_pref, json!(pref))
+        .await
+        .map_err(|e| e.to_string())?;
+
+    let app_secret = stored_secret(&galley, Some(spec.secret_ref)).await;
+    let token = stored_secret(&galley, spec.token_ref).await;
+    let aes_key = stored_secret(&galley, spec.aes_key_ref).await;
+    Ok(ChannelImConfig::from_parts(spec, stored, &app_secret, &token, &aes_key))
+}
+
+/// True when the channel has every credential its spec requires, so the
+/// GUI can offer "Connect" instead of "Finish setup".
+pub async fn channel_config_ready(platform: &str) -> bool {
+    let Some(spec) = channel_spec(platform) else {
+        return false;
+    };
+    let Ok(galley) = SqliteGalley::open().await else {
+        return false;
+    };
+    let Ok(pref) = read_channel_config_pref(&galley, spec.config_pref).await else {
+        return false;
+    };
+    // Secrets live in the credential store, not in the pref, so readiness
+    // is decided by the stored secret being present and non-empty.
+    let secret_present = credential_store::get_secret(&galley, spec.secret_ref)
+        .await
+        .map(|value| !value.trim().is_empty())
+        .unwrap_or(false);
+    if !secret_present {
+        return false;
+    }
+    let token_ready = match spec.token_ref {
+        None => true,
+        Some(reference) => credential_store::get_secret(&galley, reference)
+            .await
+            .map(|value| !value.trim().is_empty())
+            .unwrap_or(false),
+    };
+    let aes_ready = match spec.aes_key_ref {
+        None => true,
+        Some(reference) => credential_store::get_secret(&galley, reference)
+            .await
+            .map(|value| !value.trim().is_empty())
+            .unwrap_or(false),
+    };
+    !pref.app_id.trim().is_empty() && token_ready && aes_ready
+}
+
+pub async fn delete_channel_im_config(platform: &str) -> Result<(), String> {
+    let spec = channel_spec(platform).ok_or_else(|| ChannelConfigError::unsupported().to_string())?;
+    let galley = SqliteGalley::open().await.map_err(|e| e.to_string())?;
+    for reference in [
+        Some(spec.secret_ref),
+        spec.token_ref,
+        spec.aes_key_ref,
+    ]
+    .into_iter()
+    .flatten()
+    {
+        let _ = credential_store::delete_secret(&galley, reference).await;
+    }
+    // There is no pref delete API; an empty pref is the same state a fresh
+    // install has and it keeps `read_channel_config_pref` total.
+    galley
+        .set_pref_json(spec.config_pref, json!(ChannelConfigPref::default()))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+/// Build the spawn env for one of the shared channels and report the
+/// owner binding the supervisor line will announce.
+async fn append_channel_env(
+    spec: &ChannelSpec,
+    env: &mut Vec<(String, String)>,
+) -> Result<OwnerBindingContext, String> {
+    let galley = SqliteGalley::open().await.map_err(|e| e.to_string())?;
+    let pref = read_channel_config_pref(&galley, spec.config_pref).await?;
+    let app_secret = stored_secret(&galley, Some(spec.secret_ref)).await;
+    let token = stored_secret(&galley, spec.token_ref).await;
+    let aes_key = stored_secret(&galley, spec.aes_key_ref).await;
+
+    validate_channel_fields(
+        spec.platform,
+        &ChannelFieldValues {
+            app_id: &pref.app_id,
+            app_secret: &app_secret,
+            token: &token,
+            aes_key: &aes_key,
+        },
+    )
+    .map_err(|e| e.to_string())?;
+
+    let owner_id = pref
+        .owner_id
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_owned);
+    let bind_code = if owner_id.is_none() {
+        Some(generate_bind_code())
+    } else {
+        None
+    };
+    // Empty allow-list + a pairing code means "locked, never public" —
+    // the same owner-locked default as Feishu / Telegram / Discord.
+    let allowed_users: Vec<&String> = owner_id.iter().collect();
+    let prefix = spec.json_prefix;
+    let mut config = serde_json::Map::new();
+    config.insert(format!("{prefix}_app_id"), json!(pref.app_id.trim()));
+    config.insert(format!("{prefix}_app_secret"), json!(app_secret.trim()));
+    config.insert(format!("{prefix}_token"), json!(token.trim()));
+    config.insert(format!("{prefix}_aes_key"), json!(aes_key.trim()));
+    config.insert(format!("{prefix}_mode"), json!(normalize_mode(spec, pref.mode.as_deref())));
+    config.insert(format!("{prefix}_allowed_users"), json!(allowed_users));
+    config.insert(format!("{prefix}_owner_bind_code"), json!(bind_code));
+    env.push((
+        spec.env_name.into(),
+        serde_json::Value::Object(config).to_string(),
+    ));
+    Ok(OwnerBindingContext {
+        owner_open_id: owner_id,
+        bind_code,
+    })
+}
+
+
+#[cfg(test)]
+mod channel_tests {
+    use super::*;
+
+    fn values<'a>(app_id: &'a str, app_secret: &'a str, token: &'a str, aes_key: &'a str) -> ChannelFieldValues<'a> {
+        ChannelFieldValues {
+            app_id,
+            app_secret,
+            token,
+            aes_key,
+        }
+    }
+
+    #[test]
+    fn qq_needs_only_the_app_pair() {
+        assert_eq!(validate_channel_fields(QQ, &values("id", "secret", "", "")), Ok(()));
+        assert_eq!(
+            validate_channel_fields(QQ, &values("id", "secret", "tok", "aes")),
+            Ok(()),
+            "extra fields are ignored, not rejected"
+        );
+    }
+
+    #[test]
+    fn qq_reports_the_missing_app_id_by_name() {
+        let err = validate_channel_fields(QQ, &values("  ", "secret", "", "")).unwrap_err();
+        assert_eq!(err.code, "IM_MISSING_FIELD");
+        assert_eq!(err.field, Some("appId"));
+        assert_eq!(err.to_string(), "IM_MISSING_FIELD: appId");
+    }
+
+    #[test]
+    fn dingtalk_insists_on_token_and_aes_key() {
+        let missing_token = validate_channel_fields(DINGTALK, &values("id", "secret", "", "aes")).unwrap_err();
+        assert_eq!(missing_token.field, Some("token"));
+
+        let missing_aes = validate_channel_fields(DINGTALK, &values("id", "secret", "tok", " ")).unwrap_err();
+        assert_eq!(missing_aes.field, Some("aesKey"));
+
+        assert_eq!(
+            validate_channel_fields(DINGTALK, &values("id", "secret", "tok", "aes")),
+            Ok(())
+        );
+    }
+
+    #[test]
+    fn wecom_reports_its_own_missing_field() {
+        let err = validate_channel_fields(WECOM, &values("id", "", "tok", "aes")).unwrap_err();
+        assert_eq!(err.field, Some("appSecret"));
+    }
+
+    #[test]
+    fn unknown_platform_is_unsupported_not_missing_a_field() {
+        let err = validate_channel_fields("slack", &values("id", "secret", "", "")).unwrap_err();
+        assert_eq!(err.code, "IM_PLATFORM_UNSUPPORTED");
+        assert_eq!(err.field, None);
+        assert_eq!(err.to_string(), "IM_PLATFORM_UNSUPPORTED");
+    }
+
+    #[test]
+    fn modes_normalize_to_the_two_known_transports() {
+        let qq = channel_spec(QQ).expect("qq spec");
+        assert_eq!(normalize_mode(qq, None), "websocket");
+        assert_eq!(normalize_mode(qq, Some("webhook")), "webhook");
+        assert_eq!(normalize_mode(qq, Some(" carrier-pigeon ")), "websocket");
+
+        let wecom = channel_spec(WECOM).expect("wecom spec");
+        assert_eq!(normalize_mode(wecom, None), "webhook");
+        assert_eq!(normalize_mode(wecom, Some("websocket")), "websocket");
+    }
+
+    #[test]
+    fn the_three_channels_have_distinct_env_names_and_pref_keys() {
+        assert_eq!(CHANNEL_SPECS.len(), 3);
+        for (index, spec) in CHANNEL_SPECS.iter().enumerate() {
+            assert_eq!(channel_spec(spec.platform).map(|s| s.platform), Some(spec.platform));
+            assert!(!spec.required.is_empty());
+            for other in CHANNEL_SPECS.iter().skip(index + 1) {
+                assert_ne!(spec.env_name, other.env_name);
+                assert_ne!(spec.config_pref, other.config_pref);
+                assert_ne!(spec.json_prefix, other.json_prefix);
+            }
+        }
+        assert!(channel_spec("wechat").is_none());
+    }
+
+    #[test]
+    fn every_channel_secret_is_masked_in_the_spawn_env() {
+        for spec in CHANNEL_SPECS.iter() {
+            let masked: Vec<&str> = CREDENTIAL_ENV_FIELDS
+                .iter()
+                .filter(|(env_name, _)| *env_name == spec.env_name)
+                .map(|(_, key)| *key)
+                .collect();
+            assert!(masked.contains(&format!("{}_app_secret", spec.json_prefix).as_str()) || {
+                // format! borrows a temporary; re-check without it
+                let key = format!("{}_app_secret", spec.json_prefix);
+                CREDENTIAL_ENV_FIELDS
+                    .iter()
+                    .any(|(env_name, field)| *env_name == spec.env_name && *field == key.as_str())
+            });
+            if spec.token_ref.is_some() {
+                let key = format!("{}_token", spec.json_prefix);
+                assert!(
+                    CREDENTIAL_ENV_FIELDS
+                        .iter()
+                        .any(|(env_name, field)| *env_name == spec.env_name && *field == key.as_str()),
+                    "{} token must be masked",
+                    spec.platform
+                );
+            }
+            if spec.aes_key_ref.is_some() {
+                let key = format!("{}_aes_key", spec.json_prefix);
+                assert!(
+                    CREDENTIAL_ENV_FIELDS
+                        .iter()
+                        .any(|(env_name, field)| *env_name == spec.env_name && *field == key.as_str()),
+                    "{} aes key must be masked",
+                    spec.platform
+                );
+            }
+        }
     }
 }
