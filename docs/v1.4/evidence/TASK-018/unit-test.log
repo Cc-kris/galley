@@ -1,0 +1,15 @@
+   Compiling galley-core v0.6.6 (/Users/mac/Documents/Dev/galley/core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.09s
+     Running unittests src/lib.rs (target/debug/deps/galley_core_lib-bda18ad369cf1090)
+
+running 7 tests
+test p2p::dispatch::tests::untrusted_peer_is_refused_with_not_trusted ... ok
+test p2p::dispatch::tests::empty_task_is_rejected_locally_and_remotely ... ok
+test p2p::dispatch::tests::progress_is_monotonic_and_bounded ... ok
+test p2p::dispatch::tests::dispatch_times_out_after_six_hundred_seconds ... ok
+test p2p::dispatch::tests::dispatch_success_roundtrips_a_result ... ok
+test p2p::dispatch::tests::recent_records_are_capped_at_fifty ... ok
+test p2p::dispatch::tests::oversized_results_are_truncated ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 376 filtered out; finished in 0.00s
+

@@ -5,6 +5,7 @@ import { SettingsAbout } from "@/components/screens/settings/SettingsAbout";
 import { SettingsGeneral } from "@/components/screens/settings/SettingsGeneral";
 import { SettingsBrowserControl } from "@/components/screens/settings/SettingsBrowserControl";
 import { SettingsIM } from "@/components/screens/settings/SettingsIM";
+import { P2PSection } from "@/components/screens/settings/P2PSection";
 import { SettingsIntegration } from "@/components/screens/settings/SettingsIntegration";
 import { SettingsModels } from "@/components/screens/settings/SettingsModels";
 import { SettingsRuntime } from "@/components/screens/settings/SettingsRuntime";
@@ -263,6 +264,7 @@ export function Settings({
                 <SettingsModels activeRuntimeKind={activeRuntimeKind} />
               )}
               {tab === "integration" && <SettingsIntegration />}
+              {tab === "p2p" && <P2PSection />}
               {showImTab && tab === "im" && (
                 <SettingsIM
                   hasManagedRuntimeConfigured={hasManagedRuntimeConfigured}

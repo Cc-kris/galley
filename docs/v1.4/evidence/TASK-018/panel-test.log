@@ -1,0 +1,10 @@
+
+ RUN  v4.1.9 /Users/mac/Documents/Dev/galley/gui
+
+ ✓ src/components/screens/settings/P2PSection.test.tsx (7 tests) 7ms
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  20:39:30
+   Duration  235ms (transform 85ms, setup 20ms, import 125ms, tests 7ms, environment 0ms)
+

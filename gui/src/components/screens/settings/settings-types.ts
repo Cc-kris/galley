@@ -3,6 +3,7 @@ export type SettingsTab =
   | "runtime"
   | "models"
   | "integration"
+  | "p2p"
   | "im"
   | "browser"
   | "shortcuts"

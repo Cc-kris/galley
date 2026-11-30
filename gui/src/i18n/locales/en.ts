@@ -798,6 +798,7 @@ export const enCopy: AppCopy = {
       models: { label: "Models", helper: "模型", title: "Models" },
       agent: { label: "Agent", helper: "智能体接入", title: "Agent" },
       im: { label: "Channels", helper: "Messaging", title: "Channels" },
+      p2p: { label: "Device Mesh", helper: "设备互联", title: "Device Mesh" },
       browser: {
         label: "Browser Control",
         helper: "Browser control",

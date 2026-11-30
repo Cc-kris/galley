@@ -1,6 +1,7 @@
 import {
   ChatCircleText,
   Cpu,
+  Devices,
   Gear,
   Info,
   Keyboard,
@@ -88,6 +89,12 @@ export function SettingsSidebar({
             Icon={PlugsConnected}
             {...labelsFor(tabCopy.agent)}
             onClick={() => onChange("integration")}
+          />
+          <SettingsTabButton
+            active={tab === "p2p"}
+            Icon={Devices}
+            {...labelsFor(tabCopy.p2p)}
+            onClick={() => onChange("p2p")}
           />
           <SettingsTabButton
             active={tab === "runtime"}

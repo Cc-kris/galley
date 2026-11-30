@@ -24,7 +24,7 @@
 | TASK-016 | GA 门面补丁 `0030` 与四个 GA 模式转发 | P0 | 后端接口卡 | 无（GA 侧补丁与 Galley 主仓解耦） | `managed-ga/code/frontends/galley_facade.py`、`managed-ga/patches/0030-galley-facade.patch`、`runner/handlers.py` | 已验收（d69d8c6，33 单测 + GA 进程级 E2E；GUI 半程待 TASK-014 联调） |
 
 | TASK-017 | P2P 组网：本机服务、配对码、连接与节点列表 | P0 | 后端接口卡 | 无 | `core/src/p2p/mod.rs`、`gui/src/components/screens/settings/P2PSection.tsx` | 已验收（135be28b，17 用例 + 4 份证据；GUI 面板归 TASK-018） |
-| TASK-018 | P2P 派活、结果回传与安全边界 | P0 | 功能卡 | TASK-017 未实现 | `core/src/p2p/dispatch.rs` | 待开工 |
+| TASK-018 | P2P 派活、结果回传与安全边界 | P0 | 功能卡 | TASK-017 未实现 | `core/src/p2p/dispatch.rs` | 已验收（提交 `feat(p2p): dispatch…`；7 单测 + 5 真实回环 + 7 面板用例；证据 `docs/v1.4/evidence/TASK-018`；桌面层命令注入待后续卡） |
 | TASK-019 | IM 三平台注册表扩容与 QQ/钉钉/企微接入 | P0 | 后端接口卡 | 无 | `core/src/im_supervisor/mod.rs`、`runner/managed_im_supervisor.py` | 待开工 |
 | TASK-020 | IM 凭据、启停状态、降级与打包依赖 | P1 | 页面卡 | TASK-019 未实现 | `gui/src/components/screens/settings/channels/*` | 待开工 |
 | TASK-021 | 桌面宠物设置分区与开关 | P0 | 页面卡 | 无 | `gui/src/components/screens/settings/pet/PetSection.tsx` | 待开工 |

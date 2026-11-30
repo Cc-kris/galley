@@ -781,6 +781,7 @@ export const zhCopy = {
       models: { label: "Models", helper: "模型", title: "模型" },
       agent: { label: "Agent", helper: "智能体接入", title: "智能体接入" },
       im: { label: "Channels", helper: "聊天软件", title: "聊天软件" },
+      p2p: { label: "Device Mesh", helper: "设备互联", title: "设备互联" },
       browser: {
         label: "Browser Control",
         helper: "浏览器控制",

@@ -17,6 +17,7 @@
 //! identity file holds only `device_id` + display name. Anything secret is a
 //! keychain reference (see `credential_store`), never a SQLite/config value.
 
+pub mod dispatch;
 pub mod identity;
 pub mod peer_store;
 pub mod ws_client;
@@ -58,6 +59,15 @@ pub const COMMANDS: [&str; 7] = [
     "p2p_emit_heartbeat",
 ];
 
+/// TASK-018's two commands. Kept apart from [`COMMANDS`] because `api/p2p.rs`
+/// pins that array to the seven of the previous card and sits outside this
+/// card's allowed files; the desktop layer registers the union.
+pub const DISPATCH_COMMANDS: [&str; 2] = dispatch::COMMANDS;
+
+/// GUI event sink (`p2p_dispatch_progress` / `p2p_dispatch_result`). The
+/// desktop layer installs one that forwards to `app.emit`.
+pub type DispatchEmitter = Arc<dyn Fn(&str, serde_json::Value) + Send + Sync>;
+
 /// Error codes the GUI maps to copy (card §1.4). Kept as strings on the wire
 /// so the GUI can match without mirroring a Rust enum.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -72,6 +82,18 @@ pub enum P2pErrorCode {
     VersionMismatch,
     /// A business frame arrived before encryption was established.
     PlaintextRejected,
+    /// TASK-018: the peer has not been approved for dispatch (§1.3 3).
+    NotTrusted,
+    /// TASK-018: the task text was blank.
+    TaskInvalid,
+    /// TASK-018: no record with that id in the sender-side ring.
+    DispatchUnknown,
+    /// TASK-018: the ten minutes of §1.3 3 ran out.
+    DispatchTimeout,
+    /// TASK-018: the link went away while the task was running (§1.3 5).
+    PeerDisconnected,
+    /// TASK-018: this device has nothing installed that can run a task.
+    ExecutorUnavailable,
 }
 
 impl P2pErrorCode {
@@ -82,6 +104,12 @@ impl P2pErrorCode {
             Self::PeerUnreachable => "P2P_PEER_UNREACHABLE",
             Self::VersionMismatch => "P2P_VERSION_MISMATCH",
             Self::PlaintextRejected => "P2P_PLAINTEXT_REJECTED",
+            Self::NotTrusted => "P2P_NOT_TRUSTED",
+            Self::TaskInvalid => "P2P_TASK_INVALID",
+            Self::DispatchUnknown => "P2P_DISPATCH_UNKNOWN",
+            Self::DispatchTimeout => "P2P_DISPATCH_TIMEOUT",
+            Self::PeerDisconnected => "P2P_PEER_DISCONNECTED",
+            Self::ExecutorUnavailable => "P2P_NO_EXECUTOR",
         }
     }
 }
@@ -173,6 +201,12 @@ pub struct P2pRuntime {
     links: AsyncMutex<HashMap<String, LiveLink>>,
     run: AsyncMutex<Option<RunHandle>>,
     discovery: AsyncMutex<Option<Discovery>>,
+    /// TASK-018: sender-side records (memory only, §1.3 4).
+    pub dispatch: Arc<dispatch::DispatchHub>,
+    /// What an inbound task runs here. `None` ⇒ peers get `P2P_NO_EXECUTOR`
+    /// instead of a fabricated answer (this card does not touch `runner/`).
+    executor: Arc<std::sync::Mutex<Option<Arc<dispatch::Executor>>>>,
+    emitter: Arc<std::sync::Mutex<Option<DispatchEmitter>>>,
 }
 
 impl P2pRuntime {
@@ -186,7 +220,34 @@ impl P2pRuntime {
             links: AsyncMutex::new(HashMap::new()),
             run: AsyncMutex::new(None),
             discovery: AsyncMutex::new(None),
+            dispatch: Arc::new(dispatch::DispatchHub::new()),
+            executor: Arc::new(std::sync::Mutex::new(None)),
+            emitter: Arc::new(std::sync::Mutex::new(None)),
         }
+    }
+
+    /// Install the closure that actually runs an inbound task (§1.3 1). The
+    /// desktop wiring card points this at the runner; until then it stays
+    /// `None` and inbound dispatches are answered with `P2P_NO_EXECUTOR`.
+    pub fn set_executor(&self, executor: Option<Arc<dispatch::Executor>>) {
+        *self.executor.lock().expect("executor slot poisoned") = executor;
+    }
+
+    /// Install the GUI event sink (`p2p_dispatch_progress`/`_result`).
+    pub fn set_emitter(&self, emitter: Option<DispatchEmitter>) {
+        *self.emitter.lock().expect("emitter slot poisoned") = emitter;
+    }
+
+    fn emit(&self, record: &dispatch::DispatchRecord) {
+        let Some(emit) = self.emitter.lock().expect("emitter slot poisoned").clone() else {
+            return;
+        };
+        let event = if record.state.is_terminal() {
+            dispatch::RESULT_EVENT
+        } else {
+            dispatch::PROGRESS_EVENT
+        };
+        emit(event, record.to_event(event));
     }
 
     /// Apply migration 045 (`p2p_start` and app boot both call this).
@@ -208,12 +269,16 @@ impl P2pRuntime {
         let local = self.identity.clone();
         let pairing = Arc::clone(&self.pairing);
         let store = Arc::clone(&self.store);
+        let hub = Arc::clone(&self.dispatch);
+        let executor = Arc::clone(&self.executor);
         let accept = tokio::spawn(async move {
             loop {
                 let Ok((stream, addr)) = listener.accept().await else { break };
                 let local = local.clone();
                 let pairing = Arc::clone(&pairing);
                 let store = Arc::clone(&store);
+                let hub = Arc::clone(&hub);
+                let executor = Arc::clone(&executor);
                 tokio::spawn(async move {
                     let now = now_secs();
                     let mut registry = pairing.lock().await;
@@ -237,9 +302,56 @@ impl P2pRuntime {
                         })
                         .await;
                     store.mark_online(&connection.peer.device_id);
-                    // Drain the link until the peer leaves; a heartbeat that
-                    // misses three times also ends it.
-                    while let Ok(Some(_message)) = connection.recv_text().await {}
+                    // Serve the link until the peer leaves. Business frames
+                    // are dispatch vocabulary (TASK-018); anything else is
+                    // ignored so future cards can add kinds.
+                    while let Ok(Some(message)) = connection.recv_text().await {
+                        match hub.classify(&message, true) {
+                            dispatch::Inbound::Execute { id, task, mode_id } => {
+                                let started = dispatch::encode(&dispatch::Frame::Progress {
+                                    id: id.clone(),
+                                    pct: 5,
+                                });
+                                let _ = connection.send_text(&started).await;
+                                let runner = executor
+                                    .lock()
+                                    .expect("executor slot poisoned")
+                                    .clone();
+                                let outcome = match runner {
+                                    Some(run) => run(task, mode_id).await,
+                                    None => Err(P2pError::new(
+                                        P2pErrorCode::ExecutorUnavailable,
+                                        "no task executor is installed on this device",
+                                    )),
+                                };
+                                let reply = match outcome {
+                                    Ok(text) => dispatch::Frame::Result {
+                                        id,
+                                        ok: true,
+                                        text,
+                                        error_code: None,
+                                    },
+                                    Err(err) => dispatch::Frame::Result {
+                                        id,
+                                        ok: false,
+                                        text: String::new(),
+                                        error_code: Some(err.code),
+                                    },
+                                };
+                                let _ = connection.send_text(&dispatch::encode(&reply)).await;
+                            }
+                            dispatch::Inbound::Rejected { id, code } => {
+                                let reply = dispatch::Frame::Result {
+                                    id,
+                                    ok: false,
+                                    text: String::new(),
+                                    error_code: Some(code),
+                                };
+                                let _ = connection.send_text(&dispatch::encode(&reply)).await;
+                            }
+                            dispatch::Inbound::Ignored => {}
+                        }
+                    }
                     store.mark_offline(&connection.peer.device_id);
                 });
             }
@@ -327,6 +439,116 @@ impl P2pRuntime {
             return Err(P2pError::new(P2pErrorCode::PeerUnreachable, "peer not connected"));
         };
         connection.send_text(message).await
+    }
+
+    /// `p2p_dispatch` — hand a task to a peer and wait (bounded) for its text.
+    ///
+    /// The link is moved out of `links` for the duration, so one peer runs one
+    /// dispatch at a time and a second concurrent call sees
+    /// `P2P_PEER_UNREACHABLE` rather than interleaving frames. The move also
+    /// keeps the borrow checker honest: one `&mut` connection, send then read.
+    pub async fn dispatch_task(
+        &self,
+        device_id: &str,
+        task: &str,
+        mode_id: Option<&str>,
+    ) -> Result<dispatch::DispatchRecord> {
+        let peer = self.store.get(device_id).await?.ok_or_else(|| {
+            P2pError::new(P2pErrorCode::PeerUnreachable, "unknown peer")
+                .with_detail(device_id.to_string())
+        })?;
+        let (pending, frame) = self.dispatch.begin(device_id, task, mode_id, peer.trusted)?;
+        let link = self.links.lock().await.remove(device_id);
+        let Some(mut connection) = link else {
+            if let Some(failed) =
+                self.dispatch.fail(&pending.id, P2pErrorCode::PeerUnreachable.as_str())
+            {
+                self.emit(&failed);
+            }
+            return Err(
+                P2pError::new(P2pErrorCode::PeerUnreachable, "peer is not connected")
+                    .with_detail(device_id.to_string()),
+            );
+        };
+
+        let budget = std::time::Duration::from_secs(self.dispatch.timeout_secs().max(1) as u64);
+        let started = std::time::Instant::now();
+        let outcome: Result<dispatch::DispatchRecord> = 'read: {
+            if let Err(err) = connection.send_text(&frame).await {
+                break 'read Err(err);
+            }
+            loop {
+                let remaining = budget.saturating_sub(started.elapsed());
+                if remaining.is_zero() {
+                    break 'read Err(P2pError::new(
+                        P2pErrorCode::DispatchTimeout,
+                        "task timed out (10 min)",
+                    ));
+                }
+                match tokio::time::timeout(remaining, connection.recv_text()).await {
+                    Err(_) => {
+                        break 'read Err(P2pError::new(
+                            P2pErrorCode::DispatchTimeout,
+                            "task timed out (10 min)",
+                        ));
+                    }
+                    Ok(Err(err)) => break 'read Err(err),
+                    Ok(Ok(None)) => {
+                        break 'read Err(P2pError::new(
+                            P2pErrorCode::PeerDisconnected,
+                            "link closed before the result arrived",
+                        ));
+                    }
+                    Ok(Ok(Some(message))) => {
+                        // Progress moves the bar; a result ends the wait.
+                        if let Some(updated) = self.dispatch.apply(&message) {
+                            self.emit(&updated);
+                            if updated.state.is_terminal() {
+                                break 'read Ok(updated);
+                            }
+                        }
+                    }
+                }
+            }
+        };
+
+        // The socket usually outlived a timeout, so the link goes back either
+        // way; a genuinely dead one fails the next send and is dropped then.
+        self.links
+            .lock()
+            .await
+            .insert(device_id.to_string(), connection);
+
+        match outcome {
+            Ok(record) => Ok(record),
+            Err(err) => {
+                if err.code == P2pErrorCode::DispatchTimeout.as_str() {
+                    self.dispatch.expire();
+                } else {
+                    self.dispatch.fail(&pending.id, &err.code);
+                }
+                if let Some(failed) = self.dispatch.get(&pending.id) {
+                    self.emit(&failed);
+                }
+                Err(err)
+            }
+        }
+    }
+
+    /// `p2p_dispatch_cancel` — stop waiting; the peer's side is not
+    /// interrupted (§1.3 5 keeps the row so the panel can explain it).
+    pub async fn cancel_dispatch(&self, dispatch_id: &str) -> Result<dispatch::DispatchRecord> {
+        let cancelled = self.dispatch.cancel(dispatch_id).ok_or_else(|| {
+            P2pError::new(P2pErrorCode::DispatchUnknown, "no such dispatch")
+                .with_detail(dispatch_id.to_string())
+        })?;
+        self.emit(&cancelled);
+        Ok(cancelled)
+    }
+
+    /// Recent dispatches, newest first (§1.3 4).
+    pub fn recent_dispatches(&self) -> Vec<dispatch::DispatchRecord> {
+        self.dispatch.recent()
     }
 
     /// Start LAN discovery; the caller is the P2P panel being opened (§1.3 4).

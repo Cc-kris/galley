@@ -1,0 +1,12 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.44s
+     Running tests/p2p_dispatch_test.rs (target/debug/deps/p2p_dispatch_test-835081f308622abe)
+
+running 5 tests
+test inbound_dispatch_from_untrusted_is_rejected_with_the_code ... ok
+test dispatch_to_a_peer_with_no_link_fails_fast ... ok
+test peer_without_an_executor_answers_no_executor ... ok
+test untrusted_peer_never_receives_work ... ok
+test dispatch_over_a_real_link_returns_the_result ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
