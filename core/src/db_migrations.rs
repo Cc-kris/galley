@@ -275,5 +275,11 @@ pub(crate) fn all() -> Vec<Migration> {
             sql: include_str!("../migrations/044_review_findings.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 45,
+            description: "p2p peers (device_id/display_name/addr/last_seen_at/trusted)",
+            sql: include_str!("../migrations/045_p2p_peers.sql"),
+            kind: MigrationKind::Up,
+        },
     ]
 }

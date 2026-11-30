@@ -1,0 +1,26 @@
+   Compiling galley-core v0.6.6 (/Users/mac/Documents/Dev/galley/core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.63s
+     Running tests/p2p_test.rs (target/debug/deps/p2p_test-b9c3459bcf5d9862)
+
+running 17 tests
+test loopback_two_processes ... ignored, driven by docs/v1.4/evidence/TASK-017/capture.sh (two OS processes)
+test command_surface_is_the_seven_of_the_card ... ok
+test heartbeat_interval_is_fifteen_seconds ... ok
+test retry_backoff_grows_then_caps ... ok
+test discovery_frame_roundtrips_and_ignores_garbage ... ok
+test pairing_code_is_single_use ... ok
+test pairing_code_expires_after_ttl ... ok
+test port_probe_falls_back_to_next_port ... ok
+test sealed_payload_opens_and_tampering_fails ... ok
+test plaintext_frame_is_rejected ... ok
+test ws_accept_key_matches_rfc6455_vector ... ok
+test identity_is_32_hex_and_named_after_the_host ... ok
+test migration_creates_seven_columns ... ok
+test handshake_roundtrips_encrypted_text ... ok
+test three_heartbeat_misses_mark_offline ... ok
+test upsert_is_idempotent_per_device ... ok
+test joined_peer_is_persisted_and_usable ... ok
+
+test result: ok. 16 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+p2p_test exit=0

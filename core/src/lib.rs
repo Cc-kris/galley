@@ -29,6 +29,7 @@ pub mod message_queue;
 pub mod migration_backup;
 pub mod model_responses_prune;
 pub mod notify;
+pub mod p2p;
 pub mod path_install;
 mod process_command;
 pub mod protocol;

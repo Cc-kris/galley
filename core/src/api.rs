@@ -16,6 +16,7 @@ pub mod health;
 pub mod message;
 pub mod model;
 pub mod origin;
+pub mod p2p;
 pub mod project;
 pub mod queue;
 pub mod schedule;

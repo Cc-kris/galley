@@ -1,0 +1,678 @@
+   Compiling galley-core v0.6.6 (/Users/mac/Documents/Dev/galley/core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.02s
+     Running unittests src/lib.rs (target/debug/deps/galley_core_lib-bda18ad369cf1090)
+
+running 376 tests
+test api::goal::tests::open_and_terminal_partition_the_status_set ... ok
+test api::goal::tests::status_serializes_snake_case ... ok
+test api::model::tests::managed_llm_choices_empty_library_is_empty ... ok
+test api::message::tests::no_ask_user_call_means_absent ... ok
+test api::model::tests::managed_llm_choices_skip_missing_credentials_without_consuming_an_index ... ok
+test api::message::tests::single_ask_user_call ... ok
+test api::message::tests::malformed_json_or_args_means_absent ... ok
+test api::message::tests::a_different_second_question_is_ignored ... ok
+test api::message::tests::split_same_question_calls_merge_in_order_deduplicated ... ok
+test api::message::tests::candidates_absent_or_odd_shapes ... ok
+test api::message::tests::ask_user_field_is_omitted_when_absent ... ok
+test api::origin::tests::origin_skips_null_optional_fields ... ok
+test api::origin::tests::origin_serializes_snake_case_via ... ok
+test api::origin::tests::via_as_sql_matches_check_constraint_values ... ok
+test api::p2p::tests::command_list_matches_the_card ... ok
+test api::p2p::tests::pairing_view_carries_the_ttl ... ok
+test api::schedule::tests::daily_rolls_past_midnight_when_time_passed ... ok
+test api::schedule::tests::daily_crosses_month_and_year_boundaries ... ok
+test api::schedule::tests::daily_same_day_when_time_still_ahead ... ok
+test api::schedule::tests::dst::fall_back_ambiguity_picks_earliest ... ok
+test api::schedule::tests::dst::plain_time_resolves_singly ... ok
+test api::schedule::tests::dst::spring_forward_gap_pushes_to_first_valid_minute ... ok
+test api::schedule::tests::exact_fire_instant_advances_to_next_period ... ok
+test api::schedule::tests::monthly_clamped_days_collapse_to_one_fire_date ... ok
+test api::schedule::tests::monthly_crosses_year_boundary ... ok
+test api::schedule::tests::monthly_clamps_to_short_month_end ... ok
+test api::schedule::tests::monthly_fires_on_chosen_days ... ok
+test api::schedule::tests::monthly_prev_fire_mirrors_clamping ... ok
+test api::schedule::tests::monthly_normalized_validates_range ... ok
+test api::schedule::tests::monthly_serde_is_tagged_snake_case ... ok
+test api::schedule::tests::normalized_sorts_dedups_and_validates ... ok
+test api::schedule::tests::parse_time_of_day_accepts_hhmm_only ... ok
+test api::schedule::tests::prev_fire_mirrors_next_fire ... ok
+test api::schedule::tests::repeat_serde_is_tagged_snake_case ... ok
+test api::schedule::tests::weekly_same_day_after_time_wraps_a_full_week ... ok
+test api::schedule::tests::weekly_same_day_before_time_fires_today ... ok
+test api::schedule::tests::weekly_skips_to_allowed_weekday ... ok
+test app_paths::tests::app_config_dir_matches_tauri_sql_layout ... ok
+test app_paths::tests::conversation_attachment_dir_is_message_scoped_next_to_db ... ok
+test app_paths::tests::db_path_sits_directly_under_app_config_dir ... ok
+test app_update::tests::prepared_slot_newer_download_replaces_older ... ok
+test app_update::tests::prepared_slot_clear_drops_the_parked_value ... ok
+test app_update::tests::prepared_slot_restore_refills_only_an_empty_slot ... ok
+test app_update::tests::prepared_slot_take_empties_the_slot ... ok
+test app_update::tests::prepared_slot_take_when_empty_is_no_prepared_update ... ok
+test app_update::tests::progress_events_serialize_with_phase_tag ... ok
+test app_update::tests::throttle_emits_after_interval_without_total ... ok
+test app_update::tests::throttle_emits_first_chunk ... ok
+test app_update::tests::throttle_emits_on_percent_change ... ok
+test app_update::tests::throttle_ignores_zero_total ... ok
+test app_update::tests::throttle_suppresses_same_percent_within_interval ... ok
+test app_update::tests::versions_serialize_as_camel_case_contract ... ok
+test auto_title::tests::qualifies_visible_completed_run ... ok
+test auto_title::tests::skips_internal_and_aborted_runs ... ok
+test auto_title::tests::truncate_chars_respects_cjk_boundaries ... ok
+test browser_bridge::tests::crash_after_a_healthy_run_shows_starting_not_error ... ok
+test browser_bridge::tests::error_line_keeps_kind_and_message_and_drops_extension_fields ... ok
+test browser_bridge::tests::fast_exit_keeps_the_bridges_own_error ... ok
+test browser_bridge::tests::fast_exit_without_a_reported_error_quotes_stderr ... ok
+test browser_bridge::tests::non_status_output_is_ignored ... ok
+test browser_bridge::tests::remote_role_parses ... ok
+test browser_bridge::tests::restart_delay_backs_off_to_a_cap ... ok
+test browser_bridge::tests::running_line_clears_stale_error_fields ... ok
+test browser_bridge::tests::running_line_maps_to_live_status ... ok
+test browser_bridge::tests::status_serializes_camel_case_for_the_gui ... ok
+test browser_control::tests::extension_management_launch_uses_stable_internal_urls ... ok
+test browser_control::tests::probe_contexts_wait_through_mv3_reconnect_alarm ... ok
+test browser_control::tests::probe_output_maps_each_script_branch_to_its_kind ... ok
+test browser_control::tests::probe_output_without_kind_falls_back_to_status ... ok
+test browser_control::tests::probe_timeout_reads_as_not_connected_without_detail ... ok
+test browser_control::tests::probe_serializes_kind_and_detail_for_the_gui ... ok
+test browser_control::tests::probe_output_without_a_result_line_reports_the_stderr_tail ... ok
+test codex_oauth::tests::codex_default_advanced_options_includes_context_window ... ok
+test codex_oauth::tests::codex_probe_payload_includes_required_instructions ... ok
+test codex_oauth::tests::codex_probe_payload_normalizes_unknown_reasoning ... ok
+test codex_oauth::tests::cli_sync_missing_auth_file_is_a_no_op ... ok
+test codex_oauth::tests::cli_sync_leaves_foreign_lineage_untouched ... ok
+test codex_oauth::tests::cli_sync_writes_rotated_tokens_when_lineage_matches ... ok
+test codex_oauth::tests::credential_ipc_rejects_api_key_request_for_codex_ref ... ok
+test codex_oauth::tests::credential_ipc_disallowed_ref_returns_json_error ... ok
+test codex_oauth::tests::credential_ipc_token_mismatch_returns_json_error ... ok
+test codex_oauth::tests::credential_ipc_unix_socket_is_0600 ... ok
+test codex_oauth::tests::codex_cli_fallback_accepts_same_account_and_rejects_mismatch ... ok
+test codex_oauth::tests::token_body_to_secret_preserves_previous_refresh_token_when_missing ... ok
+test codex_oauth::tests::token_body_to_secret_uses_expires_in_when_jwt_has_no_exp ... ok
+test codex_oauth::tests::token_error_message_classifies_invalid_grant ... ok
+test browser_control::tests::prepare_extension_layout_recreates_missing_directory_and_config ... ok
+test codex_oauth::tests::token_body_to_secret_uses_returned_refresh_token ... ok
+test codex_oauth::tests::token_error_message_classifies_reused_refresh_without_leaking_secret ... ok
+test codex_oauth::tests::wham_usage_message_handles_temporary_rate_limit ... ok
+test codex_oauth::tests::wham_usage_message_returns_none_when_reset_is_missing ... ok
+test codex_oauth::tests::wham_usage_message_uses_exhausted_primary_reset ... ok
+test codex_oauth::tests::wham_usage_message_uses_later_exhausted_window ... ok
+test commands::managed_model::tests::normalize_managed_model_preset_options_adds_defaults_for_empty_object ... ok
+test commands::managed_model::tests::normalize_managed_model_preset_options_adds_openai_defaults_when_absent ... ok
+test commands::managed_model::tests::normalize_managed_model_preset_options_preserves_explicit_context_win ... ok
+test commands::session::tests::decode_message_attachments_accepts_supported_image_data_url ... ok
+test commands::session::tests::decode_message_attachments_rejects_too_many_images ... ok
+test commands::session::tests::decode_message_attachments_rejects_invalid_base64 ... ok
+test commands::session::tests::decode_message_attachments_rejects_unsupported_mime ... ok
+test conversation_image::tests::rejects_http_image_url ... ok
+test conversation_image::tests::rejects_non_image_extension ... ok
+test conversation_image::tests::parses_https_image_url ... ok
+test db::message_cost::tests::missing_cached_price_charges_input_price ... ok
+test db::message_cost::tests::cached_greater_than_input_never_goes_negative ... ok
+test db::message_cost::tests::prices_a_normal_turn_exactly ... ok
+test db::message_cost::tests::snapshot_has_four_documented_keys ... ok
+test db::pricing::tests::exact_beats_wildcard ... ok
+test db::message_cost::tests::zero_price_is_priced_at_zero_not_unpriced ... ok
+test db::pricing::tests::longer_wildcard_wins ... ok
+test db::pricing::tests::no_match_returns_none ... ok
+test db::pricing::tests::user_override_wins_at_equal_specificity ... ok
+test db::pricing::tests::validation_rejects_bad_input ... ok
+test discovery::tests::compose_body_includes_path_and_schema ... ok
+test browser_control::tests::prepare_extension_layout_removes_files_deleted_upstream ... ok
+test discovery::tests::config_root_falls_back_to_home_dot_config ... ok
+test browser_control::tests::prepare_extension_layout_recreates_missing_config_without_replacing_existing_one ... ok
+test discovery::tests::config_root_uses_xdg_when_set ... ok
+test codex_oauth::tests::resolve_access_token_does_not_refresh_when_access_token_is_current ... ok
+test codex_oauth::tests::credential_ipc_codex_response_never_includes_refresh_token ... ok
+test codex_oauth::tests::resolve_access_token_does_not_recover_db_refresh_from_different_account ... ok
+test codex_oauth::tests::resolve_access_token_recovers_when_db_was_refreshed_after_failure ... ok
+test codex_oauth::tests::concurrent_resolve_access_token_refreshes_once ... ok
+test git_review::tests::log_is_empty_on_an_unborn_branch ... ok
+test goal_engine::tests::a_fatal_error_blocks_and_the_users_next_turn_can_carry_a_completion ... ok
+test git_review::tests::repository_discovery_supports_nested_paths_and_worktrees ... ok
+test goal_engine::tests::budget_ceiling_wraps_up_once_then_limits ... ok
+test git_review::tests::untracked_symlinks_are_not_followed_and_filters_do_not_execute ... ok
+test git_review::tests::combines_staged_and_unstaged_without_mutating_index ... ok
+test goal_engine::tests::judge_follows_the_prd_order ... ok
+test git_review::tests::supports_unborn_repositories_and_binary_limits ... ok
+test goal_engine::tests::non_active_goals_are_ignored_by_judge ... ok
+test goal_engine::tests::remaining_is_budget_minus_elapsed_floored_at_zero ... ok
+test git_review::tests::literal_paths_and_head_change_are_not_silently_misrepresented ... ok
+test git_review::tests::detects_conflicts_and_submodules ... ok
+test git_review::tests::baseline_selection_reviews_against_an_older_commit ... ok
+test goal_engine::tests::a_user_run_starting_resumes_a_parked_goal_immediately ... ok
+test goal_engine::tests::abort_pauses_and_a_user_turn_resumes_but_a_stale_continuation_does_not ... ok
+test goal_engine::tests::budget_ceiling_dispatches_one_wrap_up_then_lands_budget_limited ... ok
+test goal_prompts::tests::budget_line_only_with_a_ceiling ... ok
+test goal_prompts::tests::every_template_carries_the_objective_as_data ... ok
+test goal_prompts::tests::working_templates_carry_the_three_load_bearing_sections_and_tags ... ok
+test goal_prompts::tests::wrap_up_forbids_new_work_and_the_blocked_tag ... ok
+test im_supervisor::manager::tests::admit_event_accepts_matching_generation_and_surfaces_owner ... ok
+test im_supervisor::manager::tests::admit_event_rejects_stale_generation_entirely ... ok
+test im_supervisor::manager::tests::discord_admit_event_binds_owner_and_consumes_bind_code ... ok
+test im_supervisor::manager::tests::discord_admit_event_rejects_stale_generation ... ok
+test im_supervisor::manager::tests::discord_supervisor_line_parses_owner_binding_event ... ok
+test im_supervisor::manager::tests::every_platform_gets_a_distinct_lifecycle_lock ... ok
+test im_supervisor::manager::tests::restart_fails_whole_on_a_shared_step_and_leaves_later_channels_alone ... ok
+test im_supervisor::manager::tests::restart_reports_a_failed_channel_as_error_and_restarts_the_rest ... ok
+test im_supervisor::manager::tests::restart_with_nothing_enabled_reports_nothing ... ok
+test im_supervisor::manager::tests::retired_generation_cannot_resurrect_cleared_owner ... ok
+test im_supervisor::manager::tests::supervisor_line_parses_owner_binding_event ... ok
+test im_supervisor::manager::tests::telegram_supervisor_line_parses_owner_binding_event ... ok
+test im_supervisor::platform_config::tests::bind_code_is_six_digits ... ok
+test im_supervisor::platform_config::tests::discord_config_pref_deserializes_defaults ... ok
+test im_supervisor::platform_config::tests::discord_config_pref_round_trips_owner_binding ... ok
+test im_supervisor::platform_config::tests::feishu_config_pref_deserializes_without_owner_fields ... ok
+test im_supervisor::platform_config::tests::redact_credentials_keeps_only_the_last_four_characters ... ok
+test im_supervisor::platform_config::tests::spawn_env_credentials_collects_each_channel_secret ... ok
+test im_supervisor::platform_config::tests::telegram_config_pref_deserializes_defaults ... ok
+test im_supervisor::tests::every_platform_has_an_enable_pref_key ... ok
+test im_supervisor::tests::materialize_sop_reference_writes_galley_owned_copy ... ok
+test im_supervisor::tests::normalize_platform_accepts_supported_platforms ... ok
+test im_supervisor::tests::remove_conversation_state_drops_resume_state_only ... ok
+test ipc::tests::attach_pet_wire_uses_port_not_variant ... ok
+test ipc::tests::parse_error_with_defaults ... ok
+test ipc::tests::parse_llm_changed_images_supported_defaults_true ... ok
+test ipc::tests::parse_ready_event ... ok
+test ipc::tests::parse_ready_event_carries_available_llms ... ok
+test ipc::tests::parse_ready_event_carries_images_supported ... ok
+test ipc::tests::parse_title_generated_event ... ok
+test ipc::tests::parse_turn_end_goal_status_optional ... ok
+test ipc::tests::parse_turn_end_next_suggestion_optional ... ok
+test ipc::tests::parse_turn_end_response_thinking_optional ... ok
+test ipc::tests::parse_turn_end_with_telemetry ... ok
+test ipc::tests::parse_turn_start ... ok
+test ipc::tests::protocol_version_constant ... ok
+test ipc::tests::reasoning_effort_fields_round_trip ... ok
+test ipc::tests::serialize_command_generate_title ... ok
+test ipc::tests::serialize_command_set_llm ... ok
+test ipc::tests::serialize_command_shutdown ... ok
+test ipc::tests::serialize_command_user_message ... ok
+test ipc::tests::serialize_optional_visibility_omits_none ... ok
+test ipc::tests::session_id_accessor_works_for_all_variants ... ok
+test local_file::tests::classifies_text_by_extension_basename_and_sniff ... ok
+test local_file::tests::document_symlink_cannot_launch_non_document_target ... ok
+test local_file::tests::open_with_default_app_excludes_scripts ... ok
+test local_file::tests::reads_raster_images_with_a_bound_and_rejects_active_formats ... ok
+test local_file::tests::reads_unicode_and_bom_and_rejects_binary_or_large_files ... ok
+test local_file::tests::rejects_relative_missing_and_non_markdown_without_opening ... ok
+test managed_model_layers::tests::effective_merges_in_layer_order ... ok
+test managed_model_layers::tests::non_object_layers_are_empty ... ok
+test managed_model_layers::tests::normalize_defaults_keeps_only_layered_keys ... ok
+test managed_model_layers::tests::normalize_defaults_rejects_wrong_types_and_tiers ... ok
+test managed_model_layers::tests::normalize_overrides_accepts_object_or_absent ... ok
+test managed_model_layers::tests::null_override_is_a_tombstone ... ok
+test managed_model_probe::tests::extract_model_ids_handles_openai_and_anthropic_shapes ... ok
+test managed_model_probe::tests::inference_endpoint_matches_managed_runtime_url_rules ... ok
+test managed_model_probe::tests::models_endpoint_normalizes_common_provider_bases ... ok
+test managed_model_probe::tests::probe_payload_carries_protocol_native_tool_schema ... ok
+test managed_model_probe::tests::provider_endpoint_agrees_with_engine_auto_make_url ... ok
+test managed_model_probe::tests::version_segment_allows_a_lowercase_qualifier_only ... ok
+test managed_prompt::tests::composed_prompt_appends_state_block_after_static_rules ... ok
+test managed_prompt::tests::file_references_rule_asks_for_full_paths_on_every_surface ... ok
+test managed_prompt::tests::history_lookup_carries_only_this_platforms_commands ... ok
+test managed_prompt::tests::im_supervisor_prompt_checks_status_with_plain_sessions_list ... ok
+test managed_prompt::tests::im_supervisor_prompt_defers_orchestration_details_to_the_sop ... ok
+test managed_prompt::tests::im_supervisor_prompt_names_current_platform ... ok
+test managed_prompt::tests::im_supervisor_prompt_names_discord ... ok
+test managed_prompt::tests::im_supervisor_prompt_pins_supervisor_identity ... ok
+test managed_prompt::tests::im_supervisor_prompt_shapes_replies_for_a_phone ... ok
+test managed_prompt::tests::im_supervisor_prompt_stays_within_budget ... ok
+test managed_prompt::tests::im_supervisor_prompt_template_defers_only_the_supervisor_id ... ok
+test managed_prompt::tests::prompt_hash_is_short_stable_hex ... ok
+test managed_prompt::tests::runtime_rules_name_every_managed_channel ... ok
+test managed_prompt::tests::runtime_rules_steer_schedules_away_from_ga_sche_tasks ... ok
+test managed_prompt::tests::self_description_rules_reach_every_surface ... ok
+test managed_prompt::tests::state_block_stays_out_of_static_rules_and_hash ... ok
+test managed_prompt::tests::static_prompt_stays_within_budget ... ok
+test managed_prompt::tests::suggestion_mandate_is_workbench_only ... ok
+test managed_runtime::tests::ensure_layout_copies_missing_memory_seed_files ... ok
+test managed_runtime::tests::ensure_layout_creates_only_missing_managed_state_dirs ... ok
+test managed_runtime::tests::ensure_layout_never_overwrites_existing_memory_seed_files ... ok
+test managed_runtime::tests::ensure_layout_preserves_existing_managed_state_files ... ok
+test managed_runtime::tests::managed_code_payload_excludes_user_state_artifacts ... ok
+test managed_runtime::tests::managed_state_seed_contains_critical_memory_sop_files ... ok
+test migration_backup::tests::backup_leaves_engine_scratch_out ... ok
+test migration_backup::tests::backup_pruning_keeps_only_newest_backups ... ok
+test migration_backup::tests::cascade_recovery_is_one_shot_via_sentinel ... ok
+test goal_engine::tests::extend_on_an_active_goal_only_raises_the_ceiling ... ok
+test goal_engine::tests::lost_gate_race_skips_the_continuation_silently ... ok
+test goal_engine::tests::extend_reopens_a_budget_limited_goal_and_continues ... ok
+test migration_backup::tests::copy_dir_all_counts_skipped_symlinks ... ok
+test migration_backup::tests::copy_dir_all_empty_dir ... ok
+test migration_backup::tests::copy_dir_all_excluding_skips_named_subtree_only ... ok
+test migration_backup::tests::copy_dir_all_flat ... ok
+test migration_backup::tests::copy_dir_all_nested ... ok
+test migration_backup::tests::copy_dir_all_src_missing ... ok
+test migration_backup::tests::fresh_install_data_dir_missing ... ok
+test migration_backup::tests::fresh_install_db_missing ... ok
+test migration_backup::tests::no_migrations_table_treated_as_zero ... ok
+test goal_engine::tests::runner_close_parks_an_active_goal_as_paused ... ok
+test migration_backup::tests::not_applicable_future_version ... ok
+test migration_backup::tests::preflight_migration_failure_leaves_no_partial_state ... ok
+test migration_backup::tests::pending_triggers_copy ... ok
+test goal_engine::tests::settled_runs_continue_until_the_model_completes ... ok
+test migration_backup::tests::timestamp_format_is_filename_safe ... ok
+test migration_backup::tests::up_to_date ... ok
+test model_responses_prune::tests::age_pass_runs_before_size_pass ... ok
+test model_responses_prune::tests::leaves_non_log_files_alone ... ok
+test model_responses_prune::tests::missing_dir_is_a_noop ... ok
+test model_responses_prune::tests::removes_logs_older_than_max_age_only ... ok
+test model_responses_prune::tests::trims_oldest_first_until_under_size_budget ... ok
+test path_install::tests::shell_quote_handles_spaces_and_specials ... ok
+test protocol::commands::legacy_equivalence::command_names_are_the_dispatch_names ... ok
+test protocol::commands::legacy_equivalence::llm_set ... ok
+test protocol::commands::legacy_equivalence::project_create ... ok
+test protocol::commands::legacy_equivalence::project_delete ... ok
+test protocol::commands::legacy_equivalence::session_btw ... ok
+test protocol::commands::legacy_equivalence::session_checkpoint ... ok
+test protocol::commands::legacy_equivalence::session_move ... ok
+test protocol::commands::legacy_equivalence::session_new ... ok
+test protocol::commands::legacy_equivalence::session_send ... ok
+test protocol::commands::legacy_equivalence::session_stop_and_shutdown_and_archive_family ... ok
+test protocol::commands::legacy_equivalence::session_watch ... ok
+test protocol::envelope::golden::request_shape_omits_absent_request_id ... ok
+test protocol::envelope::golden::response_err_shape ... ok
+test protocol::envelope::golden::response_err_without_request_id ... ok
+test protocol::envelope::golden::response_ok_with_request_id ... ok
+test protocol::envelope::golden::response_ok_without_request_id_trims_field ... ok
+test protocol::envelope::golden::stream_end_shape ... ok
+test protocol::envelope::golden::stream_event_shape ... ok
+test protocol::envelope::watch_frame_tests::classifies_end_frame_with_default_reason ... ok
+test protocol::envelope::watch_frame_tests::classifies_error_envelope ... ok
+test protocol::envelope::watch_frame_tests::classifies_event_frame ... ok
+test protocol::envelope::watch_frame_tests::malformed_line_is_unparseable_not_a_panic ... ok
+test protocol::envelope::watch_frame_tests::unknown_stream_kind_passes_through_as_event ... ok
+test protocol::error_tag::tests::unknown_tag_survives_round_trip_via_other ... ok
+test protocol::error_tag::tests::wire_round_trip_is_identity_for_known_tags ... ok
+test runner_commands::external_spawn::tests::external_ga_path_normalization_expands_home_relative_paths ... ok
+test runner_commands::external_spawn::tests::external_ga_path_normalization_expands_windows_style_home_relative_paths ... ok
+test runner_commands::external_spawn::tests::external_ga_path_normalization_rejects_empty_after_trim ... ok
+test runner_commands::external_spawn::tests::external_ga_path_normalization_trims_pasted_whitespace ... ok
+test goal_engine::tests::start_on_a_busy_session_is_invalid_args_and_leaves_no_goal ... ok
+test runner_commands::probe::tests::parse_probe_output_reads_last_json_line_and_keeps_stderr_tail ... ok
+test runner_commands::probe::tests::probe_failure_compacts_long_stderr ... ok
+test runner_commands::tests::runner_closed_payload_serializes_camelcase ... ok
+test runner_commands::tests::runner_event_envelope_carries_kind_tag ... ok
+test runner_commands::tests::spawn_args_from_json_camelcase ... ok
+test runner_commands::tests::spawn_args_optional_fields_default_correctly ... ok
+test runner_manager::error::tests::display_format_is_stable ... ok
+test runner_manager::error::tests::io_error_notfound_maps_to_python_not_found ... ok
+test runner_manager::error::tests::io_error_other_maps_to_spawn_io ... ok
+test runner_manager::error::tests::serialize_spawn_error_carries_discriminant ... ok
+test runner_manager::manager::tests::agent_running_unknown_session_returns_false ... ok
+test runner_manager::manager::tests::ask_pending_holds_the_drain ... ok
+test runner_manager::manager::tests::bridge_close_holds_queue_but_closes_gate ... ok
+test runner_manager::manager::tests::first_offer_dispatches_and_reserves_the_gate ... ok
+test runner_manager::manager::tests::jump_moves_to_front_when_run_open ... ok
+test runner_manager::manager::tests::last_exit_is_kept_across_the_next_run_until_its_run_complete ... ok
+test runner_manager::manager::tests::new_manager_is_empty ... ok
+test runner_manager::manager::tests::offer_while_a_question_is_pending_but_the_run_is_open_still_queues ... ok
+test runner_manager::manager::tests::offer_while_a_question_is_pending_dispatches_as_the_answer ... ok
+test runner_manager::manager::tests::pid_unknown_session_returns_none ... ok
+test runner_manager::manager::tests::release_reopens_direct_dispatch_when_queue_empty ... ok
+test runner_manager::manager::tests::remove_returns_item_and_requeue_front_restores ... ok
+test runner_manager::manager::tests::run_complete_drains_fifo_and_rereserves ... ok
+test runner_manager::manager::tests::run_outcome_is_taken_once_and_carries_the_continuation_mark ... ok
+test runner_manager::manager::tests::run_state_reflects_gate_and_queue ... ok
+test runner_manager::manager::tests::send_command_unknown_session_errors ... ok
+test runner_manager::manager::tests::shutdown_all_when_empty_completes ... ok
+test runner_manager::manager::tests::shutdown_unknown_session_returns_notfound ... ok
+test runner_manager::manager::tests::stderr_tail_unknown_session_returns_none ... ok
+test runner_manager::manager::tests::subscribe_unknown_session_returns_none ... ok
+test runner_manager::manager::tests::touch_is_idempotent_per_session ... ok
+test runner_manager::manager::tests::touch_updates_order ... ok
+test runner_manager::manager::tests::try_reserve_run_only_when_fully_idle ... ok
+test runner_manager::manager::tests::try_reserve_run_refuses_when_items_queued ... ok
+test runner_manager::manager::tests::try_reserve_run_refuses_while_an_ask_user_is_pending ... ok
+test runner_manager::process::tests::broadcast_item_clone_preserves_payload ... ok
+test runner_manager::process::tests::broadcast_item_malformed_carries_string ... ok
+test runner_manager::process::tests::spawn_with_invalid_bridge_cwd_errors ... ok
+test runner_manager::process::tests::spawn_with_nonexistent_python_errors ... ok
+test scheduler::tests::catch_up_expires_at_local_midnight ... ok
+test scheduler::tests::consumed_period_is_not_refired ... ok
+test scheduler::tests::creation_in_same_second_as_planned_fire_is_not_due ... ok
+test scheduler::tests::disabled_task_is_never_due ... ok
+test scheduler::tests::dst_gap_fire_defers_until_resolved_instant_arrives ... ok
+test scheduler::tests::due_at_and_after_time_of_day ... ok
+test scheduler::tests::manual_fire_before_planned_time_keeps_today_due ... ok
+test scheduler::tests::not_due_before_time_of_day ... ok
+test scheduler::tests::periods_before_creation_never_fire ... ok
+test scheduler::tests::preview_edit_reports_due_now_for_unconsumed_period ... ok
+test scheduler::tests::preview_new_task_first_fire_is_strictly_after_now ... ok
+test scheduler::tests::preview_rejects_bad_time_of_day ... ok
+test scheduler::tests::reenabling_does_not_rebase_the_baseline ... ok
+test scheduler::tests::several_missed_periods_collapse_to_one ... ok
+test scheduler::tests::weekly_only_due_on_allowed_days ... ok
+test socket_listener::tests::dispatch_app_activate_requires_app_handle ... ok
+test socket_listener::tests::dispatch_invalid_json ... ok
+test socket_listener::tests::dispatch_ping_succeeds ... ok
+test socket_listener::tests::dispatch_schema_mismatch ... ok
+test socket_listener::tests::dispatch_session_checkpoint_rejects_empty_content ... ok
+test socket_listener::tests::dispatch_session_shutdown_runner_rejects_bad_args ... ok
+test socket_listener::tests::dispatch_session_watch_unknown_session_returns_not_found ... ok
+test socket_listener::tests::dispatch_unknown_command_yields_error ... ok
+test socket_listener::tests::llm_list_entry_accepts_cache_with_name_and_display_name ... ok
+test socket_listener::tests::llm_list_entry_accepts_gui_display_name_cache ... ok
+test goal_engine::tests::start_dispatch_failure_records_failed_and_releases_the_gate ... ok
+test socket_listener::tests::llm_list_entry_label_falls_back_to_raw_name ... ok
+test socket_listener::tests::parse_socket_request_full ... ok
+test socket_listener::tests::parse_socket_request_minimal ... ok
+test socket_listener::tests::response_error_shape ... ok
+test socket_listener::tests::response_serializes_compactly ... ok
+test socket_listener::tests::socket_guard_dormant_does_nothing_on_drop ... ok
+test socket_listener::tests::socket_path_unix_uses_tmpdir ... ok
+test socket_listener::tests::mint_session_id_is_unique_under_burst ... ok
+test socket_listener::tests::socket_path_windows_uses_username ... ok
+test sop_install::tests::embedded_body_is_copy_first_not_ga_memory_install ... ok
+test sop_install::tests::embedded_body_is_non_empty ... ok
+test turn_persistence::derive::tests::js_trim_uses_the_ecmascript_space_set ... ok
+test turn_persistence::derive::tests::numbers_print_like_javascript ... ok
+test turn_persistence::derive::tests::objects_put_array_index_keys_first ... ok
+test runner_commands::probe::tests::ga_runtime_probe_loads_fake_ga_and_runs_smoke ... ok
+test turn_persistence::tests::unknown_visibility_yields_no_row ... ok
+test turn_persistence::derive::tests::line_anchors_see_every_js_line_terminator ... ok
+test turn_persistence::tests::golden_rows_match_the_gui_derivation ... ok
+test goal_engine::tests::start_persists_objective_row_and_dispatches_the_wrapped_prompt ... ok
+test goal_engine::tests::stop_marks_stopped_and_aborts_an_open_run ... ok
+test migration_backup::tests::cascaded_row_recovery_does_not_resurrect_deleted_goals ... ok
+test migration_backup::tests::cascaded_row_recovery_restores_missing_messages_from_backup ... ok
+test migration_backup::tests::safe_rebuild_preflight_preserves_session_and_goal_child_rows ... ok
+test migration_backup::tests::safe_rebuild_preflight_from_32_runs_only_033_and_keeps_goal_children ... ok
+test migration_backup::tests::cascaded_row_recovery_restores_tool_events_when_messages_exist ... ok
+
+test result: ok. 376 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.20s
+
+     Running unittests src/main.rs (target/debug/deps/galley_core-1cec36c9f8da9d64)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cost_migration_test.rs (target/debug/deps/cost_migration_test-3ebc95ba7f7880ef)
+
+running 3 tests
+test creates_model_prices_with_seven_columns ... ok
+test pattern_is_primary_key_and_lookup_index_exists ... ok
+test adds_cost_columns_without_touching_existing_rows ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/cost_query_test.rs (target/debug/deps/cost_query_test-473f96b4b82d23f5)
+
+running 3 tests
+test missing_session_is_none_and_empty_session_is_zeroed ... ok
+test totals_match_hand_computation ... ok
+test per_model_split_is_sorted_by_cost_desc ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/cost_summary_test.rs (target/debug/deps/cost_summary_test-9179b67a9cc0945c)
+
+running 5 tests
+test invalid_ranges_are_rejected ... ok
+test empty_window_returns_zero_buckets_not_error ... ok
+test by_model_sorts_cost_desc_and_warns_on_unpriced ... ok
+test by_day_sorts_ascending_and_totals_add_up ... ok
+test by_project_buckets_missing_project_as_unassigned ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/db_test.rs (target/debug/deps/db_test-4e74d2d1541e3f69)
+
+running 18 tests
+test runtime_identity_migration_preserves_existing_attach_users ... ok
+test health_reports_db_readable_and_deferred_probes ... ok
+test list_sessions_archived_false_excludes_archived ... ok
+test search_messages_fts_finds_hit ... ok
+test list_sessions_status_filter_matches_exact ... ok
+test search_messages_active_scope_excludes_archived ... ok
+test list_sessions_default_filter_returns_all_in_recency_order ... ok
+test gui_search_message_hits_runtime_filter_limits_fts_and_like ... ok
+test list_sessions_with_archived_true_returns_only_archived ... ok
+test search_messages_runtime_filter_limits_fts_and_like ... ok
+test session_brief_not_found_errors ... ok
+test search_messages_short_query_returns_empty ... ok
+test session_brief_returns_one_row ... ok
+test session_messages_projects_origin_metadata ... ok
+test status_counts_non_archived_sessions ... ok
+test session_messages_returns_chronological_order ... ok
+test session_messages_tail_returns_last_n_in_order ... ok
+test backfill_fts_rebuilds_full_index_in_batches ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.83s
+
+     Running tests/db_writes_test.rs (target/debug/deps/db_writes_test-cac23d3ca2362339)
+
+running 92 tests
+test assign_session_to_project_not_found_session ... ok
+test archive_session_not_found ... ok
+test archive_session_flips_status ... ok
+test bulk_archive_sessions_empty_returns_zero ... ok
+test assign_session_to_project_rejects_missing_project ... ok
+test assign_session_to_project_attaches_id ... ok
+test assign_session_to_project_detach ... ok
+test bulk_archive_sessions_flips_only_active ... ok
+test bulk_delete_sessions_returns_count_and_cascades ... ok
+test assistant_message_telemetry_round_trips ... ok
+test bump_session_after_turn_not_found ... ok
+test bump_session_after_turn_increments_turn_count_and_summary ... ok
+test bump_session_after_turn_empty_summary_keeps_previous ... ok
+test clear_session_unread_not_found ... ok
+test bump_session_after_turn_truncates_long_summary ... ok
+test clear_session_unread_already_zero_is_success ... ok
+test bulk_delete_sessions_skips_unknown_ids ... ok
+test bulk_unarchive_sessions_flips_only_archived ... ok
+test bump_session_after_turn_mark_unread_sets_flag ... ok
+test clear_session_unread_zeroes_flag ... ok
+test create_session_id_conflict_returns_invalid_args ... ok
+test create_project_id_conflict_returns_invalid_args ... ok
+test create_project_rejects_empty_name ... ok
+test create_project_empty_root_path_normalized_to_null ... ok
+test create_scheduled_task_roundtrips_and_computes_next_fire ... ok
+test create_session_can_snapshot_explicit_external_runtime ... ok
+test create_project_happy_path ... ok
+test create_scheduled_task_validates_inputs ... ok
+test create_session_happy_path_persists_all_fields ... ok
+test concurrent_send_message_allocates_unique_turn_indexes ... ok
+test create_session_persists_origin_creation_triple ... ok
+test create_session_marks_seed_vs_user_title_source ... ok
+test create_session_rejects_empty_title ... ok
+test create_session_with_missing_project_rejects ... ok
+test delete_project_detaches_sessions_via_fk ... ok
+test delete_project_not_found ... ok
+test delete_empty_new_sessions_spares_sessions_with_messages ... ok
+test delete_scheduled_task_removes_row ... ok
+test delete_session_cascades_messages_and_attachments ... ok
+test delete_session_not_found ... ok
+test get_pref_json_rejects_corrupt_value ... ok
+test delete_session_removes_row ... ok
+test get_pref_json_returns_none_for_missing_key ... ok
+test get_pref_json_round_trips_llm_list_shape ... ok
+test goal_create_rejects_empty_objective_missing_session_and_second_open_goal ... ok
+test goal_create_defaults_and_lists ... ok
+test goal_scoped_message_rows_carry_goal_id ... ok
+test goal_status_transitions_stamp_timestamps_and_keep_summary ... ok
+test gui_user_message_allocation_does_not_overwrite_socket_message ... ok
+test managed_model_context_win_migration_029_backfills_missing_object_key ... ok
+test list_projects_orders_pinned_then_content_recency ... ok
+test managed_model_metadata_never_requires_plaintext_key_in_db ... ok
+test managed_model_layers_merge_through_the_write_and_read_path ... ok
+test managed_model_secret_roundtrip_uses_encrypted_sqlite_rows ... ok
+test managed_model_order_drives_default_model ... ok
+test mark_scheduled_task_fired_stamps_and_survives_session_delete ... ok
+test mark_session_unread_not_found ... ok
+test mark_session_unread_sets_flag_and_is_idempotent ... ok
+test migration_039_carries_v1_goals_onto_their_sessions ... ok
+test migration_backfill_marks_existing_seed_rows ... ok
+test migration_042_splits_snapshots_into_layers_without_changing_effective_options ... ok
+test monthly_scheduled_task_roundtrips_through_036_schema ... ok
+test pause_open_goals_parks_active_only ... ok
+test rename_session_empty_falls_back_to_default ... ok
+test rename_session_not_found ... ok
+test rename_session_persists_new_title ... ok
+test rename_stamps_user_derived_and_seed_reset ... ok
+test scheduled_task_llm_name_roundtrips_and_clears ... ok
+test migration_042_lifts_a_shared_tier_and_keeps_an_existing_defaults_pref ... ok
+test set_session_llm_clear_with_none ... ok
+test set_session_llm_not_found ... ok
+test set_session_llm_persists_choice ... ok
+test set_session_pinned_not_found ... ok
+test set_session_pinned_toggles_flag ... ok
+test set_session_pinned_rejects_archived ... ok
+test set_session_reasoning_effort_rejects_bad_tier_and_archived ... ok
+test set_session_reasoning_effort_round_trip ... ok
+test socket_user_message_ids_are_session_scoped ... ok
+test try_apply_auto_title_cas_respects_eligibility ... ok
+test tx_drop_without_commit_rolls_back ... ok
+test tx_commit_persists_both_session_and_message ... ok
+test tx_second_call_fails_first_rolls_back_when_dropped ... ok
+test unarchive_session_idle_is_noop_success ... ok
+test update_project_clears_root_path_with_some_none ... ok
+test update_project_not_found ... ok
+test unarchive_session_flips_back_to_idle ... ok
+test update_project_partial_name_only ... ok
+test update_project_pinned_flag ... ok
+test update_project_rejects_empty_name ... ok
+test update_project_workspace_enabled_flag ... ok
+test update_scheduled_task_patches_and_detaches_project ... ok
+test visible_goals_include_unseen_terminals_and_rank_attention_first ... ok
+
+test result: ok. 92 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.64s
+
+     Running tests/p2p_test.rs (target/debug/deps/p2p_test-b9c3459bcf5d9862)
+
+running 17 tests
+test loopback_two_processes ... ignored, driven by docs/v1.4/evidence/TASK-017/capture.sh (two OS processes)
+test command_surface_is_the_seven_of_the_card ... ok
+test heartbeat_interval_is_fifteen_seconds ... ok
+test pairing_code_is_single_use ... ok
+test retry_backoff_grows_then_caps ... ok
+test pairing_code_expires_after_ttl ... ok
+test discovery_frame_roundtrips_and_ignores_garbage ... ok
+test plaintext_frame_is_rejected ... ok
+test port_probe_falls_back_to_next_port ... ok
+test ws_accept_key_matches_rfc6455_vector ... ok
+test sealed_payload_opens_and_tampering_fails ... ok
+test migration_creates_seven_columns ... ok
+test identity_is_32_hex_and_named_after_the_host ... ok
+test three_heartbeat_misses_mark_offline ... ok
+test upsert_is_idempotent_per_device ... ok
+test handshake_roundtrips_encrypted_text ... ok
+test joined_peer_is_persisted_and_usable ... ok
+
+test result: ok. 16 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/review_test.rs (target/debug/deps/review_test-e183c593d9971a39)
+
+running 6 tests
+test migration_creates_two_tables_with_seven_columns_each ... ok
+test empty_result_is_a_completed_run ... ok
+test findings_read_back_in_file_then_line_order ... ok
+test second_concurrent_review_is_refused ... ok
+test dismiss_marks_the_run_without_losing_findings ... ok
+test finishing_twice_replaces_findings ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/runner_manager_test.rs (target/debug/deps/runner_manager_test-34299c0c557bfcf5)
+
+running 21 tests
+test live_runners_leaves_out_a_crashed_runner ... ok
+test live_runners_lists_every_alive_runner_with_its_pid ... ok
+test lru_evicts_oldest_when_over_cap ... ok
+test lru_protects_active_session ... ok
+test respawn_same_session_replaces_old ... ok
+test shutdown_removes_from_alive_set ... ok
+test shutdown_all_kills_concurrent_runners ... ok
+test agent_running_toggles_with_turn_lifecycle ... ok
+test spawn_emits_ready_event ... ok
+test core_persists_every_turn_without_a_gui ... ok
+test internal_turns_are_persisted_without_bumping_the_session ... ok
+test send_command_reaches_subprocess ... ok
+test core_persists_ask_user_step_limit_and_done_without_exit_runs ... ok
+test stderr_tail_captures_subprocess_stderr ... ok
+test subprocess_exit_broadcasts_closed_event ... ok
+test concurrent_runners_persist_independently ... ok
+test turn_without_absolute_index_keys_on_the_latest_user_row ... ok
+test shutdown_stays_bounded_when_child_closes_stdout_but_lives ... ok
+test respawn_kills_old_runner_that_ignores_shutdown ... ok
+test send_command_times_out_when_child_stops_reading ... ok
+test wedged_session_does_not_block_other_sessions ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 31.87s
+
+     Running tests/scheduler_fire_test.rs (target/debug/deps/scheduler_fire_test-99d4bef08e41e326)
+
+running 2 tests
+test failed_fire_still_consumes_period_without_session ... ok
+test fire_creates_session_and_stamps_period ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/socket_listener_test.rs (target/debug/deps/socket_listener_test-7f361fd20ad37a9f)
+
+running 7 tests
+test version_returns_schema ... ok
+test schema_mismatch_returns_error ... ok
+test unknown_command_returns_error ... ok
+test multiple_requests_per_connection ... ok
+test ping_round_trips ... ok
+test malformed_request_returns_invalid_args ... ok
+test concurrent_connections_work ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/socket_write_handlers_test.rs (target/debug/deps/socket_write_handlers_test-e4dd290084915c8e)
+
+running 26 tests
+test llm_set_process_gone_persists_and_emits_updated ... ok
+test local_file_access_uses_shared_api_and_existing_error_categories ... ok
+test goal_start_unknown_session_is_not_found_and_goal_status_unknown_id_too ... ok
+test goal_start_on_a_busy_session_is_invalid_args_with_no_side_effects ... ok
+test schema_outside_the_accepted_set_is_a_mismatch ... ok
+test llm_set_external_resolves_gui_cache_with_name_and_display_name ... ok
+test goal_start_status_active_stop_round_trip ... ok
+test goal_extend_raises_the_ceiling_and_refuses_open_ended_goals ... ok
+test llm_set_resolves_every_managed_llm_list_name ... ok
+test git_review_uses_shared_api_and_existing_error_categories ... ok
+test schema_v1_sees_the_goal_family_as_unknown ... ok
+test schema_v1_still_serves_unchanged_commands ... ok
+test session_new_first_dispatch_failure_narrates_spawn_failed_after_runner_up ... ok
+test session_archive_restore_move_emit_their_events ... ok
+test session_checkpoint_persists_system_row_never_dispatches ... ok
+test session_new_spawn_failure_commits_rows_and_narrates_spawn_failed ... ok
+test session_new_subscribe_race_narrates_spawn_failed ... ok
+test session_new_success_creates_spawns_and_narrates_dispatched ... ok
+test session_run_state_reports_manager_truth ... ok
+test session_run_state_unknown_session_is_not_found ... ok
+test sessions_run_state_answers_for_requested_ids_with_busy_verdict ... ok
+test session_send_runner_gone_is_tolerant_and_still_emits ... ok
+test session_send_unknown_session_is_not_found_and_silent ... ok
+test session_send_dispatched_persists_and_emits ... ok
+test sessions_run_state_without_ids_scopes_to_known_sessions ... ok
+test session_send_answers_a_pending_question_ahead_of_held_messages ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.94s
+
+   Doc-tests galley_core_lib
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+## exit code: 0
+test result: ok. 376 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.20s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.83s
+test result: ok. 92 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.64s
+test result: ok. 16 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 31.87s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.94s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

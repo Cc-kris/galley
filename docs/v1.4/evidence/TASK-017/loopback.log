@@ -1,0 +1,28 @@
+# 验收 #7 — two OS processes, WS + pairing code GALLEYAB + AES-GCM frames
+#   binary : target/debug/deps/p2p_test-b9c3459bcf5d9862
+#   host   : pid 68712, exit 0
+#   guest  : exit 0
+
+## host process
+
+running 1 test
+HOST ready device_id=75373e8679b5075f6c3ce333c37bb569 display_name=kris-macmini.local port=47800
+HOST sees peer device_id=c185e15dab48c900d85aa9749c53a25f display_name=kris-macmini.local addr=127.0.0.1:55084 online
+HOST received Some("ping")
+HOST peer addr=127.0.0.1:55084
+test loopback_two_processes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 2.02s
+
+
+## guest process
+
+running 1 test
+GUEST sees peer device_id=75373e8679b5075f6c3ce333c37bb569 display_name=kris-macmini.local addr=127.0.0.1:47800 online
+GUEST received "pong"
+test loopback_two_processes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s
+
+
+RESULT: PASS — both processes saw the other as online
