@@ -39,6 +39,7 @@
       "0027-managed-url-version-qualifier.patch",
       "0028-managed-remote-driver-default-tab.patch",
       "0029-managed-responses-tool-args.patch",
+      "0030-galley-facade.patch",
       "1000-managed-interruption-resilience.patch",
       "1000a-managed-dsml-marker-not-tool-call.patch",
       "1001-managed-upstream-error-not-final.patch",

@@ -356,3 +356,4 @@ from continue_cmd import handle_frontend_command as _handle_continue_frontend, i
 _install_continue(_GA)
 from btw_cmd import handle_frontend_command as _handle_btw_frontend, install as _install_btw; _install_btw(_GA)
 from review_cmd import install as _install_review; _install_review(_GA)
+from galley_facade import install as _install_galley_facade; _install_galley_facade(_GA)

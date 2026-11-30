@@ -147,3 +147,137 @@ class WorkbenchHandler(GenericAgentHandler):  # type: ignore[misc]  # GA has no 
                 )
             )
         return (yield from super().dispatch(tool_name, args, response, index))
+
+
+# ---------------------------------------------------------------------------
+# GA facade forwarding (TASK-016, design doc v1.4 §3.3.4)
+#
+# GA owns the execution modes (/hive, /conductor, /morphling, /autorun).
+# Galley must not re-implement them nor fake them by string-smithing; the
+# runner forwards a structured request to GA's single facade entrypoint
+# (`galley_facade.dispatch(action, payload)`, shipped by managed-ga patch
+# 0030) and returns a flat, GUI-safe answer.
+# ---------------------------------------------------------------------------
+
+_GA_FACADE_MODULE_NAME = "galley_facade"
+
+
+def _load_ga_facade():
+    """Import GA's facade module, or return None when it is not available.
+
+    Two shapes are supported: the module imported as `frontends.galley_facade`
+    (how the GA process itself sees it) and the vendored copy under
+    `managed-ga/code/frontends/` (how a standalone runner/test process sees
+    it). Loading by path keeps the result deterministic even when another
+    `frontends` package was imported earlier.
+    """
+    import importlib.util
+    import sys
+    from pathlib import Path
+
+    module = sys.modules.get(_GA_FACADE_MODULE_NAME)
+    if module is not None and hasattr(module, "dispatch"):
+        return module
+
+    try:
+        from frontends import galley_facade as module  # type: ignore[no-redef]
+    except Exception:
+        module = None
+    if module is not None and hasattr(module, "dispatch"):
+        sys.modules.setdefault(_GA_FACADE_MODULE_NAME, module)
+        return module
+
+    vendored = (
+        Path(__file__).resolve().parents[1]
+        / "managed-ga"
+        / "code"
+        / "frontends"
+        / "galley_facade.py"
+    )
+    if not vendored.is_file():
+        return None
+    spec = importlib.util.spec_from_file_location(
+        _GA_FACADE_MODULE_NAME, vendored
+    )
+    if spec is None or spec.loader is None:
+        return None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[_GA_FACADE_MODULE_NAME] = module
+    try:
+        spec.loader.exec_module(module)
+    except Exception:
+        sys.modules.pop(_GA_FACADE_MODULE_NAME, None)
+        return None
+    return module if hasattr(module, "dispatch") else None
+
+
+class GaFacadeCommand:
+    """Forward one facade request to GA and normalize the answer.
+
+    Input:  ``{"action": str, "payload": dict}``
+    Output: ``{"ok": True, "data": {...}}`` or ``{"ok": False, "error": str}``
+
+    The facade never raises and never returns a traceback, but the *call*
+    itself is bounded: 60s by default, 300s for the long-running modes
+    (`/hive`, `/autorun`), so a stuck GA runtime cannot hang the GUI.
+    """
+
+    DEFAULT_TIMEOUT_S = 60.0
+    LONG_TIMEOUT_S = 300.0
+    LONG_TIMEOUT_MODES = ("hive", "autorun")
+
+    def __init__(self, agent: Any = None, facade: Any = None) -> None:
+        # `agent` is the live GA agent of the current session. It is bound
+        # into the facade so mode prompts go to the *current* session
+        # (no new agent, no new session).
+        self._agent = agent
+        self._facade = facade
+
+    def timeout_for(self, action: str, payload: dict[str, Any]) -> float:
+        """Timeout budget for this request (60s default, 300s for /hive, /autorun)."""
+        name = ""
+        if isinstance(payload, dict):
+            raw = payload.get("name")
+            if isinstance(raw, str):
+                name = raw.strip().lstrip("/").lower()
+        if name in self.LONG_TIMEOUT_MODES:
+            return self.LONG_TIMEOUT_S
+        return self.DEFAULT_TIMEOUT_S
+
+    def execute(self, action: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
+        """Run one facade action; always returns a flat dict."""
+        from concurrent.futures import ThreadPoolExecutor
+        from concurrent.futures import TimeoutError as FutureTimeout
+
+        if payload is None:
+            payload = {}
+        if not isinstance(payload, dict):
+            payload = {}
+
+        facade = self._facade or _load_ga_facade()
+        if facade is None:
+            return {"ok": False, "error": "GA_RUNTIME_NOT_READY"}
+
+        bind = getattr(facade, "bind_agent", None)
+        if callable(bind):
+            try:
+                bind(self._agent)
+            except Exception:
+                pass
+
+        timeout = self.timeout_for(action, payload)
+        try:
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                future = pool.submit(facade.dispatch, action, payload)
+                result = future.result(timeout=timeout)
+        except FutureTimeout:
+            return {"ok": False, "error": "GA_TIMEOUT"}
+        except Exception:
+            return {"ok": False, "error": "GA_FACADE_ERROR"}
+
+        if not isinstance(result, dict):
+            return {"ok": False, "error": "GA_FACADE_ERROR"}
+        if not result.get("ok"):
+            return {"ok": False, "error": str(result.get("error") or "GA_FACADE_ERROR")}
+        data = {k: v for k, v in result.items() if k != "ok"}
+        return {"ok": True, "data": data}
