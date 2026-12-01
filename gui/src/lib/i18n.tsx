@@ -333,3 +333,92 @@ export function platformUiForLanguage(language: ResolvedLanguage): ImPlatformUiC
 export function useImPlatformUiCopy(): ImPlatformUiCopy {
   return platformUiForLanguage(useLanguage());
 }
+
+/**
+ * Copy for the desktop-pet settings section — v1.4 TASK-021.
+ *
+ * Same reasoning as the IM platform copy above: the task card allows
+ * touching this file but freezes `i18n/locales/*`, so the strings live
+ * here next to the surfaces that read them.
+ */
+export interface PetUiCopy {
+  tabLabel: string;
+  title: string;
+  subtitle: string;
+  enabledTitle: string;
+  enabledDescription: string;
+  appearanceAria: string;
+  sizeLabel: string;
+  sizeSmall: string;
+  sizeMedium: string;
+  sizeLarge: string;
+  anchorLabel: string;
+  anchorBottomRight: string;
+  anchorBottomLeft: string;
+  anchorFollowCursor: string;
+  inChatTitle: string;
+  inChatDescription: string;
+  skinLabel: string;
+  skinDefault: string;
+  skinRetro: string;
+  footnote: string;
+  notReady: string;
+}
+
+const PET_UI_ZH: PetUiCopy = {
+  tabLabel: "桌面宠物",
+  title: "桌面宠物",
+  subtitle: "让一个小家伙待在桌面上，随时看得见你在忙什么。",
+  enabledTitle: "显示桌面宠物",
+  enabledDescription: "关闭后不加载宠物窗口，也不出现在会话里。",
+  appearanceAria: "外观设置",
+  sizeLabel: "体型",
+  sizeSmall: "小",
+  sizeMedium: "中",
+  sizeLarge: "大",
+  anchorLabel: "显示位置",
+  anchorBottomRight: "右下",
+  anchorBottomLeft: "左下",
+  anchorFollowCursor: "跟随鼠标",
+  inChatTitle: "在会话里出现",
+  inChatDescription: "关闭则宠物只在桌面，不进会话。",
+  skinLabel: "皮肤",
+  skinDefault: "默认",
+  skinRetro: "复古像素",
+  footnote: "宠物能力来自原宠物脚本，本版本只做接线与开关。",
+  notReady: "宠物进程未就绪，稍后重试。",
+};
+
+const PET_UI_EN: PetUiCopy = {
+  tabLabel: "Desktop pet",
+  title: "Desktop pet",
+  subtitle: "A small companion on your desktop, so you can see what is running.",
+  enabledTitle: "Show the desktop pet",
+  enabledDescription:
+    "Turned off, the pet leaves the desktop. The appearance settings below stay put and grey out until you turn it back on.",
+  appearanceAria: "Appearance",
+  sizeLabel: "Size",
+  sizeSmall: "Small",
+  sizeMedium: "Medium",
+  sizeLarge: "Large",
+  anchorLabel: "Position",
+  anchorBottomRight: "Bottom right",
+  anchorBottomLeft: "Bottom left",
+  anchorFollowCursor: "Follow cursor",
+  inChatTitle: "Show in conversations",
+  inChatDescription: "The pet sits in the corner of the conversation pane, clear of the composer.",
+  skinLabel: "Skin",
+  skinDefault: "Default",
+  skinRetro: "Retro pixel",
+  footnote: "Appearance changes save immediately, whether or not the pet is shown.",
+  notReady: "The pet process is not ready yet — try again in a moment.",
+};
+
+export function petUiForLanguage(language: ResolvedLanguage): PetUiCopy {
+  return language === "en-US" ? PET_UI_EN : PET_UI_ZH;
+}
+
+/** Desktop-pet section copy for the current subtree. */
+export function usePetUiCopy(): PetUiCopy {
+  return petUiForLanguage(useLanguage());
+}
