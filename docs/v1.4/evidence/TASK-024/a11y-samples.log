@@ -5,9 +5,8 @@ $ node scripts/check-a11y.mjs --dir docs/v1.4/evidence/TASK-024/fixtures/a11y-ba
   - docs/v1.4/evidence/TASK-024/fixtures/a11y-bad/A2.tsx:2 aria-state switch without aria-checked
   - docs/v1.4/evidence/TASK-024/fixtures/a11y-bad/A3.tsx:3 esc-close overlay without Escape key handling
   - docs/v1.4/evidence/TASK-024/fixtures/a11y-bad/A3.tsx:3 esc-close overlay without Tab focus containment
-  - docs/v1.4/evidence/TASK-024/fixtures/a11y-bad/A4.tsx:2 missing-name <button> has no readable name
-  - docs/v1.4/evidence/TASK-024/fixtures/a11y-bad/A4.tsx:2 focus-visible outline removed with no focus replacement
-FAIL: 6 error(s) in 4 files (no baseline in fixture mode)
+  - docs/v1.4/evidence/TASK-024/fixtures/a11y-bad/A4.tsx:5 focus-visible outline removed with no focus replacement
+FAIL: 5 error(s) in 4 files (no baseline in fixture mode)
 EXIT=1
 
 $ node scripts/check-a11y.mjs --dir docs/v1.4/evidence/TASK-024/fixtures/a11y-good

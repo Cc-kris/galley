@@ -8,9 +8,9 @@
 | P2 | 右栏工作区分区 rail.workspace | render ≤300ms / interact ≤100ms | SKIP | 同上 |
 | P3 | 右栏任务分区 rail.task | render ≤300ms / interact ≤100ms | SKIP | 同上 |
 | P4 | 右栏会话分区 rail.session | render ≤300ms / interact ≤100ms | SKIP | 同上 |
-| P5 | 模式菜单 composer.modes | render ≤300ms | PASS 51.3ms | 3 次中位数，3 次全部 ≤60ms |
-| P6 | 设置页 IM 三卡 settings.Channels | interact ≤100ms | PASS 65.4ms | 热切换（壳已打开）计中位数 |
-| P7 | 设置页 P2P settings.Device Mesh | interact ≤100ms | PASS 69.1ms | 同上 |
+| P5 | 模式菜单 composer.modes | render ≤300ms | PASS 46.2ms | 3 次中位数；建卡轮 51.3ms，两轮均 ≤60ms |
+| P6 | 设置页 IM 三卡 settings.Channels | interact ≤100ms | PASS 59.8ms | 热切换（壳已打开）取中位数；建卡轮 65.4ms |
+| P7 | 设置页 P2P settings.Device Mesh | interact ≤100ms | PASS 63.1ms | 同上；建卡轮 69.1ms |
 | A1 | 可读名称 | 新增可交互元素须有 aria-label / 可见文本 | PASS | `fixtures/a11y-bad` 命中，`a11y-good` 零误报，真实 9 文件 0 新增 |
 | A2 | role 与 aria 状态 | Switch/SegmentedControl 须有 role 与 aria-checked/aria-pressed | PASS | `SegmentedControl` 内部已带 role=radiogroup + aria-checked，规则认此来源 |
 | A3 | 浮层 Esc 与焦点循环 | 菜单/对话框须 Esc 可关且 Tab 焦点不回落到页面 | PASS | keyboard.md：模式菜单 5 项循环且焦点不出菜单 |
