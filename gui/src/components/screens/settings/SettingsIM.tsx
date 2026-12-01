@@ -9,6 +9,9 @@ import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
 import { restartEnabledChannels } from "@/components/screens/settings/im/channels-restart";
 import { DiscordCard } from "@/components/screens/settings/im/DiscordCard";
 import { FeishuCard } from "@/components/screens/settings/im/FeishuCard";
+import { PlatformCardDingtalk } from "@/components/screens/settings/im/PlatformCardDingtalk";
+import { PlatformCardQQ } from "@/components/screens/settings/im/PlatformCardQQ";
+import { PlatformCardWecom } from "@/components/screens/settings/im/PlatformCardWecom";
 import { TelegramCard } from "@/components/screens/settings/im/TelegramCard";
 import { WeChatCard } from "@/components/screens/settings/im/WeChatCard";
 import type { BusyAction } from "@/components/screens/settings/im/types";
@@ -199,6 +202,11 @@ export function SettingsIM({
             statusLoadError={discordStatusLoadError}
             onStatusChange={setDiscordStatus}
           />
+          {/* QQ / DingTalk / WeCom read and save through their own commands,
+              so they own their state instead of the supervisor-status hook. */}
+          <PlatformCardQQ />
+          <PlatformCardDingtalk />
+          <PlatformCardWecom />
 
           {hasEnabledChannel && !hasStaleEnabledChannel && (
             <div className="flex justify-end">

@@ -1295,6 +1295,208 @@ async fn append_channel_env(
     })
 }
 
+// ---------------------------------------------------------------------------
+// Live credential probe (`im_test_connection`).
+//
+// The cheapest authenticated call every one of these platforms offers is its
+// access-token mint, so a successful mint IS the test: it proves the app id /
+// secret pair is real and enabled without touching a user-visible API. The
+// request shape and the response reading are pure data + pure functions, so
+// the GUIs's whole error surface is unit-testable without a network, and the
+// response body is never echoed back — a success payload carries the token.
+// ---------------------------------------------------------------------------
+
+const PROBE_TIMEOUT_SECS: u64 = 10;
+
+/// Verdict of one live probe, shaped for the card's inline result line.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct ChannelTestResult {
+    pub ok: bool,
+    /// Vendor error code (`errcode` / `code`); absent when the mint worked.
+    pub code: Option<String>,
+    /// One line for the card. Never carries a secret or the raw body.
+    pub message: String,
+    /// The endpoint that answered, so a wrong app type is visible.
+    pub endpoint: String,
+}
+
+/// One authenticated token mint: URL, optional query, optional JSON body.
+/// GET when `body` is None (WeCom passes the pair as query params).
+struct ProbePlan {
+    endpoint: &'static str,
+    query: Vec<(&'static str, String)>,
+    body: Option<serde_json::Value>,
+}
+
+fn probe_plan(platform: &str, app_id: &str, app_secret: &str) -> Option<ProbePlan> {
+    match platform {
+        // Corpid + corpsecret as query params, answered with errcode.
+        WECOM => Some(ProbePlan {
+            endpoint: "https://qyapi.weixin.qq.com/cgi-bin/gettoken",
+            query: vec![
+                ("corpid", app_id.to_owned()),
+                ("corpsecret", app_secret.to_owned()),
+            ],
+            body: None,
+        }),
+        // New-style OAuth2: appKey / appSecret in the body.
+        DINGTALK => Some(ProbePlan {
+            endpoint: "https://api.dingtalk.com/v1.0/oauth2/accessToken",
+            query: Vec::new(),
+            body: Some(json!({ "appKey": app_id, "appSecret": app_secret })),
+        }),
+        // QQ bot: app id + client secret, access_token back.
+        QQ => Some(ProbePlan {
+            endpoint: "https://bots.qq.com/app/getAppAccessToken",
+            query: Vec::new(),
+            body: Some(json!({ "appId": app_id, "clientSecret": app_secret })),
+        }),
+        _ => None,
+    }
+}
+
+/// Where each platform keeps the minted token in its success payload.
+fn token_key(platform: &str) -> &'static str {
+    match platform {
+        DINGTALK => "accessToken",
+        _ => "access_token",
+    }
+}
+
+/// Read a token-mint response as the card's verdict. Pure: every vendor
+/// error shape below is asserted by a unit test. The body is parsed, never
+/// echoed — a success payload carries the token itself.
+fn interpret_probe(
+    platform: &str,
+    endpoint: &str,
+    http_status: u16,
+    body: &str,
+) -> ChannelTestResult {
+    let fail = |code: Option<String>, message: String| ChannelTestResult {
+        ok: false,
+        code,
+        message,
+        endpoint: endpoint.to_owned(),
+    };
+
+    let payload: serde_json::Value = match serde_json::from_str(body) {
+        Ok(value) => value,
+        Err(_) => {
+            return fail(
+                Some(format!("HTTP {http_status}")),
+                "Unexpected response from the platform; check the network and retry".into(),
+            )
+        }
+    };
+
+    // WeCom answers 200 with `errcode`; DingTalk / QQ use `code`.
+    let errcode = payload.get("errcode").and_then(|v| v.as_i64()).unwrap_or(0);
+    let vendor_code = payload
+        .get("code")
+        .filter(|value| !value.is_null())
+        .map(|value| match value {
+            serde_json::Value::String(text) => text.clone(),
+            other => other.to_string(),
+        });
+    let vendor_message = payload
+        .get("errmsg")
+        .or_else(|| payload.get("message"))
+        .and_then(|value| value.as_str())
+        .unwrap_or("")
+        .trim()
+        .to_owned();
+
+    if errcode != 0 {
+        return fail(
+            Some(errcode.to_string()),
+            if vendor_message.is_empty() {
+                format!("Rejected by the platform (errcode {errcode})")
+            } else {
+                format!("Rejected by the platform: {vendor_message}")
+            },
+        );
+    }
+
+    let token = payload
+        .get(token_key(platform))
+        .and_then(|value| value.as_str())
+        .unwrap_or("")
+        .trim()
+        .to_owned();
+    if !token.is_empty() {
+        return ChannelTestResult {
+            ok: true,
+            code: None,
+            message: "Credentials accepted by the platform".into(),
+            endpoint: endpoint.to_owned(),
+        };
+    }
+
+    // No token and no errcode: the vendor refused without a code (or the
+    // HTTP layer did). A vendor code means "rejected" — say so in the
+    // platform's own words; otherwise the honest line is that no token came
+    // back, because "ok" as a message would read like a pass.
+    let code = vendor_code
+        .clone()
+        .or_else(|| (!(200..300).contains(&http_status)).then(|| format!("HTTP {http_status}")));
+    let message = if vendor_code.is_some() && !vendor_message.is_empty() {
+        format!("Rejected by the platform: {vendor_message}")
+    } else {
+        format!("No access token returned (HTTP {http_status})")
+    };
+    fail(code, message)
+}
+
+/// Mint an access token with the stored credentials — the "test connection"
+/// button. Missing credentials come back as the same stable
+/// `IM_MISSING_FIELD: <name>` code the save path uses, so the card can point
+/// at the offending box without inventing a second error vocabulary.
+pub async fn test_channel_connection(platform: &str) -> Result<ChannelTestResult, String> {
+    let spec = channel_spec(platform).ok_or_else(|| ChannelConfigError::unsupported().to_string())?;
+    let galley = SqliteGalley::open().await.map_err(|e| e.to_string())?;
+    let pref = read_channel_config_pref(&galley, spec.config_pref).await?;
+    let app_id = pref.app_id.trim().to_owned();
+    let app_secret = stored_secret(&galley, Some(spec.secret_ref)).await;
+    let app_secret = app_secret.trim();
+
+    if app_id.is_empty() {
+        return Err(ChannelConfigError::missing("appId").to_string());
+    }
+    if app_secret.is_empty() {
+        return Err(ChannelConfigError::missing("appSecret").to_string());
+    }
+
+    let plan = probe_plan(platform, &app_id, app_secret)
+        .ok_or_else(|| ChannelConfigError::unsupported().to_string())?;
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(PROBE_TIMEOUT_SECS))
+        .build()
+        .map_err(|e| format!("IM_PROBE_CLIENT: {e}"))?;
+
+    let mut request = if plan.body.is_some() {
+        client.post(plan.endpoint)
+    } else {
+        client.get(plan.endpoint)
+    };
+    if !plan.query.is_empty() {
+        request = request.query(&plan.query);
+    }
+    if let Some(body) = &plan.body {
+        request = request.json(body);
+    }
+
+    let response = request
+        .send()
+        .await
+        .map_err(|e| format!("IM_PROBE_NETWORK: {e}"))?;
+    let status = response.status().as_u16();
+    let body = response
+        .text()
+        .await
+        .map_err(|e| format!("IM_PROBE_READ: {e}"))?;
+    Ok(interpret_probe(platform, plan.endpoint, status, &body))
+}
 
 #[cfg(test)]
 mod channel_tests {
@@ -1417,6 +1619,137 @@ mod channel_tests {
                     spec.platform
                 );
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod probe_tests {
+    use super::*;
+
+    const WECOM_OK: &str =
+        r#"{"errcode":0,"errmsg":"ok","access_token":"TOKEN-LEAK-CANARY","expires_in":7200}"#;
+    const WECOM_DENIED: &str =
+        r#"{"errcode":40013,"errmsg":"invalid corpid, hint: [abc], from ip: 1.2.3.4"}"#;
+    const DINGTALK_OK: &str = r#"{"accessToken":"TOKEN-LEAK-CANARY","expireIn":7200}"#;
+    const DINGTALK_DENIED: &str =
+        r#"{"code":"Forbidden.AccessDenied.AppKeyNotExist","message":"appKey not exist"}"#;
+    const QQ_OK: &str = r#"{"access_token":"TOKEN-LEAK-CANARY","expires_in":"7200"}"#;
+    const QQ_DENIED: &str = r#"{"code":100016,"message":"invalid appid or secret"}"#;
+
+    #[test]
+    fn wecom_token_mint_is_the_pass_signal() {
+        let result = interpret_probe(WECOM, "https://qyapi.weixin.qq.com/cgi-bin/gettoken", 200, WECOM_OK);
+        assert!(result.ok);
+        assert_eq!(result.code, None);
+        assert_eq!(result.endpoint, "https://qyapi.weixin.qq.com/cgi-bin/gettoken");
+    }
+
+    #[test]
+    fn wecom_errcode_is_reported_with_the_vendor_wording() {
+        let result = interpret_probe(WECOM, "https://qyapi.weixin.qq.com/cgi-bin/gettoken", 200, WECOM_DENIED);
+        assert!(!result.ok);
+        assert_eq!(result.code.as_deref(), Some("40013"));
+        assert!(result.message.contains("invalid corpid"), "{}", result.message);
+    }
+
+    #[test]
+    fn dingtalk_and_qq_post_shapes_use_their_own_token_field() {
+        let dingtalk = interpret_probe(
+            DINGTALK,
+            "https://api.dingtalk.com/v1.0/oauth2/accessToken",
+            200,
+            DINGTALK_OK,
+        );
+        assert!(dingtalk.ok, "dingtalk reads `accessToken`, not `access_token`");
+
+        let qq = interpret_probe(QQ, "https://bots.qq.com/app/getAppAccessToken", 200, QQ_OK);
+        assert!(qq.ok);
+    }
+
+    #[test]
+    fn vendor_codes_survive_both_string_and_number_shapes() {
+        let dingtalk = interpret_probe(
+            DINGTALK,
+            "https://api.dingtalk.com/v1.0/oauth2/accessToken",
+            403,
+            DINGTALK_DENIED,
+        );
+        assert!(!dingtalk.ok);
+        assert_eq!(
+            dingtalk.code.as_deref(),
+            Some("Forbidden.AccessDenied.AppKeyNotExist")
+        );
+        assert!(dingtalk.message.contains("appKey not exist"));
+
+        let qq = interpret_probe(QQ, "https://bots.qq.com/app/getAppAccessToken", 400, QQ_DENIED);
+        assert!(!qq.ok);
+        assert_eq!(qq.code.as_deref(), Some("100016"), "numeric codes keep their digits");
+        assert!(qq.message.contains("invalid appid"));
+    }
+
+    #[test]
+    fn the_minted_token_never_reaches_the_gui() {
+        // The success payload carries the token; the verdict must not.
+        for (platform, body) in [(WECOM, WECOM_OK), (DINGTALK, DINGTALK_OK), (QQ, QQ_OK)] {
+            let result = interpret_probe(platform, "https://example.invalid", 200, body);
+            assert!(result.ok, "{platform}");
+            let rendered = format!("{:?}", result);
+            assert!(
+                !rendered.contains("TOKEN-LEAK-CANARY"),
+                "{platform} leaked the minted token into the verdict"
+            );
+        }
+    }
+
+    #[test]
+    fn a_body_that_is_not_json_reports_the_http_status_only() {
+        let result = interpret_probe(QQ, "https://bots.qq.com/app/getAppAccessToken", 502, "<html>bad gateway</html>");
+        assert!(!result.ok);
+        assert_eq!(result.code.as_deref(), Some("HTTP 502"));
+        assert!(!result.message.contains("bad gateway"), "raw body stays out of the message");
+    }
+
+    #[test]
+    fn a_200_without_a_token_is_still_a_failure() {
+        let result = interpret_probe(WECOM, "https://qyapi.weixin.qq.com/cgi-bin/gettoken", 200, r#"{"errcode":0,"errmsg":"ok"}"#);
+        assert!(!result.ok);
+        assert_eq!(result.code, None);
+        assert!(result.message.contains("No access token"), "{}", result.message);
+    }
+
+    #[test]
+    fn each_platform_targets_its_own_token_endpoint() {
+        let wecom = probe_plan(WECOM, "corp", "secret").expect("wecom plan");
+        assert_eq!(wecom.endpoint, "https://qyapi.weixin.qq.com/cgi-bin/gettoken");
+        assert_eq!(
+            wecom.query,
+            vec![("corpid", "corp".to_owned()), ("corpsecret", "secret".to_owned())],
+            "WeCom authenticates by query, not body"
+        );
+        assert!(wecom.body.is_none(), "a body would make it a POST");
+
+        let dingtalk = probe_plan(DINGTALK, "key", "secret").expect("dingtalk plan");
+        assert_eq!(dingtalk.endpoint, "https://api.dingtalk.com/v1.0/oauth2/accessToken");
+        assert_eq!(dingtalk.body.as_ref().unwrap()["appKey"], "key");
+        assert!(dingtalk.query.is_empty());
+
+        let qq = probe_plan(QQ, "app", "secret").expect("qq plan");
+        assert_eq!(qq.endpoint, "https://bots.qq.com/app/getAppAccessToken");
+        assert_eq!(qq.body.as_ref().unwrap()["appId"], "app");
+        assert!(qq.query.is_empty());
+
+        assert!(probe_plan("sms", "a", "b").is_none(), "unknown platforms have no probe");
+    }
+
+    #[test]
+    fn the_probe_spec_table_covers_exactly_the_channel_specs() {
+        for spec in CHANNEL_SPECS.iter() {
+            assert!(
+                probe_plan(spec.platform, "id", "secret").is_some(),
+                "{} has a config card but no probe",
+                spec.platform
+            );
         }
     }
 }

@@ -1,0 +1,10 @@
+# TASK-020 验收 #7：无硬编码颜色 / 内联样式
+# 判据: #[0-9a-fA-F]{3,8} | rgba( | style={{ | style="
+# 范围: PlatformChannelCard.tsx / PlatformCardQQ.tsx / PlatformCardDingtalk.tsx /
+#       PlatformCardWecom.tsx / ChannelFailureBlock.tsx / platform-fields.ts / SettingsIM.tsx
+#
+# rg 退出码 1 = 零命中（rg 的「无匹配」语义，非错误）
+EXIT=1
+
+命中数 = 0
+verdict = PASS（状态色全部走既有 token：text-ink / text-ink-muted / text-error / border-error）

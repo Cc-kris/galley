@@ -181,6 +181,11 @@ pub fn run() {
             stop_im_supervisor,
             logout_im_supervisor,
             restart_enabled_im_supervisors,
+            // QQ / DingTalk / WeCom: one command shape, three platforms.
+            im_supervisor::im_channel_config,
+            im_supervisor::im_save_channel_config,
+            im_supervisor::im_delete_channel_config,
+            im_supervisor::im_test_connection,
             list_managed_model_providers,
             save_managed_model_provider,
             delete_managed_model_provider,

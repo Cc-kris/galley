@@ -16,9 +16,9 @@ pub use platform_config::{
     delete_channel_im_config, delete_discord_im_config, delete_feishu_im_config,
     delete_telegram_im_config, get_channel_im_config, get_discord_im_config, get_feishu_im_config,
     get_telegram_im_config, save_channel_im_config, save_discord_im_config, save_feishu_im_config,
-    save_telegram_im_config, ChannelImConfig, DiscordImConfig, FeishuImConfig,
-    SaveChannelImConfigInput, SaveDiscordImConfigInput, SaveFeishuImConfigInput,
-    SaveTelegramImConfigInput, TelegramImConfig,
+    save_telegram_im_config, test_channel_connection, ChannelImConfig, ChannelTestResult,
+    DiscordImConfig, FeishuImConfig, SaveChannelImConfigInput, SaveDiscordImConfigInput,
+    SaveFeishuImConfigInput, SaveTelegramImConfigInput, TelegramImConfig,
 };
 
 use crate::api::GalleyApi;
@@ -389,4 +389,11 @@ pub async fn im_save_channel_config(
 #[tauri::command]
 pub async fn im_delete_channel_config(platform: String) -> Result<(), String> {
     delete_channel_im_config(&platform).await
+}
+
+/// "Test connection": mint an access token with the stored pair. Real
+/// network call, so the card's inline result is the vendor's own verdict.
+#[tauri::command]
+pub async fn im_test_connection(platform: String) -> Result<ChannelTestResult, String> {
+    test_channel_connection(&platform).await
 }
