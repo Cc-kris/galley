@@ -1,0 +1,18 @@
+=== typecheck: pnpm typecheck
+ --- exit 0
+=== lint: pnpm lint
+ --- exit 1
+=== test: pnpm --dir gui test
+ --- exit 0
+=== cargo: cargo test --manifest-path core/Cargo.toml
+ --- exit 0
+=== payload: node scripts/check-managed-ga-payload.mjs
+ --- exit 0
+
+===== SUMMARY =====
+typecheck  exit=0
+lint       exit=1
+test       exit=0
+cargo      exit=0
+payload    exit=0
+RESULT: FAIL

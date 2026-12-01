@@ -1,0 +1,20 @@
+# a11y-samples.log — TASK-024 a11y gate: 4 rules must all fire on bad fixtures
+
+$ node scripts/check-a11y.mjs --dir docs/v1.4/evidence/TASK-024/fixtures/a11y-bad
+  - docs/v1.4/evidence/TASK-024/fixtures/a11y-bad/A1.tsx:2 missing-name <button> has no readable name
+  - docs/v1.4/evidence/TASK-024/fixtures/a11y-bad/A2.tsx:2 aria-state switch without aria-checked
+  - docs/v1.4/evidence/TASK-024/fixtures/a11y-bad/A3.tsx:3 esc-close overlay without Escape key handling
+  - docs/v1.4/evidence/TASK-024/fixtures/a11y-bad/A3.tsx:3 esc-close overlay without Tab focus containment
+  - docs/v1.4/evidence/TASK-024/fixtures/a11y-bad/A4.tsx:2 missing-name <button> has no readable name
+  - docs/v1.4/evidence/TASK-024/fixtures/a11y-bad/A4.tsx:2 focus-visible outline removed with no focus replacement
+FAIL: 6 error(s) in 4 files (no baseline in fixture mode)
+EXIT=1
+
+$ node scripts/check-a11y.mjs --dir docs/v1.4/evidence/TASK-024/fixtures/a11y-good
+OK: 0 error(s) in 1 files (no baseline in fixture mode)
+EXIT=0
+
+$ node scripts/check-a11y.mjs   # real v1.4 file set
+BASELINE gui/src/components/conversation/ComposerModeEyebrow.tsx focus-visible: 4 known hit(s)
+OK: 0 errors in 9 files
+EXIT=0

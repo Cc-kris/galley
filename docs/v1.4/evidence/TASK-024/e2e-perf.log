@@ -1,0 +1,9 @@
+reusing dev server at http://localhost:5199
+SKIP interact rail.cost        (not mounted in this state (right rail needs an open conversation))
+SKIP interact rail.workspace   (not mounted in this state (right rail needs an open conversation))
+SKIP interact rail.task        (not mounted in this state (right rail needs an open conversation))
+SKIP interact rail.session     (not mounted in this state (right rail needs an open conversation))
+PASS render   composer.modes   51.3ms (median of 3) limit 300ms
+PASS interact settings.Channels 65.4ms (median of 3) limit 100ms
+PASS interact settings.Device Mesh 69.1ms (median of 3) limit 100ms
+measured 3/7 panels, 4 skipped, 0 over threshold
