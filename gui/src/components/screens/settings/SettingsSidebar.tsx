@@ -8,11 +8,10 @@ import {
   Key,
   Megaphone,
   PlugsConnected,
-  Cat,
   PuzzlePiece,
 } from "@phosphor-icons/react";
 
-import { useCopy, usePetUiCopy } from "@/lib/i18n";
+import { useCopy } from "@/lib/i18n";
 import { isChineseLanguage, type ResolvedLanguage } from "@/lib/language";
 import { cn } from "@/lib/utils";
 
@@ -32,7 +31,6 @@ export function SettingsSidebar({
   showBrowserTab: boolean;
 }) {
   const copy = useCopy();
-  const petUi = usePetUiCopy();
   // Chinese UI: the Chinese name is the primary label and the English
   // tab name drops to a secondary term anchor (since 2026-10-07 page
   // headers and "设置 → 运行环境" copy use the Chinese name too, so this
@@ -84,15 +82,6 @@ export function SettingsSidebar({
               onClick={() => onChange("im")}
             />
           )}
-          <SettingsTabButton
-            active={tab === "pet"}
-            Icon={Cat}
-            {...labelsFor({
-              label: chinesePrimary ? "Desktop pet" : petUi.tabLabel,
-              helper: chinesePrimary ? petUi.tabLabel : "Desktop pet",
-            })}
-            onClick={() => onChange("pet")}
-          />
         </div>
         <div>
           <SettingsTabButton

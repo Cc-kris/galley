@@ -1,5 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { SettingsAbout } from "@/components/screens/settings/SettingsAbout";
 import { SettingsGeneral } from "@/components/screens/settings/SettingsGeneral";
@@ -8,13 +8,6 @@ import { SettingsIM } from "@/components/screens/settings/SettingsIM";
 import { P2PSection } from "@/components/screens/settings/P2PSection";
 import { SettingsIntegration } from "@/components/screens/settings/SettingsIntegration";
 import { SettingsModels } from "@/components/screens/settings/SettingsModels";
-import { PetSection } from "@/components/screens/settings/pet/PetSection";
-import {
-  isPetPrefsEqual,
-  loadPetPrefs,
-  savePetPrefs,
-  type PetPrefs,
-} from "@/components/screens/settings/pet/pet-prefs";
 import { SettingsRuntime } from "@/components/screens/settings/SettingsRuntime";
 import { SettingsFeedback } from "@/components/screens/settings/SettingsFeedback";
 import { SettingsSidebar } from "@/components/screens/settings/SettingsSidebar";
@@ -157,25 +150,6 @@ export function Settings({
 
   const showBrowserTab = activeRuntimeKind === "managed";
 
-  // Desktop pet prefs (TASK-021). Kept here rather than lifted into the
-  // app-wide prefs plumbing: only this dialog reads them today, and
-  // TASK-022 wires the runtime through `onEnabledChange` below.
-  const [petPrefs, setPetPrefs] = useState<PetPrefs>(() =>
-    loadPetPrefs(typeof window === "undefined" ? null : window.localStorage),
-  );
-  const handlePetPrefsChange = useCallback(
-    (next: PetPrefs) => {
-      if (isPetPrefsEqual(petPrefs, next)) return;
-      setPetPrefs(next);
-      try {
-        savePetPrefs(window.localStorage, next);
-      } catch {
-        // Private mode / quota: the section keeps working for this session.
-      }
-    },
-    [petPrefs],
-  );
-
   useEffect(() => {
     if (!showBrowserTab && tab === "browser") setTab("runtime");
   }, [setTab, showBrowserTab, tab]);
@@ -299,9 +273,6 @@ export function Settings({
               )}
               {showBrowserTab && tab === "browser" && (
                 <SettingsBrowserControl onRunDemo={onRunBrowserControlDemo} />
-              )}
-              {tab === "pet" && (
-                <PetSection prefs={petPrefs} onChange={handlePetPrefsChange} />
               )}
               {tab === "shortcuts" && <SettingsShortcuts />}
               {tab === "feedback" && (

@@ -5,7 +5,6 @@ export type SettingsTab =
   | "integration"
   | "p2p"
   | "im"
-  | "pet"
   | "browser"
   | "shortcuts"
   | "feedback"

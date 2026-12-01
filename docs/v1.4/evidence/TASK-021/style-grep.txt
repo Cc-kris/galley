@@ -1,5 +1,0 @@
-# TASK-021 #7：分区内无内联样式与硬编码颜色（rg 命中应为 0）
-
-$ rg -n 'style=\{...}|#hex|rgb(|hsl(' gui/src/components/screens/settings/pet/
-
-EXIT=1
