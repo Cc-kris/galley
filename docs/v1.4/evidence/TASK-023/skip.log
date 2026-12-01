@@ -1,0 +1,15 @@
+## skip.log — unlanded (not yet created) files are SKIPPED, never counted as errors
+## TASK-023 acceptance #7 — 1/1
+
+$ node scripts/check-ui-style.mjs --files gui/src/future/Future.tsx,gui/src/components/screens/settings/P2PSection.tsx --verbose
+SKIP (not yet created) gui/src/future/Future.tsx
+INFO arbitrary-value uses: 1, style-allow exceptions: 0 (limit 3)
+BASELINE (not scanned by default): 4 files
+OK: 0 errors in 1 files (1 skipped)
+EXIT=0
+
+$ node scripts/check-i18n-keys.mjs --files gui/src/future/Future.tsx,gui/src/components/screens/settings/P2PSection.tsx --verbose
+SKIP (not yet created) gui/src/future/Future.tsx
+keys: 1605 zh / 1605 en
+OK: 0 errors in 1 files (1 skipped)
+EXIT=0

@@ -1,0 +1,2 @@
+# TASK-023 evidence must be committable: root .gitignore excludes *.log
+!*.log

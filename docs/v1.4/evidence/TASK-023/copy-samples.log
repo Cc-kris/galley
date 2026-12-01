@@ -1,0 +1,12 @@
+# copy-samples.log — acceptance #2: both copy rules fire (2/2)
+
+$ node scripts/check-i18n-keys.mjs --dir docs/v1.4/evidence/TASK-023/samples/copy
+  - docs/v1.4/evidence/TASK-023/samples/copy/Bad.tsx:6 C1 copy.slash.noSuchKey
+  - docs/v1.4/evidence/TASK-023/samples/copy/Bad.tsx:7 C2 hardcoded CJK: 中文硬编码
+keys: 1605 zh / 1605 en
+FAIL: 2 error(s)
+EXIT=1
+
+## rule coverage
+C1 missing key        → Bad.tsx:6  copy.slash.noSuchKey
+C2 hardcoded CJK      → Bad.tsx:7  中文硬编码

@@ -1,0 +1,11 @@
+# pnpm-run.log — acceptance #5: both gates reachable via package.json scripts
+
+$ cd gui && pnpm -s check:style
+BASELINE (not scanned by default): 4 files
+OK: 0 errors in 23 files
+EXIT=0
+
+$ cd gui && pnpm -s check:copy
+keys: 1605 zh / 1605 en
+OK: 0 errors in 23 files
+EXIT=0

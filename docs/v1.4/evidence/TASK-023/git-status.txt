@@ -1,0 +1,50 @@
+# git-status.txt — running either gate leaves the source tree untouched (TASK-023 acceptance #4)
+
+files tracked: git status --porcelain -- gui/src scripts core/src
+
+hash before run : 441e778e1291cabe8706acb176657c822d44a73b
+hash after  run : 441e778e1291cabe8706acb176657c822d44a73b
+
+RESULT: identical → 0 source changes caused by the gates
+
+## working tree (whole repo, for context — pre-existing noise from other work)
+ M app_python_extra_packages.txt
+ M core/icons/128x128.png
+ M core/icons/128x128@2x.png
+ M core/icons/32x32.png
+ M core/icons/64x64.png
+ M core/icons/Square107x107Logo.png
+ M core/icons/Square142x142Logo.png
+ M core/icons/Square150x150Logo.png
+ M core/icons/Square284x284Logo.png
+ M core/icons/Square30x30Logo.png
+ M core/icons/Square310x310Logo.png
+ M core/icons/Square44x44Logo.png
+ M core/icons/Square71x71Logo.png
+ M core/icons/Square89x89Logo.png
+ M core/icons/StoreLogo.png
+ M core/icons/icon.icns
+ M core/icons/icon.ico
+ M core/icons/icon.png
+ M core/icons/tray-template.png
+ M core/icons/tray-windows.png
+ M core/src/tray.rs
+ M gui/package.json
+?? .zcode/
+?? CHECKPOINT_sirius_fix_20261029.md
+?? analyze_continue.py
+?? analyze_notool.py
+?? app_e2e.py
+?? assets/
+?? astravia_module_survey.md
+?? backup_icons_orig/
+?? core/icons/tray-color.png
+?? core/icons/tray-color@2x.png
+?? docs/v1.0/
+?? docs/v1.1/
+?? docs/v1.2/
+?? docs/v1.3/
+?? docs/v1.4/evidence/TASK-023/
+?? galley-1.0-plan.md
+?? maskA.npy
+?? maskC.npy

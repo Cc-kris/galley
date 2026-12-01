@@ -1,0 +1,19 @@
+# style-samples.log — acceptance #1: all five style rules fire on the negative sample (5/5)
+
+$ node scripts/check-ui-style.mjs --dir docs/v1.4/evidence/TASK-023/samples/style
+  - docs/v1.4/evidence/TASK-023/samples/style/Bad.tsx:7 hex-colour data-a="#FFF"
+  - docs/v1.4/evidence/TASK-023/samples/style/Bad.tsx:9 rgb-hsl <span style={{ color: "rgb(20, 20, 20)" }}>x</span>
+  - docs/v1.4/evidence/TASK-023/samples/style/Bad.tsx:6 inline-style inline style object
+  - docs/v1.4/evidence/TASK-023/samples/style/Bad.tsx:9 inline-style inline style object
+  - docs/v1.4/evidence/TASK-023/samples/style/Bad.tsx:5 token bg-neutral-200
+  - docs/v1.4/evidence/TASK-023/samples/style/bad.css:1 new-css new .css file (use design tokens instead)
+BASELINE (not scanned by default): 4 files
+FAIL: 6 error(s)
+EXIT=1
+
+## rule coverage
+R1 hex-colour   → Bad.tsx:7  data-a="#FFF"
+R2 rgb-hsl      → Bad.tsx:9  rgb(20, 20, 20)
+R3 inline-style → Bad.tsx:6 and :9  style={{ … }}
+R4 new-css      → bad.css:1  new .css file
+R5 token        → Bad.tsx:5  bg-neutral-200 (not a @theme token)

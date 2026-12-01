@@ -1,0 +1,30 @@
+## pass.log — clean-tree run of both gates (TASK-023 acceptance #3)
+
+$ node scripts/check-ui-style.mjs --verbose
+INFO arbitrary-value uses: 88, style-allow exceptions: 0 (limit 3)
+BASELINE (not scanned by default): 4 files
+OK: 0 errors in 23 files
+EXIT=0
+
+$ node scripts/check-i18n-keys.mjs --verbose
+keys: 1605 zh / 1605 en
+OK: 0 errors in 23 files
+EXIT=0
+
+## negative samples must FAIL (rule coverage)
+$ node scripts/check-ui-style.mjs --dir docs/v1.4/evidence/TASK-023/samples/style
+  - docs/v1.4/evidence/TASK-023/samples/style/Bad.tsx:7 hex-colour data-a="#FFF"
+  - docs/v1.4/evidence/TASK-023/samples/style/Bad.tsx:9 rgb-hsl <span style={{ color: "rgb(20, 20, 20)" }}>x</span>
+  - docs/v1.4/evidence/TASK-023/samples/style/Bad.tsx:6 inline-style inline style object
+  - docs/v1.4/evidence/TASK-023/samples/style/Bad.tsx:9 inline-style inline style object
+  - docs/v1.4/evidence/TASK-023/samples/style/Bad.tsx:5 token bg-neutral-200
+  - docs/v1.4/evidence/TASK-023/samples/style/bad.css:1 new-css new .css file (use design tokens instead)
+BASELINE (not scanned by default): 4 files
+FAIL: 6 error(s)
+EXIT=1
+$ node scripts/check-i18n-keys.mjs --dir docs/v1.4/evidence/TASK-023/samples/copy
+  - docs/v1.4/evidence/TASK-023/samples/copy/Bad.tsx:6 C1 copy.slash.noSuchKey
+  - docs/v1.4/evidence/TASK-023/samples/copy/Bad.tsx:7 C2 hardcoded CJK: 中文硬编码
+keys: 1605 zh / 1605 en
+FAIL: 2 error(s)
+EXIT=1
