@@ -1,6 +1,6 @@
 # Galley v1.4 任务清单（task_list）
 
-> 来源：`docs/v1.4/v1.4_technical_design_20261126_V1.md`（V2）+ `docs/v1.4/v1.4_feature_list_20261126_V1.md`（88 条）。
+> 来源：`docs/v1.4/v1.4_technical_design_20261126_V1.md`（V3）+ `docs/v1.4/v1.4_feature_list_20261126_V1.md`（79 条）。
 > 卡在 `docs/v1.4/tasks/`，一任务一 md；本表是唯一台账，卡文件必须与本表 ID 一一对应。
 > 状态取值：`待开工` / `进行中` / `已验收` / `挂起`。
 
@@ -27,8 +27,6 @@
 | TASK-018 | P2P 派活、结果回传与安全边界 | P0 | 功能卡 | TASK-017 未实现 | `core/src/p2p/dispatch.rs` | 已验收（提交 `feat(p2p): dispatch…`；7 单测 + 5 真实回环 + 7 面板用例；证据 `docs/v1.4/evidence/TASK-018`；桌面层命令注入待后续卡） |
 | TASK-019 | IM 三平台注册表扩容与 QQ/钉钉/企微接入 | P0 | 后端接口卡 | 无 | `core/src/im_supervisor/mod.rs`、`runner/managed_im_supervisor.py` | 已交付（31 条 core 单测 + 10 条 runner 单测 + 3 平台桩网关闭环 + 明文 secret 命中 0；#8 真实平台联调待用户提供凭据；证据 `docs/v1.4/evidence/TASK-019`） |
 | TASK-020 | IM 凭据、启停状态、降级与打包依赖 | P1 | 页面卡 | TASK-019 已交付 | `gui/src/components/screens/settings/im/*`、`core/src/im_supervisor/platform_config.rs` | 已交付（IM 分区 7 张卡片；59 条设置页单测 + core `im_supervisor` 48 条单测全绿；验收 #1-#8 全绿；证据 `docs/v1.4/evidence/TASK-020`；三平台真实凭据联调待用户提供） |
-| TASK-021 | 桌面宠物设置分区与开关 | P0 | 页面卡 | 无 | `gui/src/components/screens/settings/pet/PetSection.tsx` | 待开工 |
-| TASK-022 | 宠物渲染接线、皮肤、行为与会话菜单联动 | P1 | 功能卡 | TASK-021 未实现 | `runner/ipc.py`、`gui/src/lib/pet-prefs.ts` | 待开工 |
 | TASK-023 | 横切：样式规范落地与双语文案 | P0 | 检查/工具卡 | 无 | `gui/src/lib/i18n.tsx`、`docs/v1.4/style-audit.md`（证据） | 待开工 |
 | TASK-024 | 横切：性能、无障碍、日志脱敏与构建回归 | P1 | 检查/工具卡 | 无 | `scripts/`、`core/src/logging.rs` | 待开工 |
 
@@ -40,7 +38,7 @@
 | 第 1 批（M1 成本） | TASK-002 → TASK-003 → TASK-004 → TASK-005 → TASK-007 | 成本链路端到端可查、右栏成本卡可见 |
 | 第 2 批（M2 右栏与命令） | TASK-006 → TASK-008、TASK-009 → TASK-010/011/012 | 右栏可用、斜杠命令可用 |
 | 第 3 批（M3 模式入口） | TASK-014 → TASK-015、TASK-016 联调 | Goal 按钮点开列 5 模式，四 GA 模式可发起 |
-| 第 4 批（M4/M5/M6） | TASK-017 → TASK-018、TASK-019 → TASK-020、TASK-021 → TASK-022 | 组网、IM、宠物各自可用 |
+| 第 4 批（M4/M5） | TASK-017 → TASK-018、TASK-019 → TASK-020 | 组网、IM 各自可用 |
 | 第 5 批（收口） | TASK-024 | 性能/无障碍/日志/构建全绿 |
 
 ## 实施进度（2026-11-29 会话）

@@ -26,7 +26,5 @@
 | TASK-018 | TASK-018_p2p_dispatch_and_panel.md | 第 4 批 |
 | TASK-019 | TASK-019_im_platforms_qq_dingtalk_wecom.md | 第 4 批 |
 | TASK-020 | TASK-020_im_settings_cards.md | 第 4 批 |
-| TASK-021 | TASK-021_pet_settings_section.md | 第 4 批 |
-| TASK-022 | TASK-022_pet_runtime_wiring.md | 第 4 批 |
 | TASK-023 | TASK-023_style_and_copy_audit.md | 第 0 批 |
 | TASK-024 | TASK-024_perf_a11y_logging_gate.md | 第 5 批 |
