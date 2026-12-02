@@ -1,0 +1,3 @@
+$ cd /private/tmp/gpw1 && node scripts/check-managed-ga-payload.mjs
+exit=0
+[managed-ga-payload] OK

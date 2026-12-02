@@ -1524,6 +1524,9 @@ export const enCopy: AppCopy = {
       qrAlt: "WeChat connection QR code",
       noQrYet: "Generating QR code…",
       lastError: "Error details",
+      runtimeDependencyTitle: "Runtime components not installed",
+      runtimeDependencyHint: "A Python SDK for this platform is missing or has the wrong version. Install the pinned version manually, then retry; the app never installs it automatically.",
+      runtimeDependencyInstall: "Open package page",
       errorTitles: {
         botTokenInvalid: "The Bot Token is invalid or was reset",
         feishuCredentialsInvalid: "The App ID or App Secret is incorrect",

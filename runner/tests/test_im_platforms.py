@@ -260,6 +260,51 @@ def test_channel_stops_within_five_seconds(tmp_path: Path) -> None:
     assert time.time() - started < 5
 
 
+
+def test_channel_missing_sdk_stops_before_vendor_import(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import argparse
+    from runner import im_dependencies
+
+    platform = "qq"
+    monkeypatch.setenv(
+        _channel_env_name(platform),
+        json.dumps(_channel_config(platform, app_id="id-1", app_secret="s-1")),
+    )
+    monkeypatch.delenv("GALLEY_IM_STUB_GATEWAY", raising=False)
+    monkeypatch.setattr(managed_im_supervisor, "_install_paths", lambda _: None)
+    monkeypatch.setattr(
+        managed_im_supervisor.managed_runtime,
+        "install_managed_mykey_loader",
+        lambda: None,
+    )
+    monkeypatch.setattr(
+        managed_im_supervisor.managed_runtime, "managed_state_root", lambda: None
+    )
+    monkeypatch.setattr(
+        im_dependencies,
+        "dependency_error",
+        lambda _: "IM_SDK_MISSING: qq-botpy==1.2.1 (missing)",
+    )
+
+    def vendor_path_must_not_run(_: str, __: dict[str, Any]) -> None:
+        raise AssertionError("credential overlay/vendor startup ran after SDK failure")
+
+    monkeypatch.setattr(
+        managed_im_supervisor, "_install_channel_mykeys", vendor_path_must_not_run
+    )
+    args = argparse.Namespace(state_dir=str(tmp_path), ga_path=str(_CHANNEL_GA_PATH))
+    out = io.StringIO()
+    saved = (sys.stdout, sys.stderr, sys.__stdout__, sys.__stderr__)
+    try:
+        assert managed_im_supervisor._run_channel(args, out, platform) == 1
+    finally:
+        _restore_stdio(*saved)
+    status = json.loads(out.getvalue())
+    assert status["state"] == "error"
+    assert status["lastError"].startswith("IM_SDK_MISSING:")
+
 def test_channel_platform_choice_is_exposed() -> None:
     # Core's im_set_platform / im_stop_platform accept exactly these names.
     assert tuple(managed_im_supervisor.CHANNEL_SPECS) == _CHANNEL_PLATFORMS

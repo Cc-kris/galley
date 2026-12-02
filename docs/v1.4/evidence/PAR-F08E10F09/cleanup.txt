@@ -1,0 +1,7 @@
+Cleanup at 2026-12-02T16:55:46.244382+08:00
+Removed only artifacts created by this verification:
+- /private/tmp/gpw1/core/python-bundle (175M)
+- /private/tmp/gpw1/.cache/pbs (26M)
+- /private/tmp/gpw1/.pytest_cache (20K)
+- /private/tmp/gpw1/.cache (empty directory)
+Preserved: pre-existing test_no_tool_fix.py, repository sources, node_modules symlink, docs evidence/reports. No commit/push.

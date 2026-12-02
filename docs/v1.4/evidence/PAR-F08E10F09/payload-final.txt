@@ -1,0 +1,3 @@
+$ cd /private/tmp/gpw1 && NO_PROXY=127.0.0.1,localhost HTTP_PROXY= HTTPS_PROXY= ALL_PROXY= node scripts/check-managed-ga-payload.mjs
+exit=0
+[managed-ga-payload] OK

@@ -1,0 +1,2 @@
+$ cd /private/tmp/gpw1/gui && node ./node_modules/typescript/bin/tsc --noEmit
+exit=0

@@ -11,11 +11,13 @@ import { SettingsInput } from "@/components/screens/settings/models/ModelPrimiti
 import { SettingsStatusBadge } from "@/components/screens/settings/settings-badges";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { useImPlatformUiCopy, type ImPlatformUiCopy } from "@/lib/i18n";
+import { useCopy, useImPlatformUiCopy, type ImPlatformUiCopy } from "@/lib/i18n";
 
 import { ChannelCard } from "./ChannelCard";
 import { ChannelFailureBlock } from "./ChannelFailureBlock";
 import { ChannelFold } from "./ChannelParts";
+import { isRuntimeDependencyError } from "./channel-error";
+import { RuntimeDependencyBlock } from "./RuntimeDependencyBlock";
 import { stepWithLink } from "./step-link";
 import {
   EMPTY_CHANNEL_DRAFT,
@@ -104,6 +106,7 @@ export function PlatformChannelCard({
   glyph: ReactNode;
 }) {
   const copy = useImPlatformUiCopy();
+  const runtimeCopy = useCopy().settings.im;
   const [expanded, setExpanded] = useState(false);
   const [draft, setDraft] = useState<ChannelDraft>(EMPTY_CHANNEL_DRAFT);
   const [saved, setSaved] = useState<ChannelSavedState | null>(null);
@@ -241,7 +244,13 @@ export function PlatformChannelCard({
       <div className="space-y-4 pl-8 pr-1">
         <p className="text-ui-meta leading-dense text-ink-muted">{hint}</p>
 
-        {failure ? (
+        {isRuntimeDependencyError(failure) ? (
+          <RuntimeDependencyBlock
+            platform={platform}
+            lastError={failure}
+            copy={runtimeCopy}
+          />
+        ) : failure ? (
           <ChannelFailureBlock
             failure={failure}
             title={copy.errorTitle}

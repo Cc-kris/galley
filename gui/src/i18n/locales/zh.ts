@@ -1475,6 +1475,9 @@ export const zhCopy = {
       qrAlt: "微信接入二维码",
       noQrYet: "二维码生成中…",
       lastError: "错误详情",
+      runtimeDependencyTitle: "运行时组件未安装",
+      runtimeDependencyHint: "此平台所需的 Python SDK 缺失或版本不符。请手动安装指定版本后重试；应用不会自动安装。",
+      runtimeDependencyInstall: "打开安装包页面",
       errorTitles: {
         botTokenInvalid: "Bot Token 无效或已被重置",
         feishuCredentialsInvalid: "App ID 或 App Secret 不正确",

@@ -1,0 +1,26 @@
+offline environment: HTTP(S)_PROXY=http://127.0.0.1:9 (unreachable proxy)
+
+$ python3 -m runner.im_dependencies qq
+exit=1
+{"platform": "qq", "dependencies": [{"distribution": "qq-botpy", "expected": "1.2.1", "actual": null, "ok": false, "reason": "missing", "installUrl": "https://pypi.org/project/qq-botpy/1.2.1/"}]}
+
+
+$ python3 -m runner.im_dependencies dingtalk
+exit=1
+{"platform": "dingtalk", "dependencies": [{"distribution": "dingtalk-stream", "expected": "0.24.3", "actual": null, "ok": false, "reason": "missing", "installUrl": "https://pypi.org/project/dingtalk-stream/0.24.3/"}]}
+
+
+$ python3 -m runner.im_dependencies wecom
+exit=1
+{"platform": "wecom", "dependencies": [{"distribution": "wecom-aibot-sdk", "expected": "1.0.8", "actual": null, "ok": false, "reason": "missing", "installUrl": "https://pypi.org/project/wecom-aibot-sdk/1.0.8/"}]}
+
+
+$ python3 -m runner.im_dependencies mesh
+exit=1
+{"platform": "mesh", "dependencies": [{"distribution": "cryptography", "expected": "51.0.0", "actual": "46.0.7", "ok": false, "reason": "version_mismatch", "installUrl": "https://pypi.org/project/cryptography/51.0.0/"}]}
+
+
+$ PYTHONPATH=<isolated wrong-version metadata> python3 -m runner.im_dependencies qq
+exit=1
+{"platform": "qq", "dependencies": [{"distribution": "qq-botpy", "expected": "1.2.1", "actual": "0.0.1", "ok": false, "reason": "version_mismatch", "installUrl": "https://pypi.org/project/qq-botpy/1.2.1/"}]}
+

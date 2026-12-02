@@ -1,0 +1,4 @@
+python_start: runs_seconds=[0.04513912496622652, 0.026388249942101538, 0.024597582989372313, 0.022501999977976084, 0.024522208026610315]; mean_seconds=0.028630; output=3.11.15
+sdk_import_start: runs_seconds=[1.5923667079769075, 0.4973058339674026, 0.39865424996241927, 0.5132081670453772, 0.48288862488698214]; mean_seconds=0.696885; output=QQ/DingTalk/WeCom/cryptography import OK
+du -sk core/python-bundle/python: 178820	/private/tmp/gpw1/core/python-bundle/python
+bundled dependency probe qq: exit=0; stdout={"platform": "qq", "dependencies": [{"distribution": "qq-botpy", "expected": "1.2.1", "actual": "1.2.1", "ok": true, "reason": null, "installUrl": "https://pypi.org/project/qq-botpy/1.2.1/"}]}; stderr=
