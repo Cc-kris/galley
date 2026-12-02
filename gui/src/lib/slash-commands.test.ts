@@ -27,7 +27,7 @@ describe("slash command registry", () => {
     ]) {
       expect(names.has(name)).toBe(true);
     }
-    expect(NATIVE_COMMANDS).toHaveLength(5);
+    expect(NATIVE_COMMANDS).toHaveLength(8);
     expect(GA_COMMANDS).toHaveLength(3);
   });
 

@@ -28,6 +28,9 @@ function handlers(overrides: Partial<Parameters<typeof runLocalCommand>[1]> = {}
     openModelPicker: vi.fn(),
     openExportDialog: vi.fn(),
     focusWorkspace: vi.fn(),
+    openScheduler: vi.fn(),
+    openUltraplan: vi.fn(),
+    openAgentBbs: vi.fn(),
     ...overrides,
   };
 }
@@ -194,6 +197,25 @@ const richConv: Turn[] = [
     finalAnswer: "问题在这里：\n\n```ts\nconst x = 1;\n```",
   },
 ];
+
+describe("v1.4 GA command gaps", () => {
+  it("opens the native scheduler without sending a user message", () => {
+    const h = handlers();
+    expect(dispatchLocalCommand("/scheduler", h)).toEqual({
+      outcome: { kind: "scheduler" },
+      sendText: null,
+    });
+    expect(h.openScheduler).toHaveBeenCalledOnce();
+  });
+
+  it("opens UltraPlan with its goal and the bulletin board locally", () => {
+    const h = handlers();
+    expect(dispatchLocalCommand("/ultraplan ship v1.4", h).outcome).toEqual({ kind: "ultraplan", goal: "ship v1.4" });
+    expect(h.openUltraplan).toHaveBeenCalledWith("ship v1.4");
+    expect(dispatchLocalCommand("/agent_bbs", h).sendText).toBeNull();
+    expect(h.openAgentBbs).toHaveBeenCalledOnce();
+  });
+});
 
 describe("acceptance 1: the three commands never create a message", () => {
   beforeEach(() => {

@@ -24,6 +24,7 @@ use serde::Deserialize;
 pub(crate) use tauri::State;
 
 mod cost;
+mod agent_bbs;
 mod goal;
 mod managed_model;
 mod project;
@@ -32,8 +33,10 @@ mod review;
 mod schedule;
 mod session;
 mod system;
+mod ultraplan;
 
 pub(crate) use cost::*;
+pub(crate) use agent_bbs::*;
 pub(crate) use goal::*;
 pub(crate) use managed_model::*;
 pub(crate) use project::*;
@@ -42,6 +45,7 @@ pub(crate) use review::*;
 pub(crate) use schedule::*;
 pub(crate) use session::*;
 pub(crate) use system::*;
+pub(crate) use ultraplan::*;
 
 /// Stringify a [`crate::error::GalleyError`] for the Tauri invoke wire.
 /// JSON-encoded so the front-end can `JSON.parse` and discriminate on

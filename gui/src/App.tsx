@@ -16,6 +16,8 @@ import { RIGHT_RAIL_MIN_WINDOW } from "@/components/layout/RightRail";
 import { MainView } from "@/components/screens/MainView";
 import { ExportDialog } from "@/components/conversation/ExportDialog";
 import { ModelPickerDialog } from "@/components/conversation/ModelPickerDialog";
+import { UltraplanDialog } from "@/components/conversation/UltraplanDialog";
+import { AgentBbsDialog } from "@/components/conversation/AgentBbsDialog";
 import { LocalFileWorkspace } from "@/components/conversation/LocalFileWorkspace";
 import { OnboardingScreen } from "@/components/screens/onboarding/OnboardingScreen";
 import { SettingsHost } from "@/components/screens/settings/SettingsHost";
@@ -469,6 +471,11 @@ function App() {
   // opened from the sidebar 定时 icon. The sessions the
   // tasks produce live in the normal timeline.
   const [scheduledOpen, setScheduledOpen] = useState(false);
+  const [scheduledCreate, setScheduledCreate] = useState(false);
+  const [ultraplanOpen, setUltraplanOpen] = useState(false);
+  const [ultraplanGoal, setUltraplanGoal] = useState("");
+  const [ultraplanSeed, setUltraplanSeed] = useState(0);
+  const [agentBbsOpen, setAgentBbsOpen] = useState(false);
   // EarlierDialog: opens when the user clicks the collapsed
   // "Earlier (N)" row in the sidebar. Same local-state rationale as
   // archivedOpen.
@@ -699,6 +706,16 @@ function App() {
         );
       },
       hasExportableContent: hasExportableContent(turns),
+      openScheduler: () => {
+        setScheduledCreate(true);
+        setScheduledOpen(true);
+      },
+      openUltraplan: (goal) => {
+        setUltraplanGoal(goal);
+        setUltraplanSeed((seed) => seed + 1);
+        setUltraplanOpen(true);
+      },
+      openAgentBbs: () => setAgentBbsOpen(true),
     });
     if (sendText !== null) {
       sendUserMessage(sendText, images);
@@ -770,7 +787,10 @@ function App() {
             onOpenEarlier={() => setEarlierOpen(true)}
             archivedCount={archivedCount}
             onSearch={() => setPaletteOpen(true)}
-            onOpenScheduled={() => setScheduledOpen(true)}
+            onOpenScheduled={() => {
+              setScheduledCreate(false);
+              setScheduledOpen(true);
+            }}
             scheduledActionCount={scheduledActionCount}
             projects={projects}
             expandedProjectIds={expandedProjectIds}
@@ -997,6 +1017,17 @@ function App() {
           openSettings();
         }}
       />
+      <UltraplanDialog
+        key={ultraplanSeed}
+        open={ultraplanOpen}
+        onOpenChange={setUltraplanOpen}
+        initialGoal={ultraplanGoal}
+        onExecute={(prompt) => {
+          if (activeSessionId) sendUserMessage(prompt, []);
+          else submitFromEmpty(prompt, []);
+        }}
+      />
+      <AgentBbsDialog open={agentBbsOpen} onOpenChange={setAgentBbsOpen} />
       <ExportDialog
         key={exportDialogSeed}
         open={exportDialogOpen}
@@ -1048,6 +1079,7 @@ function App() {
         sessions={visibleSessions}
         llms={llms}
         onSelectSession={openSession}
+        startInCreate={scheduledCreate}
       />
 
       <CreateProjectDialog

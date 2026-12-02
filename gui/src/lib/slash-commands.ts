@@ -22,6 +22,9 @@ export type SlashDescKey =
   | "model"
   | "export"
   | "workspace"
+  | "scheduler"
+  | "ultraplan"
+  | "agentBbs"
   | "update"
   | "autorun"
   | "morphling"
@@ -46,6 +49,9 @@ export const NATIVE_COMMANDS: readonly SlashCommand[] = [
   { name: "model", argsHint: "[name]", descKey: "model", source: "native" },
   { name: "export", argsHint: "", descKey: "export", source: "native" },
   { name: "workspace", argsHint: "[path]", descKey: "workspace", source: "native" },
+  { name: "scheduler", argsHint: "", descKey: "scheduler", source: "native" },
+  { name: "ultraplan", argsHint: "[goal]", descKey: "ultraplan", source: "native" },
+  { name: "agent_bbs", argsHint: "", descKey: "agentBbs", source: "native" },
 ];
 
 /** Commands the GA runtime implements. */
@@ -121,6 +127,12 @@ export function describeCommand(copy: AppCopy, key: SlashDescKey): string {
       return table.descExport;
     case "workspace":
       return table.descWorkspace;
+    case "scheduler":
+      return table.descScheduler;
+    case "ultraplan":
+      return table.descUltraplan;
+    case "agentBbs":
+      return table.descAgentBbs;
     case "update":
       return table.descUpdate;
     case "autorun":
