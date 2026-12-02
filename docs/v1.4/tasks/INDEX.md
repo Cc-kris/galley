@@ -26,5 +26,12 @@
 | TASK-018 | TASK-018_p2p_dispatch_and_panel.md | 第 4 批 |
 | TASK-019 | TASK-019_im_platforms_qq_dingtalk_wecom.md | 第 4 批 |
 | TASK-020 | TASK-020_im_settings_cards.md | 第 4 批 |
-| TASK-023 | TASK-023_style_and_copy_audit.md | 第 0 批 |
-| TASK-024 | TASK-024_perf_a11y_logging_gate.md | 第 5 批 |
+| TASK-025 | TASK-025_pack-bundle-im-mesh-deps.md | 第 6 批 |
+| TASK-026 | TASK-026_runtime-dependency-degrade.md | 第 6 批 |
+| TASK-027 | TASK-027_prices-settings-panel.md | 第 6 批 |
+| TASK-028 | TASK-028_scheduler-slash-command.md | 第 6 批 |
+| TASK-029 | TASK-029_mode-menu-runtime-disabled.md | 第 6 批 |
+| TASK-030 | TASK-030_agent-bbs-panel.md | 第 6 批 |
+| TASK-031 | TASK-031_ultraplan-plan-card.md | 第 6 批 |
+| TASK-032 | TASK-032_cost-export-csv.md | 第 6 批 |
+
