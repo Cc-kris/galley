@@ -2,13 +2,15 @@
 
 | TASK-026 | P1 | 页面卡 | galley @ feature/ga-parity（`/Users/mac/Documents/Dev/galley`） | TASK-020 已交付、TASK-025 已交付（`dependency_error` 契约冻结） |
 
+> 状态：已验收（合并 `774fa033`）。完整验收记录见 `docs/v1.4/evidence/PAR-v1.4-gap-acceptance/acceptance-20261202.md`；卡内 `[ ]` 为设计期验收项，未逐条勾选以免夸大验证范围。
+
 - 对应 REQ：F-09（依赖缺失降级）
 - **允许改动范围**（仅限以下文件，其余禁改）：
   1. `gui/src/components/screens/settings/im/RuntimeDependencyBlock.tsx`
   2. `gui/src/components/screens/settings/im/PlatformChannelCard.tsx`
   3. `gui/src/i18n/locales/zh.ts`、`gui/src/i18n/locales/en.ts`（仅新增 key）
   4. 测试文件：`RuntimeDependencyBlock.test.tsx`、`RuntimeDependencyBlock.click.test.tsx`
-  5. 证据目录（新建）：`docs/v1.4/evidence/TASK-026/`
+  5. 验收留档：docs/v1.4/evidence/PAR-v1.4-gap-acceptance/acceptance-20261202.md`（本轮统一验收留档）
 - **环境与测试**：`cd gui && npx vitest run`；`npx tsc --noEmit`；`pnpm check:style`；`pnpm check:copy`。
 - **一句话任务**：在 IM 平台卡片上增加独立降级块——该平台 Python SDK 缺失时显示「运行时组件未安装」+ 说明文字 + 「打开安装包页面」按钮。
 

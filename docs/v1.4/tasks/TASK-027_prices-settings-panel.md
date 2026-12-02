@@ -2,13 +2,15 @@
 
 | TASK-027 | P1 | 页面卡 | galley @ feature/ga-parity（`/Users/mac/Documents/Dev/galley`） | TASK-002 已完成（`get_model_prices` / `set_model_price` / `delete_model_price` 三个命令齐全） |
 
+> 状态：已验收（合并 `506ab701`）。完整验收记录见 `docs/v1.4/evidence/PAR-v1.4-gap-acceptance/acceptance-20261202.md`；卡内 `[ ]` 为设计期验收项，未逐条勾选以免夸大验证范围。
+
 - 对应 REQ：B-04（价格表维护界面）
 - **允许改动范围**（仅限以下文件，其余禁改）：
   1. `gui/src/lib/model-prices.ts`
   2. `gui/src/components/screens/settings/SettingsPrices.tsx`、`Settings.tsx`、`SettingsSidebar.tsx`、`settings-types.ts`
   3. `gui/src/i18n/locales/zh.ts`、`gui/src/i18n/locales/en.ts`（仅新增 key）
   4. 测试文件：`SettingsPrices.test.tsx`
-  5. 证据目录（新建）：`docs/v1.4/evidence/TASK-027/`
+  5. 验收留档：docs/v1.4/evidence/PAR-v1.4-gap-acceptance/acceptance-20261202.md`（本轮统一验收留档）
 - **环境与测试**：`cd gui && npx vitest run src/components/screens/settings/SettingsPrices.test.tsx`；`npx tsc --noEmit`；`pnpm check:copy`。
 - **一句话任务**：在设置页新增「模型价格」分区，可查看/编辑/删除单价并标注「内置/用户」来源，调用 core 已就绪的三个价格命令。
 

@@ -2,13 +2,15 @@
 
 | TASK-032 | P2 | 页面卡 | galley @ feature/ga-parity（`/Users/mac/Documents/Dev/galley`） | TASK-005 已完成（成本数据链路已通） |
 
+> 状态：已验收（合并 `b0844b67`）。完整验收记录见 `docs/v1.4/evidence/PAR-v1.4-gap-acceptance/acceptance-20261202.md`；卡内 `[ ]` 为设计期验收项，未逐条勾选以免夸大验证范围。
+
 - 对应 REQ：B-12（成本导出 CSV/JSON）
 - **允许改动范围**（仅限以下文件，其余禁改）：
   1. `gui/src/lib/cost-export.ts`、`gui/src/lib/cost-export.test.ts`
   2. `gui/src/components/conversation/workspace/CostExportDialog.tsx`
   3. `core/src/commands/cost.rs`（仅新增 `export_cost_summary` 一条命令）
   4. `gui/src/i18n/locales/zh.ts`、`gui/src/i18n/locales/en.ts`（仅新增 key）
-  5. 证据目录（新建）：`docs/v1.4/evidence/TASK-032/`
+  5. 验收留档：docs/v1.4/evidence/PAR-v1.4-gap-acceptance/acceptance-20261202.md`（本轮统一验收留档）
 - **环境与测试**：`cd gui && npx vitest run`；`zsh -lc 'cargo test --manifest-path core/Cargo.toml cost'`；`npx tsc --noEmit`。
 - **一句话任务**：导出对话框新增 CSV 档位，调用 `export_cost_summary` 输出成本明细/汇总 CSV，保留原有 JSON 档。
 
@@ -101,5 +103,5 @@
 - [ ] 断言：`cost-export.test.ts` 3 用例全通过｜量化：3/3 PASS｜证据：`docs/v1.4/evidence/PAR-F08E10F09/vitest-final.txt`｜载体：【单测】
 - [ ] 断言：空数据只写表头｜量化：输出行数 = 1、`rows` = 0｜证据：`cost-export.test.ts` 断言输出｜载体：【单测】
 - [ ] 断言：含逗号字段 RFC 4180 转义｜量化：`parseCsv(toCsv(x))` 与输入逐格相等｜证据：`cost-export.test.ts` 断言输出｜载体：【单测】
-- [ ] 断言：Rust `cargo test cost` 全通过｜量化：0 FAIL｜证据：`docs/v1.4/evidence/PAR-F08E10F09/cargo-final.txt`｜载体：【单测】
+- [ ] 断言：Rust `cargo test cost` 全通过｜量化：0 FAIL｜证据：`docs/v1.4/evidence/PAR-v1.4-gap-acceptance/acceptance-20261202.md`｜载体：【单测】
 - [ ] 断言：类型门禁｜量化：`tsc --noEmit` 0 error｜证据：`docs/v1.4/evidence/PAR-F08E10F09/tsc-final.txt`｜载体：【检查】

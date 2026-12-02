@@ -2,13 +2,15 @@
 
 | TASK-028 | P1 | 功能卡 | galley @ feature/ga-parity（`/Users/mac/Documents/Dev/galley`） | TASK-009 已完成（斜杠注册表就绪，`name:"scheduler"` 已注册） |
 
+> 状态：已验收（合并 `00a2e04c`）。完整验收记录见 `docs/v1.4/evidence/PAR-v1.4-gap-acceptance/acceptance-20261202.md`；卡内 `[ ]` 为设计期验收项，未逐条勾选以免夸大验证范围。
+
 - 对应 REQ：D-05（定时任务命令）
 - **允许改动范围**（仅限以下文件，其余禁改）：
   1. `gui/src/lib/slash-commands.ts`、`gui/src/lib/slash-actions.ts`（仅新增 `scheduler` 分支）
   2. `gui/src/components/screens/scheduled/ScheduledTasksDialog.tsx`（仅补充 `onSelectSession` 回调签名）
   3. `gui/src/i18n/locales/zh.ts`、`gui/src/i18n/locales/en.ts`（仅新增 `descScheduler` key）
   4. 测试文件：`gui/src/lib/slash-commands.test.ts`（新增用例）、`gui/src/lib/slash-actions.test.ts`（新增用例）
-  5. 证据目录（新建）：`docs/v1.4/evidence/TASK-028/`
+  5. 验收留档：docs/v1.4/evidence/PAR-v1.4-gap-acceptance/acceptance-20261202.md`（本轮统一验收留档）
 - **环境与测试**：`cd gui && npx vitest run src/lib/slash-commands.test.ts src/lib/slash-actions.test.ts`；`npx tsc --noEmit`。
 - **一句话任务**：注册 `/scheduler` 斜杠命令，解析无参数调用并打开「定时任务」对话框（`ScheduledTasksDialog`），由 core 侧已就绪的 `ScheduledTasksDialog` 承接展示。
 

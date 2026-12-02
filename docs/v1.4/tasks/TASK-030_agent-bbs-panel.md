@@ -2,6 +2,8 @@
 
 | TASK-030 | P2 | 页面卡 | galley @ feature/ga-parity（`/Users/mac/Documents/Dev/galley`） | 无（GA 侧 `agent_bbs.py` 已就绪，GUI 从零搭建） |
 
+> 状态：已验收（合并 `00a2e04c`）。完整验收记录见 `docs/v1.4/evidence/PAR-v1.4-gap-acceptance/acceptance-20261202.md`；卡内 `[ ]` 为设计期验收项，未逐条勾选以免夸大验证范围。
+
 - 对应 REQ：D-07（agent_bbs 公告板）
 - **允许改动范围**（仅限以下文件，其余禁改）：
   1. `gui/src/lib/agent-bbs.ts`、`gui/src/lib/agent-bbs.test.ts`
@@ -9,7 +11,7 @@
   3. `core/src/commands/agent_bbs.rs`、`core/src/db/agent_bbs.rs`、`core/src/db/mod.rs`（仅导出 `AgentBbsReceipt`）
   4. `core/migrations/046_agent_bbs.sql`
   5. `gui/src/i18n/locales/zh.ts`、`gui/src/i18n/locales/en.ts`（仅新增 key）
-  6. 证据目录（新建）：`docs/v1.4/evidence/TASK-030/`
+  6. 验收留档：docs/v1.4/evidence/PAR-v1.4-gap-acceptance/acceptance-20261202.md`（本轮统一验收留档）
 - **环境与测试**：`cd gui && npx vitest run`；`zsh -lc 'cargo test --manifest-path core/Cargo.toml agent_bbs'`；`npx tsc --noEmit`。
 - **一句话任务**：新建 Agent BBS 公告板面板（`AgentBbsDialog`）与未读标记，支持列表展示 / 创建 / 已读操作。
 
@@ -102,7 +104,7 @@
 
 完成规则：每条 = ①量化 ②证据产物 ③验证载体，三缺一不准写进清单。
 
-- [ ] 断言：Rust `cargo test agent_bbs` 全通过｜量化：0 FAIL｜证据：`docs/v1.4/evidence/PAR-F08E10F09/cargo-final.txt`｜载体：【单测】
+- [ ] 断言：Rust `cargo test agent_bbs` 全通过｜量化：0 FAIL｜证据：`docs/v1.4/evidence/PAR-v1.4-gap-acceptance/acceptance-20261202.md`｜载体：【单测】
 - [ ] 断言：`agent-bbs.test.ts` 2 用例全通过｜量化：2/2 PASS｜证据：`docs/v1.4/evidence/PAR-F08E10F09/vitest-final.txt`｜载体：【单测】
 - [ ] 断言：`AgentBbsDialog.test.tsx` 2 用例全通过｜量化：2/2 PASS｜证据：`docs/v1.4/evidence/PAR-F08E10F09/vitest-final.txt`｜载体：【单测】
 - [ ] 断言：类型门禁｜量化：`tsc --noEmit` 0 error｜证据：`docs/v1.4/evidence/PAR-F08E10F09/tsc-final.txt`｜载体：【检查】

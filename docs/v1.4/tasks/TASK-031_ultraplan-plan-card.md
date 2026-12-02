@@ -2,13 +2,15 @@
 
 | TASK-031 | P2 | 页面卡 | galley @ feature/ga-parity（`/Users/mac/Documents/Dev/galley`） | 无（GA 侧 `ga_ultraplan.py` 已就绪，GUI 从零搭建） |
 
+> 状态：已验收（合并 `00a2e04c`）。完整验收记录见 `docs/v1.4/evidence/PAR-v1.4-gap-acceptance/acceptance-20261202.md`；卡内 `[ ]` 为设计期验收项，未逐条勾选以免夸大验证范围。
+
 - 对应 REQ：D-08（ultraplan 规划）
 - **允许改动范围**（仅限以下文件，其余禁改）：
   1. `gui/src/lib/ultraplan.ts`、`gui/src/lib/ultraplan.test.ts`
   2. `gui/src/components/conversation/UltraplanDialog.tsx`、`UltraplanDialog.test.tsx`
   3. `core/src/commands/ultraplan.rs`
   4. `gui/src/i18n/locales/zh.ts`、`gui/src/i18n/locales/en.ts`（仅新增 key）
-  5. 证据目录（新建）：`docs/v1.4/evidence/TASK-031/`
+  5. 验收留档：docs/v1.4/evidence/PAR-v1.4-gap-acceptance/acceptance-20261202.md`（本轮统一验收留档）
 - **环境与测试**：`cd gui && npx vitest run`；`zsh -lc 'cargo test --manifest-path core/Cargo.toml ultraplan'`；`npx tsc --noEmit`。
 - **一句话任务**：新建 UltraPlan 计划卡片（`UltraplanDialog`），支持目标输入 / 生成计划 / 勾选任务 / 回灌未完成项 / 导出 Markdown。
 
@@ -104,5 +106,5 @@
 - [ ] 断言：`ultraplan.test.ts` 2 用例全通过｜量化：2/2 PASS｜证据：`docs/v1.4/evidence/PAR-F08E10F09/vitest-final.txt`｜载体：【单测】
 - [ ] 断言：`UltraplanDialog.test.tsx` 2 用例全通过｜量化：2/2 PASS｜证据：`docs/v1.4/evidence/PAR-F08E10F09/vitest-final.txt`｜载体：【单测】
 - [ ] 断言：`planToExecutionPrompt` 只含未完成项｜量化：输出命中未完成任务数、命中已完成任务数 = 0｜证据：`ultraplan.test.ts` 断言输出｜载体：【单测】
-- [ ] 断言：Rust `cargo test ultraplan` 全通过｜量化：0 FAIL｜证据：`docs/v1.4/evidence/PAR-F08E10F09/cargo-final.txt`｜载体：【单测】
+- [ ] 断言：Rust `cargo test ultraplan` 全通过｜量化：0 FAIL｜证据：`docs/v1.4/evidence/PAR-v1.4-gap-acceptance/acceptance-20261202.md`｜载体：【单测】
 - [ ] 断言：类型门禁｜量化：`tsc --noEmit` 0 error｜证据：`docs/v1.4/evidence/PAR-F08E10F09/tsc-final.txt`｜载体：【检查】

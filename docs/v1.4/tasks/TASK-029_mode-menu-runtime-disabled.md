@@ -2,13 +2,15 @@
 
 | TASK-029 | P1 | 页面卡 | galley @ feature/ga-parity（`/Users/mac/Documents/Dev/galley`） | TASK-013 已验收（`MODE_IDS`/`requires:"ga-runtime"` 契约）、TASK-014 进行中 |
 
+> 状态：已验收（合并 `b0844b67`）。完整验收记录见 `docs/v1.4/evidence/PAR-v1.4-gap-acceptance/acceptance-20261202.md`；卡内 `[ ]` 为设计期验收项，未逐条勾选以免夸大验证范围。
+
 - 对应 REQ：D-12（模式入口置灰与禁用）
 - **允许改动范围**（仅限以下文件，其余禁改）：
   1. `gui/src/lib/modes.ts`（仅 `requires:"ga-runtime"` 字段确认，无新增代码）
   2. `gui/src/components/conversation/ComposerModeMenu.tsx`（置灰 + tooltip）
   3. `gui/src/i18n/locales/zh.ts`、`gui/src/i18n/locales/en.ts`（仅新增 `modeRequiresRuntime` key）
   4. 测试文件：`ComposerModeMenu.test.tsx`
-  5. 证据目录（新建）：`docs/v1.4/evidence/TASK-029/`
+  5. 验收留档：docs/v1.4/evidence/PAR-v1.4-gap-acceptance/acceptance-20261202.md`（本轮统一验收留档）
 - **环境与测试**：`cd gui && npx vitest run src/components/conversation/ComposerModeMenu.test.tsx`；`npx tsc --noEmit`；`pnpm check:copy`。
 - **一句话任务**：当 GA 运行时未就绪时，模式菜单中四个 GA 模式（Hive/Conductor/Morphling/Autorun）显示 `aria-disabled` 置灰态，鼠标悬停显示 tooltip「需要 GA 运行时」。
 

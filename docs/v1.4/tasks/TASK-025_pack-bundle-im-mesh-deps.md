@@ -2,12 +2,14 @@
 
 | TASK-025 | P0 | 检查/后端工具卡 | galley @ feature/ga-parity（`/Users/mac/Documents/Dev/galley`） | TASK-019 已交付、TASK-020 已交付 |
 
+> 状态：已验收（合并 `774fa033`）。完整验收记录见 `docs/v1.4/evidence/PAR-v1.4-gap-acceptance/acceptance-20261202.md`；卡内 `[ ]` 为设计期验收项，未逐条勾选以免夸大验证范围。
+
 - 对应 REQ：F-08（SDK 打包依赖）+ E-10（组网依赖打包）
 - **允许改动范围**（仅限以下文件，其余禁改）：
   1. `scripts/bundle-python.sh`、`scripts/check-bundled-python-managed-ga.sh`、`scripts/check-managed-ga-payload.mjs`
   2. `runner/im_dependencies.py`、`runner/managed_im_supervisor.py`
   3. 测试文件：`runner/tests/test_im_dependencies.py`（新建）
-  4. 证据目录（新建）：`docs/v1.4/evidence/TASK-025/`
+  4. 验收留档：docs/v1.4/evidence/PAR-v1.4-gap-acceptance/acceptance-20261202.md`（本轮统一验收留档）
 - **环境与测试**：runner 测试用 `uv run --no-project --python 3.12 --with pytest --with anyio python -m pytest runner/tests -q`（3.9 跑不了 runner/ipc.py 的 3.10 语法）；node 脚本必须 `zsh -lc` 执行。
 - **一句话任务**：把 `qq-botpy==1.2.1`、`dingtalk-stream==0.24.3`、`wecom-aibot-sdk==1.0.8`、`cryptography==51.0.0` 钉版本写进 `scripts/bundle-python.sh` 打包清单，并让 runner 依赖探测覆盖这四包。
 
