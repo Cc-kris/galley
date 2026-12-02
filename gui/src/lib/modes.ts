@@ -17,7 +17,13 @@
  *   conductor task is a sentence or two of work description.
  */
 
-export const MODE_IDS = ["goal", "hive", "conductor", "morphling", "autorun"] as const;
+export const MODE_IDS = [
+  "goal",
+  "hive",
+  "conductor",
+  "morphling",
+  "autorun",
+] as const;
 
 export type ModeId = (typeof MODE_IDS)[number];
 
@@ -26,6 +32,8 @@ export type ModeTransport = "native" | "ga-slash";
 export interface ModeSpec {
   id: ModeId;
   transport: ModeTransport;
+  /** Runtime prerequisite enforced by every mode-selection surface. */
+  requires: "ga-runtime" | null;
   /** GA slash command without the leading slash; null for native modes. */
   command: string | null;
   /** Longest accepted free-text argument (characters, after normalization). */
@@ -33,14 +41,46 @@ export interface ModeSpec {
 }
 
 export const MODES: readonly ModeSpec[] = [
-  { id: "goal", transport: "native", command: null, maxArgLength: 2000 },
-  { id: "hive", transport: "ga-slash", command: "hive", maxArgLength: 500 },
-  { id: "conductor", transport: "ga-slash", command: "conductor", maxArgLength: 4000 },
-  { id: "morphling", transport: "ga-slash", command: "morphling", maxArgLength: 1000 },
-  { id: "autorun", transport: "ga-slash", command: "autorun", maxArgLength: 2000 },
+  {
+    id: "goal",
+    transport: "native",
+    requires: null,
+    command: null,
+    maxArgLength: 2000,
+  },
+  {
+    id: "hive",
+    transport: "ga-slash",
+    requires: "ga-runtime",
+    command: "hive",
+    maxArgLength: 500,
+  },
+  {
+    id: "conductor",
+    transport: "ga-slash",
+    requires: "ga-runtime",
+    command: "conductor",
+    maxArgLength: 4000,
+  },
+  {
+    id: "morphling",
+    transport: "ga-slash",
+    requires: "ga-runtime",
+    command: "morphling",
+    maxArgLength: 1000,
+  },
+  {
+    id: "autorun",
+    transport: "ga-slash",
+    requires: "ga-runtime",
+    command: "autorun",
+    maxArgLength: 2000,
+  },
 ] as const;
 
-const BY_ID: ReadonlyMap<ModeId, ModeSpec> = new Map(MODES.map((m) => [m.id, m]));
+const BY_ID: ReadonlyMap<ModeId, ModeSpec> = new Map(
+  MODES.map((m) => [m.id, m]),
+);
 
 export function isModeId(value: unknown): value is ModeId {
   return typeof value === "string" && BY_ID.has(value as ModeId);
@@ -94,7 +134,10 @@ export function serializeModeInvocation(
     return { ok: false, error: "arg_too_long", limit: spec.maxArgLength };
   }
   if (spec.transport === "native") {
-    return { ok: true, invocation: { mode: id, transport: "native", text: arg } };
+    return {
+      ok: true,
+      invocation: { mode: id, transport: "native", text: arg },
+    };
   }
   const text = arg ? `/${spec.command} ${arg}` : `/${spec.command}`;
   return { ok: true, invocation: { mode: id, transport: "ga-slash", text } };

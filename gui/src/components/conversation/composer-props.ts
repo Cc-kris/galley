@@ -46,6 +46,8 @@ export interface ComposerProps {
 
   /** When true, hide submit and show the deep-amber stop button. */
   stopMode?: boolean;
+  /** GA modes are unavailable until this session's bridge is connected. */
+  gaRuntimeReady?: boolean;
   /**
    * True after the user clicks Stop, until the bridge confirms the run
    * ended. The Stop button shows a persistent pulse halo + "停止中…"

@@ -136,6 +136,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             get_session_cost,
             query_cost_summary,
+            export_cost_summary,
             get_model_prices,
             set_model_price,
             delete_model_price,

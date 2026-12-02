@@ -1,5 +1,11 @@
 import { invoke } from "@tauri-apps/api/core";
+import { save } from "@tauri-apps/plugin-dialog";
+import { writeTextFile } from "@tauri-apps/plugin-fs";
+import { DownloadSimple } from "@phosphor-icons/react";
 import { useEffect, useMemo, useState } from "react";
+
+import { CostExportDialog } from "@/components/conversation/workspace/CostExportDialog";
+import { Button } from "@/components/ui/button";
 
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import {
@@ -12,6 +18,7 @@ import {
   type CostSummary,
   type CostSummaryArgs,
 } from "@/lib/cost-format";
+import { runCostExport } from "@/lib/cost-export";
 import { useCopy } from "@/lib/i18n";
 
 /** Ticks in the inline bar; a bucket fills `round(share * TICKS)` of them. */
@@ -31,6 +38,9 @@ export interface CostBoardViewProps {
   loading: boolean;
   onGroupByChange: (next: CostGroupBy) => void;
   onRangeChange: (next: CostRange) => void;
+  onExport: () => void;
+  exporting: boolean;
+  exportResult: { kind: "saved" | "failed"; message: string } | null;
 }
 
 /**
@@ -45,6 +55,9 @@ export function CostBoardView({
   loading,
   onGroupByChange,
   onRangeChange,
+  onExport,
+  exporting,
+  exportResult,
 }: CostBoardViewProps) {
   const u = useCopy().usage;
 
@@ -57,8 +70,19 @@ export function CostBoardView({
     <div className="flex flex-col gap-4 p-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-[13px] font-semibold text-ink">{u.title}</h2>
-        <SegmentedControl
-          ariaLabel={u.title}
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            disabled={exporting}
+            onClick={onExport}
+          >
+            <DownloadSimple size={14} />
+            {u.export}
+          </Button>
+          <SegmentedControl
+            ariaLabel={u.title}
           size="sm"
           value={range}
           options={[
@@ -66,8 +90,9 @@ export function CostBoardView({
             { value: "7d" as const, label: u.last7Days },
             { value: "30d" as const, label: u.last30Days },
           ]}
-          onValueChange={onRangeChange}
-        />
+            onValueChange={onRangeChange}
+          />
+        </div>
       </header>
 
       <div className="grid grid-cols-2 gap-2">
@@ -131,6 +156,18 @@ export function CostBoardView({
       )}
 
       <p className="text-[11px] leading-relaxed text-ink-soft">{u.footnote}</p>
+      {exportResult && (
+        <p
+          role={exportResult.kind === "failed" ? "alert" : "status"}
+          className={
+            exportResult.kind === "failed"
+              ? "text-[11px] text-error"
+              : "text-[11px] text-ink-soft"
+          }
+        >
+          {exportResult.message}
+        </p>
+      )}
     </div>
   );
 }
@@ -184,9 +221,14 @@ export function CostBoard({
   initialGroupBy = "day",
   initialRange = "7d",
 }: CostBoardProps) {
+  const copy = useCopy();
   const [groupBy, setGroupBy] = useState<CostGroupBy>(initialGroupBy);
   const [range, setRange] = useState<CostRange>(initialRange);
   const [loaded, setLoaded] = useState<LoadedSummary | null>(null);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportResult, setExportResult] =
+    useState<CostBoardViewProps["exportResult"]>(null);
 
   const clock = useMemo(() => now ?? (() => new Date()), [now]);
   const requestKey = `${groupBy}:${range}`;
@@ -216,14 +258,47 @@ export function CostBoard({
   const loading = loaded?.requestKey !== requestKey;
 
   return (
-    <CostBoardView
-      groupBy={groupBy}
-      range={range}
-      summary={loaded?.summary ?? EMPTY_SUMMARY}
-      error={loaded?.error ?? null}
-      loading={loading}
-      onGroupByChange={setGroupBy}
-      onRangeChange={setRange}
-    />
+    <>
+      <CostBoardView
+        groupBy={groupBy}
+        range={range}
+        summary={loaded?.summary ?? EMPTY_SUMMARY}
+        error={loaded?.error ?? null}
+        loading={loading}
+        onGroupByChange={setGroupBy}
+        onRangeChange={setRange}
+        onExport={() => setExportOpen(true)}
+        exporting={exporting}
+        exportResult={exportResult}
+      />
+      <CostExportDialog
+        open={exportOpen}
+        exporting={exporting}
+        onOpenChange={(open) => {
+          if (!exporting) setExportOpen(open);
+        }}
+        onExport={async (format) => {
+          setExporting(true);
+          setExportResult(null);
+          try {
+            const result = await runCostExport(
+              buildCostSummaryArgs(groupBy, range, clock()),
+              format,
+              { saveDialog: save, writeFile: writeTextFile },
+            );
+            if (result === "saved") {
+              setExportResult({ kind: "saved", message: copy.usage.exportDone });
+            } else if (result === "failed") {
+              setExportResult({ kind: "failed", message: copy.usage.exportFailed });
+            }
+          } catch {
+            setExportResult({ kind: "failed", message: copy.usage.exportFailed });
+          } finally {
+            setExporting(false);
+            setExportOpen(false);
+          }
+        }}
+      />
+    </>
   );
 }
