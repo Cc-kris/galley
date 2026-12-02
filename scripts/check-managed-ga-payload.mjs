@@ -109,6 +109,30 @@ if (
   fail("core/tauri.conf.json must bundle the Galley CLI via target/tauri-sidecars/galley");
 }
 
+// F-08 / E-10: packaging must not silently drift from the runner's runtime
+// dependency probe. Keep the versions explicit so a missing or unpinned SDK
+// fails before an application bundle is produced.
+const bundlePythonPath = path.join(repoRoot, "scripts", "bundle-python.sh");
+const bundlePythonSource = fs.readFileSync(bundlePythonPath, "utf8");
+const requiredRuntimeDependencies = {
+  "qq-botpy": "1.2.1",
+  "dingtalk-stream": "0.24.3",
+  "wecom-aibot-sdk": "1.0.8",
+  cryptography: "51.0.0",
+};
+for (const [distribution, version] of Object.entries(requiredRuntimeDependencies)) {
+  if (!bundlePythonSource.includes(`"${distribution}==${version}"`)) {
+    fail(`scripts/bundle-python.sh must pin ${distribution}==${version}`);
+  }
+}
+const bundledSmokePath = path.join(repoRoot, "scripts", "check-bundled-python-managed-ga.sh");
+const bundledSmokeSource = fs.readFileSync(bundledSmokePath, "utf8");
+for (const moduleName of ["botpy", "dingtalk_stream", "wecom_aibot_sdk", "cryptography"]) {
+  if (!new RegExp(`^import ${moduleName}$`, "m").test(bundledSmokeSource)) {
+    fail(`scripts/check-bundled-python-managed-ga.sh must import ${moduleName} in its managed-GA smoke path`);
+  }
+}
+
 const manifest = readJson(manifestPath);
 if (manifest) {
   if (manifest.schemaVersion !== 1) {

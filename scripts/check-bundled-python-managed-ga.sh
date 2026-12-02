@@ -69,8 +69,11 @@ sys.path.insert(0, os.environ["GALLEY_VERIFY_GA_PATH"])
 
 import agentmain
 import aiohttp
+import botpy
 import bottle
 import bs4
+import cryptography
+import dingtalk_stream
 import discord
 import dotenv
 import lark_oapi
@@ -79,6 +82,7 @@ import requests
 import simple_websocket_server
 import telegram
 import TMWebDriver
+import wecom_aibot_sdk
 from Crypto.Cipher import AES
 from PIL import Image
 

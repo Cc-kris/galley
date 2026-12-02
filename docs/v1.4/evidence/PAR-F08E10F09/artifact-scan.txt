@@ -1,0 +1,32 @@
+扫描: /private/tmp/gpw1
+条目: 27 | 合计: 273M | 分级计数: {'?': 21, 'A': 3, 'C': 3}
+级别        大小  修改时间             分类              路径
+?       185M  2026-12-02 15:53 未识别(人工判断)       /private/tmp/gpw1/core
+?        33M  2026-12-02 15:22 未识别(人工判断)       /private/tmp/gpw1/managed-ga
+A        26M  2026-12-02 15:46 缓存/一次性产物        /private/tmp/gpw1/.cache
+C        22M  2026-12-02 15:22 交付/依赖/仓库        /private/tmp/gpw1/docs
+?         5M  2026-12-02 15:27 未识别(人工判断)       /private/tmp/gpw1/gui
+?       844K  2026-12-02 15:37 未识别(人工判断)       /private/tmp/gpw1/runner
+?       700K  2026-12-02 15:22 未识别(人工判断)       /private/tmp/gpw1/.scratch
+?       288K  2026-12-02 15:22 未识别(人工判断)       /private/tmp/gpw1/scripts
+?       220K  2026-12-02 15:22 未识别(人工判断)       /private/tmp/gpw1/cli
+?        60K  2026-12-02 15:22 未识别(人工判断)       /private/tmp/gpw1/.agents
+?        60K  2026-12-02 15:22 未识别(人工判断)       /private/tmp/gpw1/.claude
+?        44K  2026-12-02 15:22 未识别(人工判断)       /private/tmp/gpw1/.github
+A        20K  2026-12-02 15:44 缓存/一次性产物        /private/tmp/gpw1/.pytest_cache
+C        17K  2026-12-02 15:22 交付/依赖/仓库        /private/tmp/gpw1/README.md
+?        16K  2026-12-02 15:22 未识别(人工判断)       /private/tmp/gpw1/README.zh-CN.md
+?        12K  2026-12-02 15:22 未识别(人工判断)       /private/tmp/gpw1/AGENTS.md
+?         8K  2026-12-02 15:22 未识别(人工判断)       /private/tmp/gpw1/CONTEXT.md
+A         5K  2026-12-02 15:22 一次性测试临时物        /private/tmp/gpw1/test_no_tool_fix.py
+?         5K  2026-12-02 15:22 未识别(人工判断)       /private/tmp/gpw1/CONTRIBUTING.md
+?         1K  2026-12-02 15:22 未识别(人工判断)       /private/tmp/gpw1/.gitignore
+?         1K  2026-12-02 15:22 未识别(人工判断)       /private/tmp/gpw1/pyproject.toml
+?         1K  2026-12-02 15:22 未识别(人工判断)       /private/tmp/gpw1/app_python_extra_packages.txt
+?         1K  2026-12-02 15:22 未识别(人工判断)       /private/tmp/gpw1/LICENSE
+?       571B  2026-12-02 15:22 未识别(人工判断)       /private/tmp/gpw1/package.json
+?       288B  2026-12-02 15:22 未识别(人工判断)       /private/tmp/gpw1/.gitattributes
+C        60B  2026-12-02 15:22 交付/依赖/仓库        /private/tmp/gpw1/.git
+?         9B  2026-12-02 15:22 未识别(人工判断)       /private/tmp/gpw1/CLAUDE.md
+
+处理口径见 test_artifact_cleanup_sop.md：A 删、B 还原、C 不动、D 问用户、? 人工判断。

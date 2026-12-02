@@ -1,0 +1,2 @@
+$ cd /private/tmp/gpw1/gui && NO_PROXY=127.0.0.1,localhost HTTP_PROXY= HTTPS_PROXY= ALL_PROXY= node ./node_modules/typescript/bin/tsc --noEmit
+exit=0

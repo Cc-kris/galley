@@ -35,6 +35,12 @@ GA_DEPS=(
   "lark-oapi==1.6.8"
   "python-telegram-bot==22.8"
   "discord.py==2.7.1"
+  # TASK-021: channel SDKs and mesh encryption. Keep these versions in
+  # sync with runner/im_dependencies.py and check-managed-ga-payload.mjs.
+  "qq-botpy==1.2.1"
+  "dingtalk-stream==0.24.3"
+  "wecom-aibot-sdk==1.0.8"
+  "cryptography==51.0.0"
 )
 
 ARCH="${1:-}"
@@ -137,6 +143,7 @@ if [[ -d "$MANAGED_GA_PATH" ]]; then
 else
   "$PYTHON_BIN" -c '
 import aiohttp, requests, bs4, bottle, dotenv
+import botpy, dingtalk_stream, wecom_aibot_sdk, cryptography
 import simple_websocket_server  # ensure underscore-renamed import works
 print("  deps OK")
 '

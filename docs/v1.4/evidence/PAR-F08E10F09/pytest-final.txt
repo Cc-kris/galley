@@ -1,0 +1,13 @@
+$ cd /private/tmp/gpw1 && NO_PROXY=127.0.0.1,localhost HTTP_PROXY= HTTPS_PROXY= ALL_PROXY= /usr/bin/python3 -m pytest -q runner/tests/test_im_dependencies.py runner/tests/test_im_platforms.py
+exit=0
+============================= test session starts ==============================
+platform darwin -- Python 3.9.6, pytest-8.4.2, pluggy-1.6.0
+rootdir: /private/tmp/gpw1
+configfile: pyproject.toml
+plugins: anyio-4.12.1
+collected 17 items
+
+runner/tests/test_im_dependencies.py ......                              [ 35%]
+runner/tests/test_im_platforms.py ...........                            [100%]
+
+============================== 17 passed in 3.63s ==============================

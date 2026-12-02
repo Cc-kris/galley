@@ -1,0 +1,4 @@
+$ cd /private/tmp/gpw1/gui && NO_PROXY=127.0.0.1,localhost HTTP_PROXY= HTTPS_PROXY= ALL_PROXY= node ../scripts/check-ui-style.mjs
+exit=0
+BASELINE (not scanned by default): 4 files
+OK: 0 errors in 23 files

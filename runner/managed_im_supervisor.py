@@ -1099,6 +1099,22 @@ def _run_channel(args: argparse.Namespace, out: IO[str], platform: str) -> int:
     if os.environ.get("GALLEY_IM_STUB_GATEWAY", "").strip() not in ("", "0", "false"):
         return _run_channel_stub(args, out, platform, config, state_dir, logf, lock)
 
+    # Optional SDK failures stay local to this channel. This metadata-only
+    # probe never imports vendor code, installs packages, or uses the network.
+    from runner import im_dependencies
+
+    dependency_failure = im_dependencies.dependency_error(platform)
+    if dependency_failure:
+        _emit(
+            out,
+            platform=platform,
+            state="error",
+            lastError=dependency_failure,
+            logPath=str(log_path),
+        )
+        _flush_and_release_lock(logf, lock)
+        return 1
+
     _install_channel_mykeys(platform, config)
     try:
         module = __import__(str(spec["module"]), fromlist=["*"])

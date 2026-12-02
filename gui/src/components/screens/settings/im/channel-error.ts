@@ -43,7 +43,13 @@ export type ChannelErrorKind =
 const ALREADY_RUNNING = /already running/i;
 const RUNTIME_MISSING =
   /import failed|no module named|modulenotfounderror|importerror/i;
+const SDK_MISSING = /^IM_SDK_MISSING:/;
 const QR_EXPIRED = /二维码.*过期|qr.*expir|expir.*\bqr/i;
+
+/** Packaging degradation is rendered separately from channel failures. */
+export function isRuntimeDependencyError(text: string | null | undefined): text is string {
+  return Boolean(text && SDK_MISSING.test(text));
+}
 const INTENT =
   /privileged.{0,20}intents?|message content intent|invalid (gateway )?intents|\b401[34]\b/i;
 const BOT_TOKEN_INVALID =

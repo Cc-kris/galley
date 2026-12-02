@@ -1,0 +1,6 @@
+$ cd /private/tmp/gpw1 && bash scripts/check-bundled-python-managed-ga.sh /private/tmp/gpw1/core/python-bundle/python/bin/python3 /private/tmp/gpw1/managed-ga/code
+exit=0
+[bundled-python-managed-ga] python: /private/tmp/gpw1/core/python-bundle/python/bin/python3
+[bundled-python-managed-ga] managed GA: /private/tmp/gpw1/managed-ga/code
+  managed GA import OK (bundle is bridge-ready)
+[bundled-python-managed-ga] OK
