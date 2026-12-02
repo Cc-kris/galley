@@ -101,6 +101,9 @@
 第6步：补 zh/en 文案；跑 `tsc --noEmit`；做完标志：0 error。
 
 # 第三部分：验收标准（单测导向）
+
+完成规则：每条 = ①量化 ②证据产物 ③验证载体，三缺一不准写进清单。
+
 | # | 断言 | 量化 | 证据 | 载体 |
 |---|---|---|---|---|
 | 1 | Rust `cargo test agent_bbs` 全通过 | 0 FAIL | `docs/v1.4/evidence/PAR-v1.4-gap-acceptance/acceptance-20261202.md` | 载体：【单测】 |

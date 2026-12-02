@@ -88,6 +88,9 @@
 第4步：运行 `ComposerModeMenu.test.tsx`（4 用例：GA 未就绪置灰 / GA 就绪正常 / 悬停显示 tooltip / 点击置灰项无调用）；做完标志：4/4 通过。
 
 # 第三部分：验收标准（单测导向）
+
+完成规则：每条 = ①量化 ②证据产物 ③验证载体，三缺一不准写进清单。
+
 | # | 断言 | 量化 | 证据 | 载体 |
 |---|---|---|---|---|
 | 1 | GA 未就绪时四个 GA 模式项 `aria-disabled=true` | 4 个元素 `aria-disabled=true` | `docs/v1.4/evidence/PAR-F08E10F09/ui-targeted.txt` | 载体：【单测】 |

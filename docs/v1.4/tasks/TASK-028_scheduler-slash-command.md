@@ -83,6 +83,9 @@
 第5步：在 `slash-commands.test.ts` 新增 2 用例（无参数 / 有参数）；在 `slash-actions.test.ts` 新增 1 用例（scheduler 分支调用 openScheduledTasksDialog）；做完标志：25/25 + 29/29 通过。
 
 # 第三部分：验收标准（单测导向）
+
+完成规则：每条 = ①量化 ②证据产物 ③验证载体，三缺一不准写进清单。
+
 | # | 断言 | 量化 | 证据 | 载体 |
 |---|---|---|---|---|
 | 1 | `resolveCommand("/scheduler")` 返回 `name="scheduler", args=null` | 返回值严格等于 `{ name:"scheduler", args:null }` | `docs/v1.4/evidence/PAR-F08E10F09/vitest-final.txt` | 载体：【单测】 |
