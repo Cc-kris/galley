@@ -9,6 +9,7 @@ import {
   Megaphone,
   PlugsConnected,
   PuzzlePiece,
+  CurrencyDollar,
 } from "@phosphor-icons/react";
 
 import { useCopy } from "@/lib/i18n";
@@ -65,6 +66,12 @@ export function SettingsSidebar({
             Icon={Key}
             {...labelsFor(tabCopy.models)}
             onClick={() => onChange("models")}
+          />
+          <SettingsTabButton
+            active={tab === "prices"}
+            Icon={CurrencyDollar}
+            {...labelsFor(tabCopy.prices)}
+            onClick={() => onChange("prices")}
           />
           {showBrowserTab && (
             <SettingsTabButton

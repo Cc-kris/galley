@@ -144,6 +144,39 @@ mod tests {
     }
 
     #[test]
+    fn changing_price_affects_new_turns_but_not_historical_snapshots() {
+        let tokens = counts(1000, 500, Some(200));
+        let old_price = price(3.0, 15.0, Some(0.3));
+        let CostOutcome::Priced {
+            micros: historical_micros,
+            snapshot_json: historical_snapshot,
+        } = compute_cost(tokens, &old_price)
+        else {
+            panic!("old price must produce a priced turn");
+        };
+        assert_eq!(historical_micros, 9960);
+
+        let new_price = PriceRow {
+            input_per_mtok: 6.0,
+            output_per_mtok: 30.0,
+            cached_input_per_mtok: Some(0.6),
+            ..old_price
+        };
+        let new_turn = compute_cost(tokens, &new_price);
+        assert_eq!(new_turn.micros(), Some(19920));
+
+        // The stored amount/snapshot are values, not links back to model_prices.
+        assert_eq!(historical_micros, 9960);
+        assert_eq!(
+            historical_snapshot,
+            snapshot_json(tokens, &price(3.0, 15.0, Some(0.3)))
+        );
+        let stored: serde_json::Value = serde_json::from_str(&historical_snapshot).unwrap();
+        assert_eq!(stored["input"], 3.0);
+        assert_eq!(stored["output"], 15.0);
+    }
+
+    #[test]
     fn snapshot_has_four_documented_keys() {
         let json = snapshot_json(counts(1, 2, Some(3)), &price(1.0, 2.0, Some(0.5)));
         let v: serde_json::Value = serde_json::from_str(&json).unwrap();
