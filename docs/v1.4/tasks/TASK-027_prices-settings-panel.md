@@ -25,11 +25,11 @@
 
 | # | 区块 | 内容与字段 | 数据来源 | 显示条件 |
 |---|---|---|---|---|
-| 1 | 侧栏入口 | 主标签「模型价格」，副标签「Pricing」 | `Settings.tsx` tab = `prices` | 恒显示 |
-| 2 | 价格表 | 每行：pattern、输入价、输出价、来源徽标 | `get_model_prices` | 列表非空 |
-| 3 | 空态 | 「暂无模型价格，新增一条后开始统计成本。」 | — | 列表为空 |
-| 4 | 编辑区 | pattern / 输入价 / 输出价 三输入 + 「保存」 | 本地草稿 | 选中行或新建 |
-| 5 | 删除 | 行内「删除」 | `delete_model_price` | 行为用户来源 |
+| ① | 侧栏入口 | 主标签「模型价格」，副标签「Pricing」 | `Settings.tsx` tab = `prices` | 恒显示 |
+| ② | 价格表 | 每行：pattern、输入价、输出价、来源徽标 | `get_model_prices` | 列表非空 |
+| ③ | 空态 | 「暂无模型价格，新增一条后开始统计成本。」 | — | 列表为空 |
+| ④ | 编辑区 | pattern / 输入价 / 输出价 三输入 + 「保存」 | 本地草稿 | 选中行或新建 |
+| ⑤ | 删除 | 行内「删除」 | `delete_model_price` | 行为用户来源 |
 
 异常四态：loading → 加载占位；error → 错误条 + 保留输入；empty → 空态文案；无权限 → 不适用。
 
@@ -99,11 +99,12 @@
 第5步：编写并运行 `SettingsPrices.test.tsx`（4 用例：来源徽标 / 空态 / 非法输入不发请求 / 保存后重新拉取）；做完标志：4/4 通过。
 
 # 第三部分：验收标准（单测导向）
+| # | 断言 | 量化 | 证据 | 载体 |
+|---|---|---|---|---|
+| 1 | 列表按来源渲染徽标 | 「内置」「用户」各命中次数与 mock 数据一致（2 行 = 2 次） | `docs/v1.4/evidence/PAR-F08E10F09/ui-targeted.txt` | 载体：【单测】 |
+| 2 | 空数组显示空态 | 空态文案命中 = 1 | `docs/v1.4/evidence/PAR-F08E10F09/ui-targeted.txt` | 载体：【单测】 |
+| 3 | 非法输入不发请求 | `set_model_price` 调用次数 = 0、错误提示 = 1 | `docs/v1.4/evidence/PAR-F08E10F09/ui-targeted.txt` | 载体：【单测】 |
+| 4 | 保存成功后重新拉取列表 | `get_model_prices` 调用次数 ≥ 2 | `docs/v1.4/evidence/PAR-F08E10F09/ui-targeted.txt` | 载体：【单测】 |
+| 5 | 类型与双语文案门禁 | `tsc --noEmit` 0 error、`pnpm check:copy` 缺 key 数 = 0 | `docs/v1.4/evidence/PAR-F08E10F09/tsc-final.txt` | 载体：【检查】 |
 
-完成规则：每条 = ①量化 ②证据产物 ③验证载体，三缺一不准写进清单。
 
-- [ ] 断言：列表按来源渲染徽标｜量化：「内置」「用户」各命中次数与 mock 数据一致（2 行 = 2 次）｜证据：`docs/v1.4/evidence/PAR-F08E10F09/ui-targeted.txt`｜载体：【单测】
-- [ ] 断言：空数组显示空态｜量化：空态文案命中 = 1｜证据：`docs/v1.4/evidence/PAR-F08E10F09/ui-targeted.txt`｜载体：【单测】
-- [ ] 断言：非法输入不发请求｜量化：`set_model_price` 调用次数 = 0、错误提示 = 1｜证据：`docs/v1.4/evidence/PAR-F08E10F09/ui-targeted.txt`｜载体：【单测】
-- [ ] 断言：保存成功后重新拉取列表｜量化：`get_model_prices` 调用次数 ≥ 2｜证据：`docs/v1.4/evidence/PAR-F08E10F09/ui-targeted.txt`｜载体：【单测】
-- [ ] 断言：类型与双语文案门禁｜量化：`tsc --noEmit` 0 error、`pnpm check:copy` 缺 key 数 = 0｜证据：`docs/v1.4/evidence/PAR-F08E10F09/tsc-final.txt`｜载体：【检查】

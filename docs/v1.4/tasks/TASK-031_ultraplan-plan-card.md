@@ -25,11 +25,11 @@
 
 | # | 区块 | 内容与字段 | 数据来源 | 显示条件 |
 |---|---|---|---|---|
-| 1 | 面板标题 | 「UltraPlan」 | i18n | 恒显示 |
-| 2 | 目标输入 | 文本框 + 「生成计划」按钮 | 本地状态 | 恒显示 |
-| 3 | 计划列表 | 每项：勾选框 + 任务文本 | `createUltraplan(goal)` | 有 plan 时 |
-| 4 | 执行入口 | 「执行未完成项」按钮 | 本地状态 | 有未完成项时 |
-| 5 | 导出入口 | 「导出 Markdown」按钮 | `planToMarkdown(plan)` | 有 plan 时 |
+| ① | 面板标题 | 「UltraPlan」 | i18n | 恒显示 |
+| ② | 目标输入 | 文本框 + 「生成计划」按钮 | 本地状态 | 恒显示 |
+| ③ | 计划列表 | 每项：勾选框 + 任务文本 | `createUltraplan(goal)` | 有 plan 时 |
+| ④ | 执行入口 | 「执行未完成项」按钮 | 本地状态 | 有未完成项时 |
+| ⑤ | 导出入口 | 「导出 Markdown」按钮 | `planToMarkdown(plan)` | 有 plan 时 |
 
 异常四态：loading → 骨架屏；error → 错误条 + 重试；empty → 仅显示目标输入框；无权限 → 隐藏整面板。
 
@@ -100,11 +100,12 @@
 第6步：补 zh/en 文案；跑 `tsc --noEmit`；做完标志：0 error。
 
 # 第三部分：验收标准（单测导向）
+| # | 断言 | 量化 | 证据 | 载体 |
+|---|---|---|---|---|
+| 1 | `ultraplan.test.ts` 2 用例全通过 | 2/2 PASS | `docs/v1.4/evidence/PAR-F08E10F09/vitest-final.txt` | 载体：【单测】 |
+| 2 | `UltraplanDialog.test.tsx` 2 用例全通过 | 2/2 PASS | `docs/v1.4/evidence/PAR-F08E10F09/vitest-final.txt` | 载体：【单测】 |
+| 3 | `planToExecutionPrompt` 只含未完成项 | 输出命中未完成任务数、命中已完成任务数 = 0 | `ultraplan.test.ts` 断言输出 | 载体：【单测】 |
+| 4 | Rust `cargo test ultraplan` 全通过 | 0 FAIL | `docs/v1.4/evidence/PAR-v1.4-gap-acceptance/acceptance-20261202.md` | 载体：【单测】 |
+| 5 | 类型门禁 | `tsc --noEmit` 0 error | `docs/v1.4/evidence/PAR-F08E10F09/tsc-final.txt` | 载体：【检查】 |
 
-完成规则：每条 = ①量化 ②证据产物 ③验证载体，三缺一不准写进清单。
 
-- [ ] 断言：`ultraplan.test.ts` 2 用例全通过｜量化：2/2 PASS｜证据：`docs/v1.4/evidence/PAR-F08E10F09/vitest-final.txt`｜载体：【单测】
-- [ ] 断言：`UltraplanDialog.test.tsx` 2 用例全通过｜量化：2/2 PASS｜证据：`docs/v1.4/evidence/PAR-F08E10F09/vitest-final.txt`｜载体：【单测】
-- [ ] 断言：`planToExecutionPrompt` 只含未完成项｜量化：输出命中未完成任务数、命中已完成任务数 = 0｜证据：`ultraplan.test.ts` 断言输出｜载体：【单测】
-- [ ] 断言：Rust `cargo test ultraplan` 全通过｜量化：0 FAIL｜证据：`docs/v1.4/evidence/PAR-v1.4-gap-acceptance/acceptance-20261202.md`｜载体：【单测】
-- [ ] 断言：类型门禁｜量化：`tsc --noEmit` 0 error｜证据：`docs/v1.4/evidence/PAR-F08E10F09/tsc-final.txt`｜载体：【检查】

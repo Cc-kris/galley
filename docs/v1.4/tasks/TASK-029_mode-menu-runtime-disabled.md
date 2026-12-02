@@ -26,8 +26,8 @@
 
 | # | 区块 | 内容与字段 | 数据来源 | 显示条件 |
 |---|---|---|---|---|
-| 1 | GA 模式项 | Hive / Conductor / Morphling / Autorun 四个菜单项 | `modes.ts` `MODE_IDS` 中 `requires === "ga-runtime"` 的四个 ModeId | GA 运行时未就绪（`isGaRuntimeReady === false`） |
-| 2 | 置灰态 | `aria-disabled={true}` + 悬停 tooltip「需要 GA 运行时」 | i18n `modeRequiresRuntime` | 同上 |
+| ① | GA 模式项 | Hive / Conductor / Morphling / Autorun 四个菜单项 | `modes.ts` `MODE_IDS` 中 `requires === "ga-runtime"` 的四个 ModeId | GA 运行时未就绪（`isGaRuntimeReady === false`） |
+| ② | 置灰态 | `aria-disabled={true}` + 悬停 tooltip「需要 GA 运行时」 | i18n `modeRequiresRuntime` | 同第一行 |
 
 异常四态：GA 就绪 → 正常可点击（`aria-disabled={false}`）；非 GA 模式（Goal 等） → 不受影响。
 
@@ -88,11 +88,12 @@
 第4步：运行 `ComposerModeMenu.test.tsx`（4 用例：GA 未就绪置灰 / GA 就绪正常 / 悬停显示 tooltip / 点击置灰项无调用）；做完标志：4/4 通过。
 
 # 第三部分：验收标准（单测导向）
+| # | 断言 | 量化 | 证据 | 载体 |
+|---|---|---|---|---|
+| 1 | GA 未就绪时四个 GA 模式项 `aria-disabled=true` | 4 个元素 `aria-disabled=true` | `docs/v1.4/evidence/PAR-F08E10F09/ui-targeted.txt` | 载体：【单测】 |
+| 2 | GA 就绪时四个 GA 模式项 `aria-disabled=false` | 4 个元素 `aria-disabled=false` | `docs/v1.4/evidence/PAR-F08E10F09/ui-targeted.txt` | 载体：【单测】 |
+| 3 | GA 未就绪时悬停置灰项显示「需要 GA 运行时」tooltip | tooltip 文本命中 = 1 | `docs/v1.4/evidence/PAR-F08E10F09/ui-targeted.txt` | 载体：【单测】 |
+| 4 | 点击置灰项无调用（`executeSlash` 调用次数 = 0） | 调用次数 = 0 | `docs/v1.4/evidence/PAR-F08E10F09/ui-targeted.txt` | 载体：【单测】 |
+| 5 | 双语文案无缺 key + 类型门禁 | `pnpm check:copy` 缺 key = 0、`tsc --noEmit` 0 error | `docs/v1.4/evidence/PAR-F08E10F09/tsc-final.txt` | 载体：【检查】 |
 
-完成规则：每条 = ①量化 ②证据产物 ③验证载体，三缺一不准写进清单。
 
-- [ ] 断言：GA 未就绪时四个 GA 模式项 `aria-disabled=true`｜量化：4 个元素 `aria-disabled=true`｜证据：`docs/v1.4/evidence/PAR-F08E10F09/ui-targeted.txt`｜载体：【单测】
-- [ ] 断言：GA 就绪时四个 GA 模式项 `aria-disabled=false`｜量化：4 个元素 `aria-disabled=false`｜证据：`docs/v1.4/evidence/PAR-F08E10F09/ui-targeted.txt`｜载体：【单测】
-- [ ] 断言：GA 未就绪时悬停置灰项显示「需要 GA 运行时」tooltip｜量化：tooltip 文本命中 = 1｜证据：`docs/v1.4/evidence/PAR-F08E10F09/ui-targeted.txt`｜载体：【单测】
-- [ ] 断言：点击置灰项无调用（`executeSlash` 调用次数 = 0）｜量化：调用次数 = 0｜证据：`docs/v1.4/evidence/PAR-F08E10F09/ui-targeted.txt`｜载体：【单测】
-- [ ] 断言：双语文案无缺 key + 类型门禁｜量化：`pnpm check:copy` 缺 key = 0、`tsc --noEmit` 0 error｜证据：`docs/v1.4/evidence/PAR-F08E10F09/tsc-final.txt`｜载体：【检查】

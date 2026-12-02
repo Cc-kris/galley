@@ -30,7 +30,7 @@
 | 操作（页面真实文案） | 触发条件 | 反馈/结果 |
 |---|---|---|
 | 输入 `/scheduler` + 回车 | 当前在 composer 输入框 | 调用 `dispatchSlash("scheduler", null)`，打开 `ScheduledTasksDialog`，不做参数解析（无参数调用） |
-| 输入 `/scheduler xxx` | 同上 | 同上（`args` 为 `xxx`，但本卡不处理，dialog 自行展示当前所有任务） |
+| 输入 `/scheduler xxx` | 同第一行 | 同第一行（`args` 为 `xxx`，但本卡不处理，dialog 自行展示当前所有任务） |
 
 ## 1.4 业务逻辑
 
@@ -83,10 +83,11 @@
 第5步：在 `slash-commands.test.ts` 新增 2 用例（无参数 / 有参数）；在 `slash-actions.test.ts` 新增 1 用例（scheduler 分支调用 openScheduledTasksDialog）；做完标志：25/25 + 29/29 通过。
 
 # 第三部分：验收标准（单测导向）
+| # | 断言 | 量化 | 证据 | 载体 |
+|---|---|---|---|---|
+| 1 | `resolveCommand("/scheduler")` 返回 `name="scheduler", args=null` | 返回值严格等于 `{ name:"scheduler", args:null }` | `docs/v1.4/evidence/PAR-F08E10F09/vitest-final.txt` | 载体：【单测】 |
+| 2 | `resolveCommand("/scheduler abc")` 仍走 scheduler 分支 | 返回值的 `name` 字段 = `"scheduler"` | `docs/v1.4/evidence/PAR-F08E10F09/vitest-final.txt` | 载体：【单测】 |
+| 3 | `executeSlash("scheduler", null, client)` 调用 `client.openScheduledTasksDialog()` 1 次 | 调用次数 = 1，不传参数 | `docs/v1.4/evidence/PAR-F08E10F09/vitest-final.txt` | 载体：【单测】 |
+| 4 | 类型门禁 | `tsc --noEmit` 0 error | `docs/v1.4/evidence/PAR-F08E10F09/tsc-final.txt` | 载体：【检查】 |
 
-完成规则：每条 = ①量化 ②证据产物 ③验证载体，三缺一不准写进清单。
 
-- [ ] 断言：`resolveCommand("/scheduler")` 返回 `name="scheduler", args=null`｜量化：返回值严格等于 `{ name:"scheduler", args:null }`｜证据：`docs/v1.4/evidence/PAR-F08E10F09/vitest-final.txt`｜载体：【单测】
-- [ ] 断言：`resolveCommand("/scheduler abc")` 仍走 scheduler 分支｜量化：返回值的 `name` 字段 = `"scheduler"`｜证据：`docs/v1.4/evidence/PAR-F08E10F09/vitest-final.txt`｜载体：【单测】
-- [ ] 断言：`executeSlash("scheduler", null, client)` 调用 `client.openScheduledTasksDialog()` 1 次｜量化：调用次数 = 1，不传参数｜证据：`docs/v1.4/evidence/PAR-F08E10F09/vitest-final.txt`｜载体：【单测】
-- [ ] 断言：类型门禁｜量化：`tsc --noEmit` 0 error｜证据：`docs/v1.4/evidence/PAR-F08E10F09/tsc-final.txt`｜载体：【检查】

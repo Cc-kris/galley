@@ -25,9 +25,9 @@
 
 | # | 区块 | 内容与字段 | 数据来源 | 显示条件 |
 |---|---|---|---|---|
-| 1 | 降级标题 | 「运行时组件未安装」 | i18n `runtimeDependencyTitle` | 该平台 `lastError` 非空 |
-| 2 | 说明 | 「此平台所需的 Python SDK 缺失或版本不符。请手动安装指定版本后重试；应用不会自动安装。」 | i18n `runtimeDependencyHint` | 同上 |
-| 3 | 安装入口 | 按钮「打开安装包页面」 | i18n `runtimeDependencyInstall` + 外链处理器 | 同上 |
+| ① | 降级标题 | 「运行时组件未安装」 | i18n `runtimeDependencyTitle` | 该平台 `lastError` 非空 |
+| ② | 说明 | 「此平台所需的 Python SDK 缺失或版本不符。请手动安装指定版本后重试；应用不会自动安装。」 | i18n `runtimeDependencyHint` | 同第一行 |
+| ③ | 安装入口 | 按钮「打开安装包页面」 | i18n `runtimeDependencyInstall` + 外链处理器 | 同第一行 |
 
 异常四态：loading → 不渲染降级块；error → 由既有 `channel-error` 分支处理，不叠加降级块；empty → 不渲染；无权限 → 不适用。
 
@@ -95,11 +95,12 @@
 第6步：跑 `tsc --noEmit`、相关 vitest、`pnpm check:style`；做完标志：0 error、全通过。
 
 # 第三部分：验收标准（单测导向）
+| # | 断言 | 量化 | 证据 | 载体 |
+|---|---|---|---|---|
+| 1 | 有 `lastError` 时渲染三要素（标题/说明/按钮） | 3 个文案节点命中 = 3/3 | `docs/v1.4/evidence/PAR-F08E10F09/ui-targeted.txt` | 载体：【单测】 |
+| 2 | 无 `lastError` 时不渲染 | `queryByText("运行时组件未安装")` = null | `docs/v1.4/evidence/PAR-F08E10F09/ui-targeted.txt` | 载体：【单测】 |
+| 3 | 点击「打开安装包页面」调用外链回调且启停状态不变 | 回调调用次数 = 1，开关值前后一致 | `docs/v1.4/evidence/PAR-F08E10F09/ui-targeted.txt` | 载体：【单测】 |
+| 4 | 双语文案逐字一致、无缺 key | `pnpm check:copy` 退出码 0、缺 key 数 = 0 | `docs/v1.4/evidence/PAR-F08E10F09/i18n-final.txt` | 载体：【脚本】 |
+| 5 | 类型与样式门禁 | `tsc --noEmit` 0 error、`pnpm check:style` 0 违规 | `docs/v1.4/evidence/PAR-F08E10F09/tsc-final.txt` | 载体：【检查】 |
 
-完成规则：每条 = ①量化 ②证据产物 ③验证载体，三缺一不准写进清单。
 
-- [ ] 断言：有 `lastError` 时渲染三要素（标题/说明/按钮）｜量化：3 个文案节点命中 = 3/3｜证据：`docs/v1.4/evidence/PAR-F08E10F09/ui-targeted.txt`｜载体：【单测】
-- [ ] 断言：无 `lastError` 时不渲染｜量化：`queryByText("运行时组件未安装")` = null｜证据：`docs/v1.4/evidence/PAR-F08E10F09/ui-targeted.txt`｜载体：【单测】
-- [ ] 断言：点击「打开安装包页面」调用外链回调且启停状态不变｜量化：回调调用次数 = 1，开关值前后一致｜证据：`docs/v1.4/evidence/PAR-F08E10F09/ui-targeted.txt`｜载体：【单测】
-- [ ] 断言：双语文案逐字一致、无缺 key｜量化：`pnpm check:copy` 退出码 0、缺 key 数 = 0｜证据：`docs/v1.4/evidence/PAR-F08E10F09/i18n-final.txt`｜载体：【脚本】
-- [ ] 断言：类型与样式门禁｜量化：`tsc --noEmit` 0 error、`pnpm check:style` 0 违规｜证据：`docs/v1.4/evidence/PAR-F08E10F09/tsc-final.txt`｜载体：【检查】

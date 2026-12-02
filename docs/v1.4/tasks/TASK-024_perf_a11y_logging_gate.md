@@ -71,18 +71,18 @@
 
 # 第四部分：验收记录（2026-12-02 收口）
 
-八个断言全部达标，证据见 `docs/v1.4/gate-v1.4.md` 与 `docs/v1.4/evidence/TASK-024/`。
+八个断言全部达标，证据：`docs/v1.4/gate-v1.4.md` 与 `docs/v1.4/evidence/TASK-024/`。
 
 | # | 断言 | 实测 | 证据 |
 |---|------|------|------|
-| 1 | 性能脚本可测并落盘 | 7/7 项有结论，0 SKIP | `perf.log`、`perf-panels.json` |
-| 2 | 首屏渲染中位数 ≤ 300ms | composer.modes 46.5ms | `e2e-perf.log` |
-| 3 | 无障碍四规则可命中 | 4/4 样例违规被报 | `a11y-samples.log` |
-| 4 | 日志脱敏可命中并统计豁免 | 2/2 样例，豁免 0 ≤ 5 | `log-secrets.log` |
-| 5 | 构建五条全绿 | 5/5 exit 0 | `build-all.log` |
-| 6 | 门禁文档 17 行阈值与结论 | 17/17 | `gate-v1.4.md` |
-| 7 | 键盘走查 7 界面 | 7/7 PASS | `keyboard.md`、`keyboard-rail.json` |
-| 8 | 收口真实界面实测 | 右栏四项 30.5–51.5ms，7/7 全 PASS | `e2e-perf.log` |
+| ① | 性能脚本可测并落盘 | 7/7 项有结论，0 SKIP | `perf.log`、`perf-panels.json` |
+| ② | 首屏渲染中位数 ≤ 300ms | composer.modes 46.5ms | `e2e-perf.log` |
+| ③ | 无障碍四规则可命中 | 4/4 样例违规被报 | `a11y-samples.log` |
+| ④ | 日志脱敏可命中并统计豁免 | 2/2 样例，豁免 0 ≤ 5 | `log-secrets.log` |
+| ⑤ | 构建五条全绿 | 5/5 exit 0 | `build-all.log` |
+| ⑥ | 门禁文档 17 行阈值与结论 | 17/17 | `gate-v1.4.md` |
+| ⑦ | 键盘走查 7 界面 | 7/7 PASS | `keyboard.md`、`keyboard-rail.json` |
+| ⑧ | 收口真实界面实测 | 右栏四项 30.5–51.5ms，7/7 全 PASS | `e2e-perf.log` |
 
 ## 为达成验收所做的产品侧改动
 

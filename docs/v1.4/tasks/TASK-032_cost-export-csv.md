@@ -25,11 +25,11 @@
 
 | # | 区块 | 内容与字段 | 数据来源 | 显示条件 |
 |---|---|---|---|---|
-| 1 | 对话框标题 | 「导出成本」 | i18n `costExport.title` | 恒显示 |
-| 2 | 格式选择 | 单选：CSV / JSON | 本地状态 `format` | 恒显示，默认 CSV |
-| 3 | 范围选择 | 单选：按项目 / 全部 | 本地状态 `scope` | 恒显示 |
-| 4 | 说明文案 | 「CSV 逗号分隔，可用 Excel 打开」 | i18n `costExport.csvHint` | `format === "csv"` |
-| 5 | 操作区 | 「取消」/「导出」按钮 | — | 恒显示 |
+| ① | 对话框标题 | 「导出成本」 | i18n `costExport.title` | 恒显示 |
+| ② | 格式选择 | 单选：CSV / JSON | 本地状态 `format` | 恒显示，默认 CSV |
+| ③ | 范围选择 | 单选：按项目 / 全部 | 本地状态 `scope` | 恒显示 |
+| ④ | 说明文案 | 「CSV 逗号分隔，可用 Excel 打开」 | i18n `costExport.csvHint` | `format === "csv"` |
+| ⑤ | 操作区 | 「取消」/「导出」按钮 | — | 恒显示 |
 
 异常四态：loading → 导出按钮转圈并 disabled；error → 对话框内错误条 + 重试；empty → 数据为 0 仍允许导出表头行；无权限 → 隐藏导出入口。
 
@@ -97,11 +97,12 @@
 第5步：补 zh/en 文案；跑 `tsc --noEmit`；做完标志：0 error。
 
 # 第三部分：验收标准（单测导向）
+| # | 断言 | 量化 | 证据 | 载体 |
+|---|---|---|---|---|
+| 1 | `cost-export.test.ts` 3 用例全通过 | 3/3 PASS | `docs/v1.4/evidence/PAR-F08E10F09/vitest-final.txt` | 载体：【单测】 |
+| 2 | 空数据只写表头 | 输出行数 = 1、`rows` = 0 | `cost-export.test.ts` 断言输出 | 载体：【单测】 |
+| 3 | 含逗号字段 RFC 4180 转义 | `parseCsv(toCsv(x))` 与输入逐格相等 | `cost-export.test.ts` 断言输出 | 载体：【单测】 |
+| 4 | Rust `cargo test cost` 全通过 | 0 FAIL | `docs/v1.4/evidence/PAR-v1.4-gap-acceptance/acceptance-20261202.md` | 载体：【单测】 |
+| 5 | 类型门禁 | `tsc --noEmit` 0 error | `docs/v1.4/evidence/PAR-F08E10F09/tsc-final.txt` | 载体：【检查】 |
 
-完成规则：每条 = ①量化 ②证据产物 ③验证载体，三缺一不准写进清单。
 
-- [ ] 断言：`cost-export.test.ts` 3 用例全通过｜量化：3/3 PASS｜证据：`docs/v1.4/evidence/PAR-F08E10F09/vitest-final.txt`｜载体：【单测】
-- [ ] 断言：空数据只写表头｜量化：输出行数 = 1、`rows` = 0｜证据：`cost-export.test.ts` 断言输出｜载体：【单测】
-- [ ] 断言：含逗号字段 RFC 4180 转义｜量化：`parseCsv(toCsv(x))` 与输入逐格相等｜证据：`cost-export.test.ts` 断言输出｜载体：【单测】
-- [ ] 断言：Rust `cargo test cost` 全通过｜量化：0 FAIL｜证据：`docs/v1.4/evidence/PAR-v1.4-gap-acceptance/acceptance-20261202.md`｜载体：【单测】
-- [ ] 断言：类型门禁｜量化：`tsc --noEmit` 0 error｜证据：`docs/v1.4/evidence/PAR-F08E10F09/tsc-final.txt`｜载体：【检查】

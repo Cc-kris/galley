@@ -26,11 +26,11 @@
 
 | # | 区块 | 内容与字段 | 数据来源 | 显示条件 |
 |---|---|---|---|---|
-| 1 | 面板标题 | 「公告板」 | i18n `agentBbs.title` | 恒显示 |
-| 2 | 帖子列表 | 标题 / 发布者 / 时间 / 未读标记 | `list_agent_bbs()` | 列表非空 |
-| 3 | 空态 | 「暂无公告」 | — | 列表为空 |
-| 4 | 发布入口 | 「发布公告」按钮 | 本地新建表单 | 恒显示 |
-| 5 | 未读红点 | 侧栏入口旁红点 | `unreadCount(posts, reader)` | 未读数 > 0 |
+| ① | 面板标题 | 「公告板」 | i18n `agentBbs.title` | 恒显示 |
+| ② | 帖子列表 | 标题 / 发布者 / 时间 / 未读标记 | `list_agent_bbs()` | 列表非空 |
+| ③ | 空态 | 「暂无公告」 | — | 列表为空 |
+| ④ | 发布入口 | 「发布公告」按钮 | 本地新建表单 | 恒显示 |
+| ⑤ | 未读红点 | 侧栏入口旁红点 | `unreadCount(posts, reader)` | 未读数 > 0 |
 
 异常四态：loading → 骨架屏；error → 错误条 + 重试；empty → 空态；无权限 → 隐藏整面板。
 
@@ -101,10 +101,11 @@
 第6步：补 zh/en 文案；跑 `tsc --noEmit`；做完标志：0 error。
 
 # 第三部分：验收标准（单测导向）
+| # | 断言 | 量化 | 证据 | 载体 |
+|---|---|---|---|---|
+| 1 | Rust `cargo test agent_bbs` 全通过 | 0 FAIL | `docs/v1.4/evidence/PAR-v1.4-gap-acceptance/acceptance-20261202.md` | 载体：【单测】 |
+| 2 | `agent-bbs.test.ts` 2 用例全通过 | 2/2 PASS | `docs/v1.4/evidence/PAR-F08E10F09/vitest-final.txt` | 载体：【单测】 |
+| 3 | `AgentBbsDialog.test.tsx` 2 用例全通过 | 2/2 PASS | `docs/v1.4/evidence/PAR-F08E10F09/vitest-final.txt` | 载体：【单测】 |
+| 4 | 类型门禁 | `tsc --noEmit` 0 error | `docs/v1.4/evidence/PAR-F08E10F09/tsc-final.txt` | 载体：【检查】 |
 
-完成规则：每条 = ①量化 ②证据产物 ③验证载体，三缺一不准写进清单。
 
-- [ ] 断言：Rust `cargo test agent_bbs` 全通过｜量化：0 FAIL｜证据：`docs/v1.4/evidence/PAR-v1.4-gap-acceptance/acceptance-20261202.md`｜载体：【单测】
-- [ ] 断言：`agent-bbs.test.ts` 2 用例全通过｜量化：2/2 PASS｜证据：`docs/v1.4/evidence/PAR-F08E10F09/vitest-final.txt`｜载体：【单测】
-- [ ] 断言：`AgentBbsDialog.test.tsx` 2 用例全通过｜量化：2/2 PASS｜证据：`docs/v1.4/evidence/PAR-F08E10F09/vitest-final.txt`｜载体：【单测】
-- [ ] 断言：类型门禁｜量化：`tsc --noEmit` 0 error｜证据：`docs/v1.4/evidence/PAR-F08E10F09/tsc-final.txt`｜载体：【检查】
