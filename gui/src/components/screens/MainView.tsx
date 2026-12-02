@@ -43,6 +43,7 @@ import {
 } from "@/lib/ipc/ga-output-cleaning";
 import { mendStreamingMarkdown } from "@/lib/mend-streaming-markdown";
 import { SessionRailPanel } from "@/components/conversation/workspace/SessionRailPanel";
+import { useRuntimeStore } from "@/stores/runtime";
 import { TaskPanel } from "@/components/conversation/workspace/TaskPanel";
 import { WorkspacePanel } from "@/components/conversation/workspace/WorkspacePanel";
 import { RightRail } from "@/components/layout/RightRail";
@@ -217,6 +218,10 @@ function MainViewContent({
   onTextDropBlocked,
 }: MainViewProps) {
   const copy = useCopy();
+  const gaRuntimeReady =
+    useRuntimeStore((state) =>
+      activeSessionId ? state.byId[activeSessionId]?.bridgeStatus : undefined,
+    ) === "connected";
   // The two RECOVERABLE goal states get a thread tail (see
   // GoalPausedTail): `paused` says how to resume, `blocked` says what
   // the model needs. `active` gets nothing — Core bridges the gaps
@@ -718,6 +723,7 @@ function MainViewContent({
             onSubmit={onSubmit}
             onGoalSubmit={onGoalSubmit}
             stopMode={isRunning}
+            gaRuntimeReady={gaRuntimeReady}
             isStopping={isStopping}
             onStop={onStop}
             submitAckTick={userSubmitTick}

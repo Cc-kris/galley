@@ -1,5 +1,5 @@
 import * as Popover from "@radix-ui/react-popover";
-import { Check, Target } from "@phosphor-icons/react";
+import { Check, CircleNotch, Target } from "@phosphor-icons/react";
 import { useState } from "react";
 
 import {
@@ -74,6 +74,8 @@ export interface ComposerModeMenuProps {
   modeArg: string;
   /** Busy sessions cannot change modes mid-run. */
   disabled: boolean;
+  /** Whether the active session's GA bridge is connected. */
+  gaRuntimeReady?: boolean;
   onArm: (mode: ModeId, arg: string) => void;
   onDisarm: () => void;
 }
@@ -82,6 +84,7 @@ export function ComposerModeMenu({
   armedMode,
   modeArg,
   disabled,
+  gaRuntimeReady = false,
   onArm,
   onDisarm,
 }: ComposerModeMenuProps) {
@@ -134,7 +137,6 @@ export function ComposerModeMenu({
             aria-label={copy.composer.modeEntryTooltip}
             aria-haspopup="menu"
             aria-expanded={open}
-            disabled={disabled}
             className={cn(
               COMPOSER_TERTIARY_ICON_BUTTON,
               armedMode && COMPOSER_GOAL_BUTTON_ARMED,
@@ -159,44 +161,80 @@ export function ComposerModeMenu({
             {MODE_IDS.map((id) => {
               const selected = draftMode === id;
               const active = armedMode === id;
+              const runtimeBlocked =
+                getMode(id).requires === "ga-runtime" && !gaRuntimeReady;
+              const busy = disabled;
+              const unavailable = runtimeBlocked || busy;
+              const tooltip = busy
+                ? copy.composer.modeSwitchBlocked
+                : runtimeBlocked
+                  ? copy.composer.modeRequiresRuntime
+                  : descriptions[id].desc;
               return (
-                <button
-                  key={id}
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={selected}
-                  onClick={() => {
-                    patchDraft(id === "goal" ? { mode: id, arg: "" } : { mode: id });
-                  }}
-                  className={cn(
-                    "flex w-full items-start gap-2 rounded px-2 py-1.5 text-left",
-                    "transition-colors",
-                    selected ? "bg-hover" : "hover:bg-hover",
-                  )}
-                >
-                  <span className="mt-0.5 flex h-3 w-3 shrink-0 items-center justify-center">
-                    {selected ? (
-                      <Check size={12} className="text-brand" />
-                    ) : (
-                      <span className="h-1 w-1 rounded-full bg-ink-soft/40" />
+                <TooltipLabel key={id} text={tooltip} side="right">
+                  <button
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={selected}
+                    aria-disabled={unavailable}
+                    title={tooltip}
+                    data-mode-id={id}
+                    onKeyDown={(event) => {
+                      if (
+                        unavailable &&
+                        (event.key === "Enter" || event.key === " ")
+                      ) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                      }
+                    }}
+                    onClick={() => {
+                      if (unavailable) return;
+                      patchDraft(
+                        id === "goal" ? { mode: id, arg: "" } : { mode: id },
+                      );
+                    }}
+                    className={cn(
+                      "flex w-full items-start gap-2 rounded px-2 py-1.5 text-left",
+                      "transition-colors",
+                      selected ? "bg-hover" : "hover:bg-hover",
+                      unavailable &&
+                        "cursor-not-allowed opacity-45 hover:bg-transparent",
                     )}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-baseline gap-1.5">
-                      <span className="text-[12px] font-medium text-ink">
-                        {descriptions[id].name}
-                      </span>
-                      {active && (
-                        <span className="text-[10px] uppercase tracking-wide text-brand">
-                          {copy.composer.modeArmedPrefix}
-                        </span>
+                  >
+                    <span className="mt-0.5 flex h-3 w-3 shrink-0 items-center justify-center">
+                      {selected ? (
+                        <Check size={12} className="text-brand" />
+                      ) : (
+                        <span className="h-1 w-1 rounded-full bg-ink-soft/40" />
                       )}
                     </span>
-                    <span className="mt-0.5 block text-[11px] leading-snug text-ink-soft">
-                      {descriptions[id].desc}
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-baseline gap-1.5">
+                        <span className="text-[12px] font-medium text-ink">
+                          {descriptions[id].name}
+                        </span>
+                        {active && (
+                          <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wide text-brand">
+                            {busy && (
+                              <CircleNotch
+                                size={10}
+                                className="animate-spin"
+                                aria-hidden="true"
+                              />
+                            )}
+                            {busy
+                              ? copy.conversation.running
+                              : copy.composer.modeArmedPrefix}
+                          </span>
+                        )}
+                      </span>
+                      <span className="mt-0.5 block text-[11px] leading-snug text-ink-soft">
+                        {descriptions[id].desc}
+                      </span>
                     </span>
-                  </span>
-                </button>
+                  </button>
+                </TooltipLabel>
               );
             })}
           </div>
@@ -223,7 +261,9 @@ export function ComposerModeMenu({
                 className={cn(
                   "w-full rounded border bg-surface px-2 py-1 text-[12px] text-ink",
                   "placeholder:text-ink-soft/70 focus:outline-none",
-                  tooLong ? "border-danger" : "border-line focus:border-brand/45",
+                  tooLong
+                    ? "border-danger"
+                    : "border-line focus:border-brand/45",
                 )}
               />
               <div className="mt-1 flex items-center justify-between text-[10px] text-ink-soft">
@@ -244,7 +284,9 @@ export function ComposerModeMenu({
             {armedMode && (
               <button
                 type="button"
+                aria-disabled={disabled}
                 onClick={() => {
+                  if (disabled) return;
                   onDisarm();
                   setOpen(false);
                 }}

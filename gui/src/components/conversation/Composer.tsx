@@ -100,6 +100,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(
       onChange,
       onSubmit,
       stopMode = false,
+      gaRuntimeReady = false,
       isStopping = false,
       onStop,
       submitAckTick = 0,
@@ -782,7 +783,8 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(
               <ComposerModeMenu
                 armedMode={armedMode}
                 modeArg={modeArg}
-                disabled={disabled || stopMode || goalSubmitting}
+                disabled={stopMode || goalSubmitting}
+                gaRuntimeReady={gaRuntimeReady}
                 onArm={(mode, arg) => {
                   if (mode === "goal") {
                     setArmedMode(null);

@@ -140,6 +140,7 @@ pub fn run() {
             mark_agent_bbs_read,
             create_ga_ultraplan,
             query_cost_summary,
+            export_cost_summary,
             get_model_prices,
             set_model_price,
             delete_model_price,

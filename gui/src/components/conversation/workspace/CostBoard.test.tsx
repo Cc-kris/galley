@@ -29,6 +29,9 @@ function renderView(over: Partial<Parameters<typeof CostBoardView>[0]> = {}): st
       loading={false}
       onGroupByChange={() => {}}
       onRangeChange={() => {}}
+      onExport={() => {}}
+      exporting={false}
+      exportResult={null}
       {...over}
     />,
   );
