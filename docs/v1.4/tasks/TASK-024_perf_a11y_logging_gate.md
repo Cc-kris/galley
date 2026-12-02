@@ -68,3 +68,34 @@
 | 6 | 门禁文档 17 行阈值与结论 | 17/17 | `evidence/TASK-024/gate-v1.4.md` | 【检查】 |
 | 7 | 键盘走查：七个新增界面 Tab 可达、Esc 可关 | 7/7 | `evidence/TASK-024/keyboard.md` | 【检查】 |
 | 8 | 收口时真实界面实测达标 | 交互 ≤ 100ms，7/7 面板 | `evidence/TASK-024/e2e-perf.log` | 【联调】 |
+
+# 第四部分：验收记录（2026-12-02 收口）
+
+八个断言全部达标，证据见 `docs/v1.4/gate-v1.4.md` 与 `docs/v1.4/evidence/TASK-024/`。
+
+| # | 断言 | 实测 | 证据 |
+|---|------|------|------|
+| 1 | 性能脚本可测并落盘 | 7/7 项有结论，0 SKIP | `perf.log`、`perf-panels.json` |
+| 2 | 首屏渲染中位数 ≤ 300ms | composer.modes 46.5ms | `e2e-perf.log` |
+| 3 | 无障碍四规则可命中 | 4/4 样例违规被报 | `a11y-samples.log` |
+| 4 | 日志脱敏可命中并统计豁免 | 2/2 样例，豁免 0 ≤ 5 | `log-secrets.log` |
+| 5 | 构建五条全绿 | 5/5 exit 0 | `build-all.log` |
+| 6 | 门禁文档 17 行阈值与结论 | 17/17 | `gate-v1.4.md` |
+| 7 | 键盘走查 7 界面 | 7/7 PASS | `keyboard.md`、`keyboard-rail.json` |
+| 8 | 收口真实界面实测 | 右栏四项 30.5–51.5ms，7/7 全 PASS | `e2e-perf.log` |
+
+## 为达成验收所做的产品侧改动
+
+右栏四项此前 SKIP，根因是应用 `MainView`（含 `RightRail`）只在有会话时挂载，
+而纯浏览器无 Tauri IPC 建不出会话。收口时改为实测覆盖，并顺带修掉三处真实缺陷：
+
+1. `gui/src/components/layout/RightRailTabs.tsx`：tab 缺 `id`、`aria-controls`、
+   roving `tabindex` 与键盘处理，补齐 WAI-ARIA tabs 语义（方向键/Home/End 切分区）。
+2. `gui/src/components/layout/RightRail.tsx`：`panels` 无 `role="tabpanel"` 容器，
+   分区内容无从挂载；补齐容器，并补窄视口抽屉的 `Escape` 关闭。
+3. `gui/src/components/conversation/workspace/SessionPanel.tsx`：会话搜索框只有
+   placeholder，无可读名称，补 `aria-label`。
+4. 新增测量台 `gui/rail-probe.html` + `gui/src/dev/rail-probe.tsx`：真实 `RightRail`
+   容器 + 四个真实面板组件，只注入桩数据，供 perf 与键盘走查复用。
+
+产品能力提升：右栏现在是完整可键盘操作的 tabset（此前只是可点击的按钮组）。

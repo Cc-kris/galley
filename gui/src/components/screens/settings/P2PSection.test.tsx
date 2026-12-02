@@ -4,8 +4,8 @@ import { fileURLToPath } from "node:url";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
+import { P2PSection } from "./P2PSection";
 import {
-  P2PSection,
   applyDispatchEvent,
   canDispatch,
   isTerminalState,
@@ -13,7 +13,7 @@ import {
   type P2PClient,
   type P2PDispatchView,
   type P2PPeerView,
-} from "./P2PSection";
+} from "./p2p-model";
 
 /**
  * The panel is verified in the node environment (no jsdom in this repo), so

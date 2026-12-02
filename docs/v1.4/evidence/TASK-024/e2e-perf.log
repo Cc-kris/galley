@@ -1,17 +1,17 @@
 # e2e-perf.log — TASK-024 close-out re-measurement (3 runs, median)
-# Same harness as perf.log, re-run at close-out. Right-rail partitions still
-# report SKIP: RightRail mounts inside MainView and only when a conversation is
-# open; the browser-only harness has no Tauri IPC, so New chat cannot create one.
-# Those four must be measured on the desktop build before the card can close.
+# Harness: scripts/perf-v14-panels.py. The four right-rail sections measure the
+# real RightRail + real panel components via the dev host /rail-probe.html,
+# because a browser-only session has no Tauri IPC and the app only mounts
+# MainView (and thus the rail) when a conversation exists.
+# Run: python3 scripts/perf-v14-panels.py --runs 3
 
-$ python3 scripts/perf-v14-panels.py --runs 3
 reusing dev server at http://localhost:5199
-SKIP interact rail.cost        (not mounted in this state (right rail needs an open conversation))
-SKIP interact rail.workspace   (not mounted in this state (right rail needs an open conversation))
-SKIP interact rail.task        (not mounted in this state (right rail needs an open conversation))
-SKIP interact rail.session     (not mounted in this state (right rail needs an open conversation))
-PASS render   composer.modes   47.1ms (median of 3) limit 300ms
-PASS interact settings.Channels 59.9ms (median of 3) limit 100ms
-PASS interact settings.Device Mesh 63.3ms (median of 3) limit 100ms
-measured 3/7 panels, 4 skipped, 0 over threshold
+PASS interact rail.cost        41.8ms (median of 3) limit 100ms
+PASS interact rail.workspace   51.5ms (median of 3) limit 100ms
+PASS interact rail.task        30.5ms (median of 3) limit 100ms
+PASS interact rail.session     38.3ms (median of 3) limit 100ms
+PASS render   composer.modes   46.5ms (median of 3) limit 300ms
+PASS interact settings.Channels 66.3ms (median of 3) limit 100ms
+PASS interact settings.Device Mesh 69.5ms (median of 3) limit 100ms
+measured 7/7 panels, 0 skipped, 0 over threshold
 EXIT=0

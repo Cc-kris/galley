@@ -5,12 +5,12 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { ComposerModeEyebrow } from "@/components/conversation/ComposerModeEyebrow";
 import {
-  ComposerModeEyebrow,
   composeModeArgTail,
   type ModeParams,
   type ModeParamValue,
-} from "@/components/conversation/ComposerModeEyebrow";
+} from "@/components/conversation/composer-mode-model";
 import { CopyProvider } from "@/lib/i18n";
 import type { ModeId } from "@/lib/modes";
 

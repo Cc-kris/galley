@@ -154,7 +154,14 @@ export function RightRailView({
           </button>
         </TooltipLabel>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto">{panels?.[tab] ?? null}</div>
+      <div
+        role="tabpanel"
+        id={`rail-panel-${tab}`}
+        aria-labelledby={`rail-tab-${tab}`}
+        className="min-h-0 flex-1 overflow-y-auto"
+      >
+        {panels?.[tab] ?? null}
+      </div>
     </aside>
   );
 
@@ -278,6 +285,21 @@ export function RightRail({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [store]);
+
+  // Drawer mode (narrow viewport) is an overlay: `Esc` must close it, the same
+  // contract every other floating surface in the app honours. A docked rail is
+  // not an overlay, so `Esc` stays free for the composer there.
+  const drawerOpen = viewport < RIGHT_RAIL_DRAWER_BREAKPOINT && prefs.open;
+  useEffect(() => {
+    if (typeof window === "undefined" || !drawerOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      setPrefs((prev) => writeRightRailPrefs(store, { ...prev, open: false }));
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [drawerOpen, store]);
 
   const narrow = viewport < RIGHT_RAIL_DRAWER_BREAKPOINT;
   const locked = viewport < RIGHT_RAIL_MIN_WINDOW;

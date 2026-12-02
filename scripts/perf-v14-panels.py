@@ -36,6 +36,9 @@ DEFAULT_PORT = 5199
 RENDER_LIMIT_MS = 300.0
 INTERACT_LIMIT_MS = 100.0
 VIEWPORT = {"width": 1440, "height": 900}
+# The right rail's measurement host (see gui/src/dev/rail-probe.tsx): the rail
+# itself cannot mount on the plain app page without a Tauri-backed session.
+RAIL_PROBE = "/rail-probe.html"
 
 
 # ---------------------------------------------------------------- dev server
@@ -116,17 +119,24 @@ def panel_specs():
                       false → SKIP (the card may not have landed yet)
     """
     tab = '[role="tablist"] [id$="%s"]'
-    tabpanel = "!!document.querySelector('[role=\"tabpanel\"]')"
     tablist = "!!document.querySelector('[role=\"tablist\"]')"
 
-    def rail(name):
+    def rail(name, warm):
+        # The rail only mounts inside MainView, which App renders once a
+        # conversation is active — and a conversation needs Tauri IPC. The
+        # probe page (gui/rail-probe.html) mounts the same RightRail and the
+        # same four sections with injected stubs, so the numbers come from the
+        # shipped components rather than from a re-implementation.
         return dict(
             id=f"rail.{name}",
             label=f"right rail / {name}",
             kind="interact",
-            prepare=lambda p: None,
+            url=RAIL_PROBE,
+            # Land on another section first, so the measured click is a warm
+            # in-place switch rather than this section's first paint.
+            prepare=lambda p: p.click(tab % warm, timeout=4000),
             action=lambda p: p.click(tab % name, timeout=4000),
-            ready_js=tabpanel,
+            ready_js="!!document.querySelector('#rail-panel-%s')" % name,
             mounted_js=tablist,
         )
 
@@ -152,10 +162,10 @@ def panel_specs():
 
     return [
         # ---- right rail shell (TASK-006) — four partitions
-        rail("cost"),
-        rail("workspace"),
-        rail("task"),
-        rail("session"),
+        rail("cost", "session"),
+        rail("workspace", "cost"),
+        rail("task", "workspace"),
+        rail("session", "task"),
         # ---- composer mode menu (TASK-014): cold open of a popup
         dict(
             id="composer.modes",
@@ -198,10 +208,10 @@ def run(args) -> int:
                 try:
                     for _ in range(args.runs):
                         page = browser.new_page(viewport=VIEWPORT)
-                        page.goto(base, wait_until="load", timeout=20000)
+                        page.goto(base + spec.get("url", ""), wait_until="load", timeout=20000)
                         page.wait_for_timeout(400)
                         if not page.evaluate(f"(function(){{return {spec['mounted_js']}}})()"):
-                            note = "not mounted in this state (right rail needs an open conversation)"
+                            note = "not mounted in this state"
                             page.close()
                             break
                         spec["prepare"](page)

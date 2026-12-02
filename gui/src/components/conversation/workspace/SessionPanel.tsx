@@ -32,6 +32,7 @@ export function SessionPanel({ sessions, activeId, onSelect }: SessionPanelProps
       <input
         type="search"
         data-session-search=""
+        aria-label={copy.sessionPanel.search}
         value={query}
         placeholder={copy.sessionPanel.search}
         onChange={(event) => setQuery(event.target.value)}

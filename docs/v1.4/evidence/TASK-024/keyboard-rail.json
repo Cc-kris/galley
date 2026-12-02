@@ -1,0 +1,159 @@
+{
+  "cost": {
+    "roving_tabindex": "0",
+    "arrows": {
+      "ArrowRight": {
+        "selected": "rail-tab-workspace",
+        "focus": "rail-tab-workspace"
+      },
+      "ArrowLeft": {
+        "selected": "rail-tab-cost",
+        "focus": "rail-tab-cost"
+      },
+      "Home": {
+        "selected": "rail-tab-cost",
+        "focus": "rail-tab-cost"
+      },
+      "End": {
+        "selected": "rail-tab-session",
+        "focus": "rail-tab-session"
+      }
+    },
+    "panel_role_present": true,
+    "stops": 10,
+    "stops_in_rail": 7,
+    "tab_seq": [
+      "收起右栏",
+      "成本\n工作区\n任务\n会话\n总成本\n$0.0610\n总 token\n18,420\n",
+      "成本",
+      "收起右栏",
+      "成本\n工作区\n任务\n会话\n总成本\n$0.0610\n总 token\n18,420\n",
+      "成本"
+    ],
+    "all_stops_named": true
+  },
+  "workspace": {
+    "roving_tabindex": "0",
+    "arrows": {
+      "ArrowRight": {
+        "selected": "rail-tab-task",
+        "focus": "rail-tab-task"
+      },
+      "ArrowLeft": {
+        "selected": "rail-tab-workspace",
+        "focus": "rail-tab-workspace"
+      },
+      "Home": {
+        "selected": "rail-tab-cost",
+        "focus": "rail-tab-cost"
+      },
+      "End": {
+        "selected": "rail-tab-session",
+        "focus": "rail-tab-session"
+      }
+    },
+    "panel_role_present": true,
+    "stops": 10,
+    "stops_in_rail": 9,
+    "tab_seq": [
+      "收起右栏",
+      "+ 添加目录",
+      "repo",
+      "在访达中显示",
+      "移除",
+      "成本\n工作区\n任务\n会话\n工作区\n+ 添加目录\nrepo\n⌖\n×"
+    ],
+    "all_stops_named": true
+  },
+  "task": {
+    "roving_tabindex": "0",
+    "arrows": {
+      "ArrowRight": {
+        "selected": "rail-tab-session",
+        "focus": "rail-tab-session"
+      },
+      "ArrowLeft": {
+        "selected": "rail-tab-task",
+        "focus": "rail-tab-task"
+      },
+      "Home": {
+        "selected": "rail-tab-cost",
+        "focus": "rail-tab-cost"
+      },
+      "End": {
+        "selected": "rail-tab-session",
+        "focus": "rail-tab-session"
+      }
+    },
+    "panel_role_present": true,
+    "stops": 10,
+    "stops_in_rail": 7,
+    "tab_seq": [
+      "收起右栏",
+      "成本\n工作区\n任务\n会话\nRead the acceptance card\nMe",
+      "任务",
+      "收起右栏",
+      "成本\n工作区\n任务\n会话\nRead the acceptance card\nMe",
+      "任务"
+    ],
+    "all_stops_named": true
+  },
+  "session": {
+    "roving_tabindex": "0",
+    "arrows": {
+      "ArrowRight": {
+        "selected": "rail-tab-cost",
+        "focus": "rail-tab-cost"
+      },
+      "ArrowLeft": {
+        "selected": "rail-tab-session",
+        "focus": "rail-tab-session"
+      },
+      "Home": {
+        "selected": "rail-tab-cost",
+        "focus": "rail-tab-cost"
+      },
+      "End": {
+        "selected": "rail-tab-session",
+        "focus": "rail-tab-session"
+      }
+    },
+    "panel_role_present": true,
+    "stops": 10,
+    "stops_in_rail": 9,
+    "tab_seq": [
+      "收起右栏",
+      "搜索会话",
+      "Right rail acceptance\n· 12 条消息",
+      "Perf harness\n· 4 条消息",
+      "成本\n工作区\n任务\n会话\nRight rail acceptance\n· 12 ",
+      "会话"
+    ],
+    "all_stops_named": true
+  },
+  "roving": [
+    [
+      "rail-tab-cost",
+      "-1"
+    ],
+    [
+      "rail-tab-workspace",
+      "-1"
+    ],
+    [
+      "rail-tab-task",
+      "-1"
+    ],
+    [
+      "rail-tab-session",
+      "0"
+    ]
+  ],
+  "drawer": {
+    "open_before": true,
+    "backdrop_present": true,
+    "closed_after_esc": true
+  }
+}
+
+RESULT: PASS

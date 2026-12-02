@@ -27,11 +27,11 @@ import {
   slashTokenAt,
 } from "@/lib/slash-commands";
 import { serializeModeInvocation, type ModeId } from "@/lib/modes";
+import { ComposerModeEyebrow } from "@/components/conversation/ComposerModeEyebrow";
 import {
-  ComposerModeEyebrow,
   composeModeArgTail,
   type ModeParams,
-} from "@/components/conversation/ComposerModeEyebrow";
+} from "@/components/conversation/composer-mode-model";
 import { ComposerImageStrip } from "@/components/conversation/ComposerImageStrip";
 import { ComposerQueueStrip } from "@/components/conversation/ComposerQueueStrip";
 import { ImagePreviewDialog } from "@/components/conversation/ImagePreviewDialog";

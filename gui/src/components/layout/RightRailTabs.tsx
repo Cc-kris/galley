@@ -57,7 +57,9 @@ export function RightRailTabs({ tab, onTabChange }: RightRailTabsProps) {
             }}
             type="button"
             role="tab"
+            id={`rail-tab-${value}`}
             aria-selected={selected}
+            aria-controls={`rail-panel-${value}`}
             tabIndex={selected ? 0 : -1}
             onClick={() => onTabChange(value)}
             onKeyDown={onKeyDown}

@@ -1,0 +1,98 @@
+{
+  "limit_ms": 300.0,
+  "runs": 3,
+  "base": "http://localhost:5199",
+  "panels": [
+    {
+      "id": "rail.cost",
+      "label": "right rail / cost",
+      "kind": "interact",
+      "status": "PASS",
+      "median_ms": 36.9,
+      "samples_ms": [
+        36.0,
+        37.4,
+        36.9
+      ],
+      "limit_ms": 100.0
+    },
+    {
+      "id": "rail.workspace",
+      "label": "right rail / workspace",
+      "kind": "interact",
+      "status": "PASS",
+      "median_ms": 54.2,
+      "samples_ms": [
+        50.2,
+        54.2,
+        54.3
+      ],
+      "limit_ms": 100.0
+    },
+    {
+      "id": "rail.task",
+      "label": "right rail / task",
+      "kind": "interact",
+      "status": "PASS",
+      "median_ms": 38.7,
+      "samples_ms": [
+        39.3,
+        38.6,
+        38.7
+      ],
+      "limit_ms": 100.0
+    },
+    {
+      "id": "rail.session",
+      "label": "right rail / session",
+      "kind": "interact",
+      "status": "PASS",
+      "median_ms": 38.4,
+      "samples_ms": [
+        38.4,
+        38.4,
+        38.9
+      ],
+      "limit_ms": 100.0
+    },
+    {
+      "id": "composer.modes",
+      "label": "composer / mode menu",
+      "kind": "render",
+      "status": "PASS",
+      "median_ms": 53.0,
+      "samples_ms": [
+        57.7,
+        53.0,
+        50.0
+      ],
+      "limit_ms": 300.0
+    },
+    {
+      "id": "settings.Channels",
+      "label": "settings / Channels",
+      "kind": "interact",
+      "status": "PASS",
+      "median_ms": 65.6,
+      "samples_ms": [
+        65.4,
+        65.8,
+        65.6
+      ],
+      "limit_ms": 100.0
+    },
+    {
+      "id": "settings.Device Mesh",
+      "label": "settings / Device Mesh",
+      "kind": "interact",
+      "status": "PASS",
+      "median_ms": 68.9,
+      "samples_ms": [
+        68.9,
+        68.4,
+        69.6
+      ],
+      "limit_ms": 100.0
+    }
+  ]
+}
