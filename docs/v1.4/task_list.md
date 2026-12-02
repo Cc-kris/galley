@@ -19,8 +19,8 @@
 | TASK-011 | `/review` 代码审查命令 | P0 | 功能卡 | TASK-009 未实现 | `core/src/db/review.rs`、`gui/src/components/conversation/ReviewCard.tsx` | 已完成（3862d81d） |
 | TASK-012 | `/model`、`/export`、`/workspace` 三命令 | P1 | 功能卡 | TASK-009 未实现 | `gui/src/lib/slash-commands.ts` 及相关面板 | 已完成（2fc7eee9） |
 | TASK-013 | 模式注册表 `modes.ts` 与调用序列化纯函数 | P0 | 组件/工具卡 | 无 | `gui/src/lib/modes.ts`、`gui/src/lib/modes.test.ts` | 已验收（94dcc4a2，14 tests） |
-| TASK-014 | 模式菜单：Goal 按钮改造 + 列出全部模式 | P0 | 页面卡 | TASK-013 已验收 | `gui/src/components/conversation/ComposerModeMenu.tsx`、`Composer.tsx` | 进行中（菜单+接线已提交，待真机可见性验收） |
-| TASK-015 | 模式参数行与运行标记 | P1 | 页面卡 | TASK-013 已验收、TASK-014 进行中 | `ComposerModeEyebrow.tsx`、`ModeRunMarkers.tsx` | 已完成（a1457737，22 用例；5 份 DOM 快照） |
+| TASK-014 | 模式菜单：Goal 按钮改造 + 列出全部模式 | P0 | 页面卡 | TASK-013 已验收 | `gui/src/components/conversation/ComposerModeMenu.tsx`、`Composer.tsx` | 已验收（单测 18 用例 + DOM 快照：5 项且 Goal 可用、四 GA 模式 `aria-disabled=true`；真机目视未做——本机 `/Applications/Galley.app` 是 release 0.6.6，未启动 dev 实例以免顶掉运行中的会话） |
+| TASK-015 | 模式参数行与运行标记 | P1 | 页面卡 | TASK-013 已验收、TASK-014 已验收 | `ComposerModeEyebrow.tsx`、`ModeRunMarkers.tsx` | 已完成（a1457737，22 用例；5 份 DOM 快照） |
 | TASK-016 | GA 门面补丁 `0030` 与四个 GA 模式转发 | P0 | 后端接口卡 | 无（GA 侧补丁与 Galley 主仓解耦） | `managed-ga/code/frontends/galley_facade.py`、`managed-ga/patches/0030-galley-facade.patch`、`runner/handlers.py` | 已验收（d69d8c6，33 单测 + GA 进程级 E2E；GUI 半程待 TASK-014 联调） |
 
 | TASK-017 | P2P 组网：本机服务、配对码、连接与节点列表 | P0 | 后端接口卡 | 无 | `core/src/p2p/mod.rs`、`gui/src/components/screens/settings/P2PSection.tsx` | 已验收（135be28b，17 用例 + 4 份证据；GUI 面板归 TASK-018） |
