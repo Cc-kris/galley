@@ -135,6 +135,8 @@ impl SqliteGalley {
 }
 
 mod api_impl;
+mod agent_bbs;
+pub use agent_bbs::{AgentBbsPost, AgentBbsReceipt};
 mod cost_query;
 mod cost_summary;
 mod goal;

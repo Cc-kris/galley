@@ -50,6 +50,8 @@ export interface ScheduledTasksDialogProps {
    * closes itself afterwards — the "上次运行 → 会话" jump is the trust
    * loop of the whole feature. */
   onSelectSession: (id: string) => void;
+  /** Open directly in the native create form (slash-command entry). */
+  startInCreate?: boolean;
 }
 
 /**
@@ -120,6 +122,7 @@ export function ScheduledTasksDialog({
   sessions,
   llms,
   onSelectSession,
+  startInCreate = false,
 }: ScheduledTasksDialogProps) {
   const copy = useCopy();
   const [tasks, setTasks] = useState<ScheduledTask[]>([]);
@@ -142,7 +145,7 @@ export function ScheduledTasksDialog({
     if (!open) return;
     // Deferred reset (react-hooks/set-state-in-effect convention).
     const t = setTimeout(() => {
-      setForm(null);
+      setForm(startInCreate ? { ...EMPTY_FORM } : null);
       setDeleting(null);
       setSubmitting(false);
       setAutostartError(null);
@@ -155,7 +158,7 @@ export function ScheduledTasksDialog({
       clearTimeout(t);
       void unlisten.then((fn) => fn());
     };
-  }, [open, reload]);
+  }, [open, reload, startInCreate]);
 
   // Reliability-precondition hint (issue 14): scheduled fires need a
   // living Galley, and the common silent gap is launch-at-login being

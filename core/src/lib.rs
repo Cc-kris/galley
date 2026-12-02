@@ -135,6 +135,10 @@ pub fn run() {
         .manage(app_update::PreparedAppUpdate::default())
         .invoke_handler(tauri::generate_handler![
             get_session_cost,
+            list_agent_bbs_posts,
+            post_agent_bbs_message,
+            mark_agent_bbs_read,
+            create_ga_ultraplan,
             query_cost_summary,
             get_model_prices,
             set_model_price,

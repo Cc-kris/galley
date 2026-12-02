@@ -9,7 +9,7 @@ import type { AgentTurn, SystemTurn, Turn, UserTurn } from "@/types/conversation
  * `sendUserMessage` unchanged.
  */
 
-export const LOCAL_COMMAND_NAMES = ["model", "export", "workspace"] as const;
+export const LOCAL_COMMAND_NAMES = ["model", "export", "workspace", "scheduler", "ultraplan", "agent_bbs"] as const;
 export type LocalCommandName = (typeof LOCAL_COMMAND_NAMES)[number];
 
 export type ExportFormat = "markdown" | "json";
@@ -37,6 +37,9 @@ export interface LocalCommandHandlers {
   openModelPicker: (name: string) => void;
   openExportDialog: (request: ExportRequest) => void;
   focusWorkspace: () => void;
+  openScheduler: () => void;
+  openUltraplan: (goal: string) => void;
+  openAgentBbs: () => void;
 }
 
 export type LocalCommandOutcome =
@@ -44,6 +47,9 @@ export type LocalCommandOutcome =
   | { kind: "export"; request: ExportRequest }
   | { kind: "export-empty" }
   | { kind: "workspace" }
+  | { kind: "scheduler" }
+  | { kind: "ultraplan"; goal: string }
+  | { kind: "agent-bbs" }
   | { kind: "not-local" };
 
 /** Splits "/export json recent" into name + args; null when not a slash command. */
@@ -106,6 +112,18 @@ export function runLocalCommand(
     const request = parseExportArgs(parsed.args);
     handlers.openExportDialog(request);
     return { kind: "export", request };
+  }
+  if (name === "scheduler") {
+    handlers.openScheduler();
+    return { kind: "scheduler" };
+  }
+  if (name === "ultraplan") {
+    handlers.openUltraplan(parsed.args);
+    return { kind: "ultraplan", goal: parsed.args };
+  }
+  if (name === "agent_bbs") {
+    handlers.openAgentBbs();
+    return { kind: "agent-bbs" };
   }
   handlers.focusWorkspace();
   return { kind: "workspace" };
