@@ -1,13 +1,16 @@
-# perf.log — TASK-024 panel timings (3 runs, median), recorded when the card was built
+# perf.log — TASK-024 panel timings (3 runs, median)
+# Card-build round left the four rail rows SKIP; this run is the close-out
+# re-measurement through the dev host /rail-probe.html (real RightRail +
+# real panels, stub data only), so every row has a verdict.
 
 $ python3 scripts/perf-v14-panels.py --runs 3
 reusing dev server at http://localhost:5199
-SKIP interact rail.cost        (not mounted in this state (right rail needs an open conversation))
-SKIP interact rail.workspace   (not mounted in this state (right rail needs an open conversation))
-SKIP interact rail.task        (not mounted in this state (right rail needs an open conversation))
-SKIP interact rail.session     (not mounted in this state (right rail needs an open conversation))
-PASS render   composer.modes   46.2ms (median of 3) limit 300ms
-PASS interact settings.Channels 59.8ms (median of 3) limit 100ms
-PASS interact settings.Device Mesh 63.1ms (median of 3) limit 100ms
-measured 3/7 panels, 4 skipped, 0 over threshold
+PASS interact rail.cost        35.8ms (median of 3) limit 100ms
+PASS interact rail.workspace   55.1ms (median of 3) limit 100ms
+PASS interact rail.task        39.2ms (median of 3) limit 100ms
+PASS interact rail.session     38.6ms (median of 3) limit 100ms
+PASS render   composer.modes   49.2ms (median of 3) limit 300ms
+PASS interact settings.Channels 68.2ms (median of 3) limit 100ms
+PASS interact settings.Device Mesh 72.1ms (median of 3) limit 100ms
+measured 7/7 panels, 0 skipped, 0 over threshold
 EXIT=0

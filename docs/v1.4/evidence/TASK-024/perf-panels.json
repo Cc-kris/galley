@@ -8,11 +8,11 @@
       "label": "right rail / cost",
       "kind": "interact",
       "status": "PASS",
-      "median_ms": 36.9,
+      "median_ms": 36.1,
       "samples_ms": [
-        36.0,
-        37.4,
-        36.9
+        35.4,
+        36.1,
+        37.0
       ],
       "limit_ms": 100.0
     },
@@ -21,11 +21,11 @@
       "label": "right rail / workspace",
       "kind": "interact",
       "status": "PASS",
-      "median_ms": 54.2,
+      "median_ms": 55.1,
       "samples_ms": [
-        50.2,
-        54.2,
-        54.3
+        55.0,
+        55.1,
+        57.3
       ],
       "limit_ms": 100.0
     },
@@ -34,11 +34,11 @@
       "label": "right rail / task",
       "kind": "interact",
       "status": "PASS",
-      "median_ms": 38.7,
+      "median_ms": 36.1,
       "samples_ms": [
-        39.3,
-        38.6,
-        38.7
+        36.1,
+        35.8,
+        45.4
       ],
       "limit_ms": 100.0
     },
@@ -47,11 +47,11 @@
       "label": "right rail / session",
       "kind": "interact",
       "status": "PASS",
-      "median_ms": 38.4,
+      "median_ms": 38.9,
       "samples_ms": [
-        38.4,
-        38.4,
-        38.9
+        39.5,
+        38.9,
+        38.4
       ],
       "limit_ms": 100.0
     },
@@ -60,11 +60,11 @@
       "label": "composer / mode menu",
       "kind": "render",
       "status": "PASS",
-      "median_ms": 53.0,
+      "median_ms": 62.9,
       "samples_ms": [
-        57.7,
-        53.0,
-        50.0
+        62.4,
+        68.7,
+        62.9
       ],
       "limit_ms": 300.0
     },
@@ -73,11 +73,11 @@
       "label": "settings / Channels",
       "kind": "interact",
       "status": "PASS",
-      "median_ms": 65.6,
+      "median_ms": 68.7,
       "samples_ms": [
-        65.4,
-        65.8,
-        65.6
+        67.2,
+        68.7,
+        69.2
       ],
       "limit_ms": 100.0
     },
@@ -86,11 +86,11 @@
       "label": "settings / Device Mesh",
       "kind": "interact",
       "status": "PASS",
-      "median_ms": 68.9,
+      "median_ms": 70.8,
       "samples_ms": [
-        68.9,
-        68.4,
-        69.6
+        70.8,
+        70.0,
+        71.9
       ],
       "limit_ms": 100.0
     }

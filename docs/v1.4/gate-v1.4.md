@@ -4,8 +4,8 @@
 
 | 编号 | 项 | 阈值 | 结果 | 备注 |
 |------|----|------|------|------|
-| P1 | 右栏成本分区 rail.cost | render ≤300ms / interact ≤100ms | PASS 41.8ms | 3 次中位数，测量台 `/rail-probe.html`（真实右栏 + 真实面板 + 桩数据） |
-| P2 | 右栏工作区分区 rail.workspace | render ≤300ms / interact ≤100ms | PASS 51.5ms | 同上 |
+| P1 | 右栏成本分区 rail.cost | render ≤300ms / interact ≤100ms | PASS 41.8ms | 3 次中位数，测量台 `/rail-probe.html`（真实右栏 + 真实面板 + 桩数据）；收口两次复跑 38–42ms |
+| P2 | 右栏工作区分区 rail.workspace | render ≤300ms / interact ≤100ms | PASS 51.5ms | 同上；两次复跑 51–55ms |
 | P3 | 右栏任务分区 rail.task | render ≤300ms / interact ≤100ms | PASS 30.5ms | 同上 |
 | P4 | 右栏会话分区 rail.session | render ≤300ms / interact ≤100ms | PASS 38.3ms | 同上 |
 | P5 | 模式菜单 composer.modes | render ≤300ms | PASS 46.5ms | 3 次中位数；建卡轮 51.3ms |
