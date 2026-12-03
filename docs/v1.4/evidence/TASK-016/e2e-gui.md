@@ -136,3 +136,40 @@ ls /private/tmp/e2e_ax/GalleyE2E.app/Contents/Resources/managed-ga/code/temp/hiv
 隔离实例的包内 python 不含 `fastapi` / `uvicorn`，GA 是靠**自己在 temp 下建 venv 现装**才把 BBS 拉起来的（`hive-e2eax` 的 `deps/`、`venv/` 目录即此产物）。正式包 `/Applications/Galley.app/Contents/Resources/python` 同样不含这两个包。
 
 这不阻塞蜂群（GA 会自愈），但意味着**首次点蜂群会有一段装包等待**，且依赖公网可用。若希望首启体验稳定，可考虑把 `fastapi`/`uvicorn` 预置进包内 python——按 TASK-016 的改动范围这不在本卡内，仅作记录。
+
+## 7. 真机复验：正文随武装态一起送达（2026-12-03 22:41）
+
+§4 遗留的「只有单测覆盖」这一环已在新包上补齐。
+
+### 包
+
+`/tmp/e2e_ax/GalleyE2E3.app`，二进制构建于 21:42，晚于修复提交 `b673cf0a`（19:33）。包内 GUI 前端 `assets/index-DKaTxbPK.js` 与仓库 `gui/dist`（21:09 构建）同名同源，含 `arg_too_long` / `ga-slash` 两个新字面量。
+
+### 关键操作细节（此前踩坑点）
+
+模式菜单里**点「蜂群」只是选中（draft）**，必须再点菜单右下角「启用」（`ComposerModeMenu.tsx:299-311` 的 `handleArm`）才真正武装。武装成功的界面判据是输入框上方出现 `蜂群 HIVE` 标识条（`ComposerModeEyebrow`）。
+
+此前一轮之所以只发出纯正文，就是因为只点了菜单项、没点「启用」，发送走的是普通文本分支。
+
+### 实测证据
+
+GUI 操作：模式 → 蜂群 → 启用 →（断言 `蜂群 HIVE` 出现）→ 输入 `hive-armed-正文进参数` → 回车。
+
+1. **落库消息**（`workbench.db`，`messages.rowid 65520`，`turn_index=20`）：
+   ```
+   user | /hive hive-armed-正文进参数 workers=3
+   ```
+   正文与结构化参数 `workers=3` 都在，`/hive ` 前缀正确。
+
+2. **引擎侧实际收到的首条 prompt**（`managed-ga-state/temp/model_responses/model_responses_408715.txt`，22:41:12）：
+   ```
+   请进入 Goal Hive 模式（多 worker 协作版 goal）：先读 memory/goal_hive_sop.md。
+   集群目标 / worker 配额 / 终止条件未明确时先 ask_user 补齐再启动。
+
+   集群目标: hive-armed-正文进参数 workers=3
+   ```
+   bridge 的 `mode_slash.expand_mode_slash`（`workbench_bridge.py:1765`）把 `/hive ...` 展开成了 GA 的蜂群提示词，正文落在「集群目标」参数位。
+
+### 结论
+
+`GUI 武装 → 正文拼进 `/hive` 参数 → 落库 → bridge 展开 → 引擎按蜂群启动` 这条链在真机上端到端闭环。§4 的两条风险（前端产物需重打包、真机未复验）均已消除。
