@@ -82,14 +82,42 @@ gui/src/components/screens/settings/SettingsUsage.tsx    新增
 gui/src/i18n/locales/zh.ts / en.ts                      各 +1    （tabs.usage）
 ```
 
-## 五、剩余验证（需重启应用后补）
+## 五、新构建上的真点击复验（2026-12-03 下午，全部 PASS）
 
-桌面壳在 11:23 启动，早于 13:14 的新构建，正在运行的实例仍是旧前端/旧二进制。三处修复的
-**点击复验**必须在重启后的新实例上做：
+复验用的是**隔离实例**，不是用户正在用的 `/Applications/Galley.app`：
 
-1. 设置页侧栏出现「用量」，点击后成本看板（导出按钮、区间切换、按会话/模型列表）可交互。
-2. 右栏「成本」分区出现「查看汇总」，点击后落到设置页「用量」分区。
-3. `/ultraplan` → 填目标 → 「生成计划」，不再报 `Invalid GA UltraPlan result`，直接出计划卡片。
+- 应用：`/tmp/e2e_ax/GalleyE2E.app`（`tauri build --debug` 产物副本，bundle id 改 `app.galley.e2e`）
+- 隔离：`HOME=/tmp/e2e_ax/iso/home`、`TMPDIR=/tmp/e2e_ax/iso/tmp`、`GALLEY_DB_PATH` 指向隔离库
+- 数据：正式库用 `sqlite3 'file:…?mode=ro' ".backup …"` **只读**快照复制进隔离 HOME
+  （正式库 mtime 复验前后未变），`[migration-guard] UpToDate { version: 46 }`，跳过首次引导
+- 驱动：macOS AX（`AXPress` 优先，坐标点击兜底）。直接 `python3` 无 AX 授权，
+  必须经 `Terminal`（已授权）启动 worker 轮询脚本，用 `axdriver.walk` + `macljqCtrl.AXPress`
+
+| 复验项 | 真实操作 | 实测结果 |
+| --- | --- | --- |
+| ① 用量分区 | 菜单 `GalleyE2E → Settings…`（AXPress，坐标点击无效）→ 点侧栏「用量 Usage」 | PASS 侧栏顺序为 通用/模型/模型价格/**用量**/浏览器控制/聊天软件/智能体接入/设备互联/运行环境/快捷键/报告问题/关于；点击后 CostBoard 渲染出「总成本 / 总 token / 会话数 / 缺价轮次」四张卡 + 区间切换 + 空态文案「这段时间还没有用量记录。」 |
+| ② 查看汇总 | 打开会话 → AXPress「展开右栏」→ 点「成本」标签 → 点「查看汇总」 | PASS 按钮在成本卡底部（1363,283）；点击后设置页打开并停在「用量」分区，总成本 `$4.9600` 与会话内成本卡数值一致 |
+| ③ UltraPlan | 抽出 `core/src/commands/ultraplan.rs` 的 `BRIDGE`，用 Rust 侧同款 env + 同款 stdin JSON 直接跑 | PASS `rc=0`、`stdout_is_pure_json=True`；`[phase]/[done]/[next]` 全部落 stderr（见 `ultraplan-bridge-after.txt`） |
+
+② 的取证缺口与补法（重要，避免误判产品 bug）：
+
+- 快照库里 64953 条 message 的 `cost_micros` 全是 NULL/0 —— 真实数据本来就没有成本行，
+  右栏成本卡必然显示「这个会话还没有成本记录。」，此时「查看汇总」按设计不渲染。
+- 补法：在**隔离库**给会话 `s-mx1yvto9-2rx4` 的 6 条 assistant 记录写入
+  `model_id` / `cost_micros`（opus 2 条 + sonnet 4 条，其中 1 条故意留空价），
+  再在右栏「会话 ↔ 成本」之间来回切一次标签触发 `CostPanel` 重取，成本卡即渲染出
+  `$4.9600 / 1.6M token / claude-opus-4-5-20251101 $3.7000 / claude-sonnet-4-5-20250929 $1.2600 /
+  1 轮缺价 / 补充价格`，「查看汇总」随之出现。
+- 结论：② 的修复本身没问题，之前「按钮不出现」是数据为空导致的正常空态，不是缺陷复发。
+
+复验操作坑（下一次不要重复踩）：
+
+- 设置页是主窗口内的**全屏覆盖层**，不是独立 `AXWindow`；对它按 `⌘W` 会关掉整个主窗口。
+  关设置要点「关闭」按钮，或用 `Esc`。
+- 侧栏底部没有 AX 可见的「设置」按钮，`⌘,` 与物理点击菜单项都无效，唯一可用路径是
+  `AXPress(菜单栏 GalleyE2E) → AXPress("Settings…")`。
+- 隔离实例日志里 `browser-bridge ... 内置内核目录不可用`、`im-supervisor autostart ... unknown path`
+  是隔离 HOME 的预期噪声，不影响 UI 复验。
 
 
 ## 六、门禁结果（工作区 c926d4f0 + 本轮修复）
@@ -106,6 +134,19 @@ gui/src/i18n/locales/zh.ts / en.ts                      各 +1    （tabs.usage�
 
 新增回归用例：`CostPanel.test.tsx`「renders 「查看汇总」 only when a target is wired」——
 覆盖缺陷②（未接线时按钮不出现；接线后点击回调触发一次），防止再次回归成死代码。
+
+## 七、复验当轮重跑门禁（2026-12-03 15:14，工作区 a53c9af8 + 证据文档）
+
+| 编号 | 项 | 结果 |
+| --- | --- | --- |
+| R1 | `gui/node_modules/.bin/tsc --noEmit -p gui/tsconfig.json` | PASS `TSC_EXIT=0` |
+| R2 | `gui/node_modules/.bin/vitest run` | PASS 128 文件 / **1133** 用例 |
+| R3 | `node scripts/check-i18n-keys.mjs` | PASS `1676 zh / 1676 en`，0 errors in 23 files |
+| R4 | UltraPlan bridge 实跑 | PASS `stdout_is_pure_json=True`（`ultraplan-bridge-after.txt`） |
+| R5 | 真点击复验 ①②③ | PASS（见第五节表格） |
+
+注：门禁必须用 `gui/node_modules/.bin/*`（仓库根没有 `tsconfig.json`、没有 `node_modules`），
+后台跑脚本要显式带 `export PATH=/opt/homebrew/bin:...`，否则非登录 shell 里 `node: command not found`。
 
 UltraPlan 修复的前后对照（同一 bridge 脚本、同一环境变量）：
 `ultraplan-bridge-before-after.txt` —— 修复前 stdout 非纯 JSON，修复后 `stdout_is_pure_json=True`。

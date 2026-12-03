@@ -1,0 +1,15 @@
+===== AFTER (实跑取证 2026-12-03T15:03:49) =====
+code root : /Users/mac/Documents/Dev/galley/managed-ga/code
+env       : GALLEY_GA_CODE_ROOT / GALLEY_GA_STATE_ROOT / GA_ULTRAPLAN_RUNDIR / GA_ULTRAPLAN_DAEMON=1 / GA_ULTRAPLAN_BROWSER=0
+stdin     : {"goal":"E2E 验收 bridge stdout 纯净性","tasks":["现状梳理","接线补齐"]}
+rc        : 0
+stdout_is_pure_json : True
+--- stdout (全量) ---
+{"sessionId": "36e03d6c95cc449690ca128323409ccc", "phases": [{"name": "1", "desc": "现状梳理", "status": "done", "on": false, "children": [], "tasks": [], "ops": []}, {"name": "2", "desc": "接线补齐", "status": "done", "on": false, "children": [], "tasks": [], "ops": []}]}
+--- stderr (进度行全部落在这里) ---
+[phase] 1 - 现状梳理
+[done] 1 (0.0s)
+[next] Main agent must continue orchestration or stop; do not take over task work.
+[phase] 2 - 接线补齐
+[done] 2 (0.0s)
+[next] Main agent must continue orchestration or stop; do not take over task work.
