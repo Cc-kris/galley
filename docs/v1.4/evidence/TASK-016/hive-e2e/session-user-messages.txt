@@ -1,0 +1,12 @@
+[2026-12-03T10:13:47+00:00] msg_s-mx7edch2-ktow_0_user
+  ping: 只回复收到两个字
+
+[2026-12-03T10:20:04+00:00] msg_s-mx7edch2-ktow_1_user
+  /hive workers=3
+
+[2026-12-03T10:29:48+00:00] msg_s-mx7edch2-ktow_5_user
+  /hive 统计 /tmp/e2e_ax 下目录数量 workers=3
+
+[2026-12-03T10:42:39+00:00] msg_s-mx7edch2-ktow_6_user
+  集群目标：并行两路，A 路统计 /tmp/e2e_ax 下的目录数量，B 路报告当前使用的 python3 版本；两路各输出一句话结论。worker 配额 2。终止条件：两路都返回结果即结束。时间预算 8 分钟。参数已齐，现在立即启动，不要再追问。
+

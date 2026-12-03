@@ -8,6 +8,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ComposerModeEyebrow } from "@/components/conversation/ComposerModeEyebrow";
 import {
   composeModeArgTail,
+  composeModeInvocationArg,
   type ModeParams,
   type ModeParamValue,
 } from "@/components/conversation/composer-mode-model";
@@ -177,6 +178,28 @@ describe("ComposerModeEyebrow", () => {
   it("composeModeArgTail: hive falls back to 3 workers when unset", () => {
     expect(composeModeArgTail("hive", {})).toBe("workers=3");
     expect(composeModeArgTail("hive", { workers: 5 })).toBe("workers=5");
+  });
+
+  it("composeModeInvocationArg: keeps the composer draft as the hive goal", () => {
+    // Regression: the draft used to be dropped, leaving `/hive workers=3`
+    // with no cluster goal at all (real-instance E2E 2026-12-03).
+    expect(composeModeInvocationArg("hive", {}, "", "统计 /tmp 目录数")).toBe(
+      "统计 /tmp 目录数 workers=3",
+    );
+    expect(
+      composeModeInvocationArg("hive", { workers: 5 }, "目标 A", "补充说明"),
+    ).toBe("目标 A 补充说明 workers=5");
+  });
+
+  it("composeModeInvocationArg: folds each source once, skipping blanks", () => {
+    expect(composeModeInvocationArg("hive", {}, "  ", "  ")).toBe("workers=3");
+    expect(composeModeInvocationArg("morphling", { target: "" }, "", "看看这个仓库")).toBe(
+      "看看这个仓库",
+    );
+    expect(
+      composeModeInvocationArg("morphling", { target: "" }, "github.com/x", ""),
+    ).toBe("github.com/x");
+    expect(composeModeInvocationArg("autorun", { seed: null }, "", "")).toBe("");
   });
 
   it("composeModeArgTail: drops empty optional values, keeps filled ones", () => {

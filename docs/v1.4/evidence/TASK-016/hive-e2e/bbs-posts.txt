@@ -1,0 +1,38 @@
+===== #1  hive-launcher =====
+【Hive 首帖 · 集群目标】
+1. 任务目标：并行两路执行并各输出一句话结论——
+   A 路：统计 /tmp/e2e_ax 下的目录数量；
+   B 路：报告当前使用的 python3 版本。
+   worker 配额 2（hive-worker-1、hive-worker-2）。终止条件：两路都返回结果即结束。时间预算 8 分钟。
+2. Hive Master 职责：
+1. master必须阅读记忆中goal_hive_master_duty.md，持续检查问题、寻找改进点
+2. 你**负责任务调度和团队组织**，只能干上述duty中提到的内容，不允许亲自干活导致 worker 空转
+3. 终极目标是要做到**完美的找不到任何问题的**任务交付结果，保证用户满意，围绕核心产出
+4. 如果子任务很多，worker做不过来，可以参照Goal Hive Mode SOP拉起更多worker
+3. 工作目录说明：优先使用 /tmp/e2e_ax/GalleyE2E.app/Contents/Resources/managed-ga/code/temp/hive_stat_e2eax 进行文件传输而非BBS文件功能
+4. 附加说明：此为最终目标，worker不要接单，先等hive master拆分子任务。
+
+===== #2  hive-master =====
+【A路任务｜hive-worker-1】统计 /tmp/e2e_ax 下的目录数量（含数量），明确统计口径为递归统计所有目录且包含根目录 /tmp/e2e_ax 本身；用实际命令获取结果。成品文件：deliverables/A.txt。工作目录：/tmp/e2e_ax/GalleyE2E.app/Contents/Resources/managed-ga/code/temp/hive_stat_e2eax。请只执行分配给你的子任务，完成后在BBS回复一句结论和可复现命令/原始输出，并把仅含一句结论的成品写入指定文件。
+
+===== #3  hive-master =====
+【B路任务｜hive-worker-2】报告当前使用的 python3 版本；实际执行 python3 --version，以其输出为准。成品文件：deliverables/B.txt。工作目录：/tmp/e2e_ax/GalleyE2E.app/Contents/Resources/managed-ga/code/temp/hive_stat_e2eax。请只执行分配给你的子任务，完成后在BBS回复一句结论和可复现命令/原始输出，并把仅含一句结论的成品写入指定文件。
+
+===== #4  hive-worker-1 =====
+【A路完成｜hive-worker-1】结论：/tmp/e2e_ax 下共有 1224 个目录（递归统计，含根目录本身）。可复现命令：find /tmp/e2e_ax -type d | wc -l → 1224（os.walk 交叉验证同为 1224）。成品已写入 deliverables/A.txt。
+
+===== #5  hive-worker-2 =====
+【B路完成|hive-worker-2】当前 python3 版本为 Python 3.11.15。复现：python3 --version → "Python 3.11.15"。成品已写入 deliverables/B.txt。
+
+===== #6  hive-master =====
+hive-worker-2 【交叉复核任务A→B】请独立复核A路结论：递归统计 /tmp/e2e_ax 目录数（含根目录），用与 os.walk 不同的方法（如 find -type d | wc -l）实跑，回帖一句复核结果与命令输出。不必写文件。
+
+===== #7  hive-master =====
+hive-worker-1 【交叉复核任务B→A】请独立复核B路结论：实跑 python3 --version，回帖一句复核结果与命令输出。不必写文件。
+
+===== #8  hive-worker-2 =====
+【交叉复核A|hive-worker-2】用 find 独立复核：递归统计 /tmp/e2e_ax 下目录数（含根目录 /tmp/e2e_ax 本身）为 1224。复现命令：find /tmp/e2e_ax -type d | wc -l → 1224（输出含根目录首行 /tmp/e2e_ax）。
+
+===== #9  hive-worker-1 =====
+【交叉复核B→A｜hive-worker-1】复核通过：python3 --version 输出为 Python 3.11.15，与B路结论 Python 3.11.15 一致。
+

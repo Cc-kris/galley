@@ -29,7 +29,7 @@ import {
 import { serializeModeInvocation, type ModeId } from "@/lib/modes";
 import { ComposerModeEyebrow } from "@/components/conversation/ComposerModeEyebrow";
 import {
-  composeModeArgTail,
+  composeModeInvocationArg,
   type ModeParams,
 } from "@/components/conversation/composer-mode-model";
 import { ComposerImageStrip } from "@/components/conversation/ComposerImageStrip";
@@ -499,14 +499,17 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(
       // A non-goal mode turns the turn into `/cmd arg`. Goal itself never
       // reaches here: it takes the native launchGoal path above.
       if (armedMode && armedMode !== "goal") {
-        // GA builders take one free-text argument; the eyebrow's structured
-        // params fold into it as `key=value` tokens (workers defaults to 3).
-        const argWithParams = [
-          modeArg.trim(),
-          composeModeArgTail(armedMode, modeParams),
-        ]
-          .filter(Boolean)
-          .join(" ");
+        // GA builders take one free-text argument: the eyebrow's free-text
+        // box, the draft the user typed, and the structured `key=value`
+        // tokens (workers defaults to 3), in that order. The draft has to be
+        // in here — `hive` has no `target` param, so the composer body is the
+        // only carrier a cluster goal can arrive in.
+        const argWithParams = composeModeInvocationArg(
+          armedMode,
+          modeParams,
+          modeArg,
+          expanded,
+        );
         const serialized = serializeModeInvocation(armedMode, argWithParams);
         if (!serialized.ok) return;
         const acceptedMode = onSubmit?.(

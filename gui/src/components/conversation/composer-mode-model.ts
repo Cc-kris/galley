@@ -65,6 +65,31 @@ export const MODE_PARAM_SPECS: Record<ModeId, readonly ModeParamSpec[]> = {
   ],
 };
 
+/**
+ * Fold the armed invocation into the single free-text argument GA expects.
+ *
+ * Three sources contribute, in reading order: the eyebrow's free-text
+ * parameter box (`modeArg`), the composer draft the user typed, and the
+ * structured `key=value` tokens. The draft must be here — for `hive` there
+ * is no `target` param at all, so the composer body is the only place a
+ * cluster goal can come from; dropping it left `/hive workers=3` with no
+ * objective at all.
+ */
+export function composeModeInvocationArg(
+  mode: ModeId,
+  params: ModeParams,
+  modeArg: string,
+  draft: string,
+): string {
+  return [
+    (modeArg ?? "").trim(),
+    (draft ?? "").trim(),
+    composeModeArgTail(mode, params),
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
 export function composeModeArgTail(mode: ModeId, params: ModeParams): string {
   if (mode === "goal") return "";
   const tokens: string[] = [];
