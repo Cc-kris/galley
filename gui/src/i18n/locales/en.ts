@@ -830,6 +830,7 @@ export const enCopy: AppCopy = {
       runtime: { label: "Runtime", helper: "运行环境", title: "Runtime" },
       models: { label: "Models", helper: "模型", title: "Models" },
       prices: { label: "Pricing", helper: "Model pricing", title: "Model pricing" },
+      usage: { label: "Usage", helper: "用量", title: "Usage" },
       agent: { label: "Agent", helper: "智能体接入", title: "Agent" },
       im: { label: "Channels", helper: "Messaging", title: "Channels" },
       p2p: { label: "Device Mesh", helper: "设备互联", title: "Device Mesh" },

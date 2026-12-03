@@ -10,9 +10,9 @@
 | TASK-002 | 模型价格表读写命令与内置价目 | P0 | 后端接口卡 | TASK-001 未实现 | `core/src/db/pricing.rs`、`core/src/commands/*.rs` | 已完成（a485e9b4） |
 | TASK-003 | 成本计算与缺价标记（写入时快照） | P0 | 后端接口卡 | TASK-001/002 未实现 | `core/src/db/message_cost.rs` | 已完成（a485e9b4） |
 | TASK-004 | 会话成本明细查询命令 | P0 | 后端接口卡 | TASK-003 未实现 | `core/src/db/cost_query.rs` | 已完成（a485e9b4） |
-| TASK-005 | 跨会话汇总查询与成本看板页面 | P0 | 页面卡 | TASK-004 未实现 | `core/src/db/cost_summary.rs`、`gui/src/components/conversation/workspace/CostPanel.tsx` | 已完成（71dd4919） |
+| TASK-005 | 跨会话汇总查询与成本看板页面 | P0 | 页面卡 | TASK-004 未实现 | `core/src/db/cost_summary.rs`、`gui/src/components/conversation/workspace/CostPanel.tsx`、`settings/SettingsUsage.tsx` | 已完成（71dd4919；**2026-12-03 E2E 补接线**：`CostBoard` 原为无 import 的死代码，现由设置页「用量」分区挂载，`evidence/E2E-V14-FIX`） |
 | TASK-006 | 右栏工作区外壳与四分区标签 | P0 | 页面卡 | 无 | `gui/src/components/layout/RightRail*.tsx` | 已完成（19fe22bd） |
-| TASK-007 | 右栏成本分区 | P0 | 页面卡 | TASK-005/006 未实现 | `workspace/CostPanel.tsx` | 已完成（af6e86bb） |
+| TASK-007 | 右栏成本分区 | P0 | 页面卡 | TASK-005/006 未实现 | `workspace/CostPanel.tsx`、`screens/MainView.tsx` | 已完成（af6e86bb；**2026-12-03 E2E 补接线**：`onViewSummary` 未透传导致「查看汇总」恒不渲染，现由 `MainView.onOpenUsageBoard` → 设置页用量分区，`evidence/E2E-V14-FIX`） |
 | TASK-008 | 工作区注册表、文件树与任务/会话分区 | P1 | 页面卡 | TASK-006 未实现 | `workspace/WorkspacePanel.tsx`、`core/src/db/project.rs` | 已完成（06ff651e） |
 | TASK-009 | 斜杠命令注册表与输入补全菜单 | P0 | 页面卡 | TASK-013 未实现（共用注册表） | `gui/src/lib/slash-commands.ts`、`ComposerSlashMenu.tsx` | 已完成（9fbec7dd） |
 | TASK-010 | `/continue` 继续上次中断任务 | P0 | 功能卡 | TASK-009 未实现 | `gui/src/lib/continue-intent.ts`、`core/src/commands/session.rs` | 已完成（185bfca4） |
@@ -36,7 +36,7 @@
 | TASK-028 | `/scheduler` 定时任务斜杠命令（D-05） | P1 | 功能卡 | TASK-009 已完成（斜杠注册表就绪） | `gui/src/lib/slash-commands.ts`、`gui/src/lib/slash-actions.ts`（仅新增 `scheduler` 分支）、`slash-commands.test.ts`/`slash-actions.test.ts`（新增用例） | 已验收（00a2e04c，23/23 + 28/28 测试全绿） |
 | TASK-029 | 模式菜单 GA 运行时置灰与提示（D-12） | P1 | 页面卡 | TASK-013 已验收（`MODE_IDS`/`requires:"ga-runtime"` 契约）、TASK-014 已验收 | `gui/src/lib/modes.ts`、`gui/src/components/conversation/ComposerModeMenu.tsx`、`ComposerModeMenu.test.tsx` | 已验收（b0844b67，4/4 单测全绿；tooltip 文案「需要 GA 运行时」） |
 | TASK-030 | Agent BBS 公告板面板与未读标记（D-07） | P2 | 页面卡 | 无（GA 侧 `agent_bbs.py` 已就绪，GUI 从零搭建） | `gui/src/lib/agent-bbs.ts`、`gui/src/lib/agent-bbs.test.ts`、`gui/src/components/conversation/AgentBbsDialog.tsx`、`AgentBbsDialog.test.tsx`、`core/src/commands/agent_bbs.rs`、`core/src/db/agent_bbs.rs` | 已验收（00a2e04c，2+2 单测全绿；Rust `cargo test` 全绿） |
-| TASK-031 | UltraPlan 计划卡片与回灌（D-08） | P2 | 页面卡 | 无（GA 侧 `ga_ultraplan.py` 已就绪，GUI 从零搭建） | `gui/src/lib/ultraplan.ts`、`gui/src/lib/ultraplan.test.ts`、`gui/src/components/conversation/UltraplanDialog.tsx`、`UltraplanDialog.test.tsx`、`core/src/commands/ultraplan.rs` | 已验收（00a2e04c，2+2 单测全绿；Rust `cargo test` 全绿） |
+| TASK-031 | UltraPlan 计划卡片与回灌（D-08） | P2 | 页面卡 | 无（GA 侧 `ga_ultraplan.py` 已就绪，GUI 从零搭建） | `gui/src/lib/ultraplan.ts`、`gui/src/lib/ultraplan.test.ts`、`gui/src/components/conversation/UltraplanDialog.tsx`、`UltraplanDialog.test.tsx`、`core/src/commands/ultraplan.rs` | 已验收（00a2e04c，2+2 单测全绿；Rust `cargo test` 全绿；**2026-12-03 E2E 修真实点击缺陷**：BRIDGE 的 `[phase]/[done]` 诊断行污染 stdout 致 `Invalid GA UltraPlan result`，已改 `redirect_stdout(sys.stderr)`，`evidence/E2E-V14-FIX/ultraplan-bridge-before-after.txt`） |
 | TASK-032 | 成本汇总 CSV/JSON 导出（B-12） | P2 | 页面卡 | TASK-005 已完成（成本数据链路已通） | `gui/src/lib/cost-export.ts`、`gui/src/lib/cost-export.test.ts`、`gui/src/components/conversation/workspace/CostExportDialog.tsx`、`core/src/commands/cost.rs`（仅新增 `export_cost_summary`） | 已验收（b0844b67，3/3 单测全绿；cost-export 导出「csv」分支已实现） |
 
 ## 批次建议

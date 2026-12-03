@@ -1,4 +1,5 @@
 import {
+  ChartBar,
   ChatCircleText,
   Cpu,
   Devices,
@@ -72,6 +73,12 @@ export function SettingsSidebar({
             Icon={CurrencyDollar}
             {...labelsFor(tabCopy.prices)}
             onClick={() => onChange("prices")}
+          />
+          <SettingsTabButton
+            active={tab === "usage"}
+            Icon={ChartBar}
+            {...labelsFor(tabCopy.usage)}
+            onClick={() => onChange("usage")}
           />
           {showBrowserTab && (
             <SettingsTabButton

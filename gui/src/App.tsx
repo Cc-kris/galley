@@ -898,6 +898,7 @@ function App() {
                     llms={llms}
                     llmConfigHint={llmConfigHint}
                     onConfigureModels={openModelConfigFromSwitcher}
+                    onOpenUsageBoard={() => openSettings("usage")}
                     requiresModelConfig={requiresManagedModelConfig}
                     onSelectLLM={(idx) => {
                       if (!activeSessionId) return;

@@ -132,6 +132,19 @@ describe("CostPanel", () => {
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
 
+  it("renders 「查看汇总」 only when a target is wired, and calls it on click", () => {
+    // Regression for the v1.4 E2E finding: MainView never passed onViewSummary, so
+    // the link was permanently absent and the rail-to-board route dead-ended.
+    const { unmount } = render(<CostPanelView status="ready" cost={cost()} />);
+    expect(screen.queryByText("查看汇总")).toBeNull();
+    unmount();
+
+    const onViewSummary = vi.fn();
+    render(<CostPanelView status="ready" cost={cost()} onViewSummary={onViewSummary} />);
+    fireEvent.click(screen.getByText("查看汇总"));
+    expect(onViewSummary).toHaveBeenCalledTimes(1);
+  });
+
   it("renders the empty state when the command answers null", async () => {
     vi.useFakeTimers();
     render(<CostPanel sessionId="gone" messageCount={0} fetcher={() => Promise.resolve(null)} />);

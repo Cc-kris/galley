@@ -3,6 +3,7 @@ export type SettingsTab =
   | "runtime"
   | "models"
   | "prices"
+  | "usage"
   | "integration"
   | "p2p"
   | "im"

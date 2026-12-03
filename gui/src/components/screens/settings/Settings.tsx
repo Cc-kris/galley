@@ -9,6 +9,7 @@ import { P2PSection } from "@/components/screens/settings/P2PSection";
 import { SettingsIntegration } from "@/components/screens/settings/SettingsIntegration";
 import { SettingsModels } from "@/components/screens/settings/SettingsModels";
 import { SettingsPrices } from "@/components/screens/settings/SettingsPrices";
+import { SettingsUsage } from "@/components/screens/settings/SettingsUsage";
 import { SettingsRuntime } from "@/components/screens/settings/SettingsRuntime";
 import { SettingsFeedback } from "@/components/screens/settings/SettingsFeedback";
 import { SettingsSidebar } from "@/components/screens/settings/SettingsSidebar";
@@ -265,6 +266,7 @@ export function Settings({
                 <SettingsModels activeRuntimeKind={activeRuntimeKind} />
               )}
               {tab === "prices" && <SettingsPrices />}
+              {tab === "usage" && <SettingsUsage />}
               {tab === "integration" && <SettingsIntegration />}
               {tab === "p2p" && <P2PSection />}
               {showImTab && tab === "im" && (

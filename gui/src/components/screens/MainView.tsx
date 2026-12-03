@@ -107,6 +107,9 @@ export interface MainViewProps {
   llmConfigHint?: string;
   /** Opens Settings -> Models from the Composer model dropdown. */
   onConfigureModels?: () => void;
+  /** Opens Settings -> Usage (the full cost board). Backs the right rail's
+   * 「查看汇总」 link (TASK-007 → TASK-005); without it the link never renders. */
+  onOpenUsageBoard?: () => void;
   /** When true, submitting opens Models instead of sending to the bridge. */
   requiresModelConfig?: boolean;
   /** Fallback for pre-bridge / dev when `llms` is empty. */
@@ -202,6 +205,7 @@ function MainViewContent({
   onSelectLLM,
   llmConfigHint,
   onConfigureModels,
+  onOpenUsageBoard,
   requiresModelConfig = false,
   onOpenLLMSwitcher,
   reasoningEffort,
@@ -748,7 +752,13 @@ function MainViewContent({
       <RightRail
         focusSignal={workspaceFocusTick}
         panels={{
-          cost: <CostPanel sessionId={activeSessionId ?? null} messageCount={turns.length} />,
+          cost: (
+            <CostPanel
+              sessionId={activeSessionId ?? null}
+              messageCount={turns.length}
+              onViewSummary={onOpenUsageBoard}
+            />
+          ),
           workspace: <WorkspacePanel />,
           task: <TaskPanel />,
           session: <SessionRailPanel />,

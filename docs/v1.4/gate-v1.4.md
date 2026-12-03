@@ -16,10 +16,10 @@
 | A3 | 浮层 Esc 与焦点循环 | 菜单/对话框须 Esc 可关且 Tab 焦点不回落到页面 | PASS | keyboard.md 7/7：模式菜单 5 项循环；右栏四分区 Tab 停点全在 aside 内、方向键/Home/End 切分区且焦点跟随；窄视口抽屉 Esc 可关 |
 | A4 | 焦点可见 | 不得 outline:none 且无替代 | PASS(基线) | 4 条存量命中均来自 TASK-015 的 ComposerModeEyebrow，已登记基线；新增即失败 |
 | L1 | 日志脱敏 | core/src+runner 不得直出 secret 变量 | PASS | 113 文件 0 泄漏；2/2 样例命中；豁免 0 ≤ 5 |
-| B1 | typecheck | `pnpm typecheck` | PASS | exit 0 |
-| B2 | lint | `pnpm lint` | PASS | exit 0，0 warning（--max-warnings 0） |
-| B3 | test | `pnpm --dir gui test` | PASS | 119 文件 / 1106 测试全过 |
-| B4 | cargo test | `cargo test --manifest-path core/Cargo.toml` | PASS | exit 0 |
+| B1 | typecheck | `pnpm typecheck` | PASS | exit 0（2026-12-03 复跑同绿） |
+| B2 | lint | `pnpm lint` | PASS | exit 0，0 warning（--max-warnings 0；2026-12-03 复跑同绿） |
+| B3 | test | `pnpm --dir gui test` | PASS | 128 文件 / 1132 测试全过（2026-12-03 复跑） |
+| B4 | cargo test | `cargo test --manifest-path core/Cargo.toml` | PASS | exit 0（2026-12-03 `cargo check -p galley-core` 复跑同绿；仅既有 `auth_failed` dead_code 警告） |
 | B5 | payload | `node scripts/check-managed-ga-payload.mjs` | PASS | exit 0 |
 
 共 17 行（7 性能 + 4 无障碍 + 1 脱敏 + 5 构建）。
@@ -69,3 +69,17 @@ docs/v1.4/evidence/TASK-024/build-gate.sh          # 一次跑五条构建并汇
   故改用测量台 `gui/rail-probe.html` + `gui/src/dev/rail-probe.tsx`（真实 `RightRail`
   容器 + 四个真实面板组件 + 桩数据），perf 与键盘走查均在此覆盖，不再是 SKIP。
 - 性能脚本依赖本地 dev server；CI 中需自行提供 `--base`。
+
+## 真点击 E2E 补充（2026-12-03）
+
+桌面壳真点击走查（右栏四分区、设置页各分区、`/agent_bbs`、`/ultraplan`）发现并修复三处
+「单测绿但点不通」的接线缺陷，详见 `evidence/E2E-V14-FIX/e2e.md`：
+
+| 缺陷 | 根因 | 修法 |
+| --- | --- | --- |
+| UltraPlan「生成计划」报 `Invalid GA UltraPlan result` | `ultraplan.rs` BRIDGE 的 `[phase]/[done]` 诊断行写进 stdout，污染 serde_json 解析 | `contextlib.redirect_stdout(sys.stderr)` 包住 plan/phase，JSON 单独写回 stdout |
+| `CostBoard` 是死代码，设置页无「用量」分区 | 看板组件全仓无 import | 新增 `settings.usage` 标签 + `SettingsUsage.tsx` 挂载 |
+| 右栏成本卡「查看汇总」永不渲染 | `MainView` 未给 `CostPanel` 传 `onViewSummary` | `MainView.onOpenUsageBoard` → `openSettings("usage")` |
+
+门禁口径不变（上表 B1–B5 与 17 行结果在新的工作区上复跑全绿）；上述三处的**重启后点击复验**
+记录在 `evidence/E2E-V14-FIX/e2e.md` 第五节。

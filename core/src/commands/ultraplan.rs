@@ -2,8 +2,15 @@ use super::*;
 use sqlx::types::Uuid;
 use std::process::Stdio;
 
+// The bridge must leave stdout carrying one JSON document and nothing else:
+// `ga_ultraplan.plan()` / `phase()` print progress lines (`[phase] 1 - x`,
+// `[done] 1`, `[next] ...`) through `print()`, which would otherwise land in
+// front of the payload and break the `serde_json::from_slice` below with
+// "expected value at line 1 column 2". Those lines are diagnostics, so they
+// are redirected onto stderr for the duration of the GA calls and the result
+// is written to the real stdout at the end.
 const BRIDGE: &str = r#"
-import importlib.util, json, os, sys, uuid
+import contextlib, importlib.util, json, os, sys, uuid
 path = os.path.join(os.environ['GALLEY_GA_CODE_ROOT'], 'assets', 'ga_ultraplan.py')
 spec = importlib.util.spec_from_file_location('galley_ga_ultraplan', path)
 module = importlib.util.module_from_spec(spec)
@@ -11,11 +18,15 @@ sys.modules[spec.name] = module
 spec.loader.exec_module(module)
 rundir = os.environ['GA_ULTRAPLAN_RUNDIR']
 goal = json.load(sys.stdin)
-module.plan(rundir)
-for index, title in enumerate(goal['tasks'], 1):
-    with module.phase(str(index), title):
-        pass
-print(json.dumps({'sessionId': uuid.uuid4().hex, 'phases': module._phases}, ensure_ascii=False))
+out = sys.stdout
+with contextlib.redirect_stdout(sys.stderr):
+    module.plan(rundir)
+    for index, title in enumerate(goal['tasks'], 1):
+        with module.phase(str(index), title):
+            pass
+    result = {'sessionId': uuid.uuid4().hex, 'phases': module._phases}
+out.write(json.dumps(result, ensure_ascii=False) + '\n')
+out.flush()
 "#;
 
 #[tauri::command]

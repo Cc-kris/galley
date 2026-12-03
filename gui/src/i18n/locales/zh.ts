@@ -813,6 +813,7 @@ export const zhCopy = {
       runtime: { label: "Runtime", helper: "运行环境", title: "运行环境" },
       models: { label: "Models", helper: "模型", title: "模型" },
       prices: { label: "Pricing", helper: "模型价格", title: "模型价格" },
+      usage: { label: "Usage", helper: "用量", title: "用量" },
       agent: { label: "Agent", helper: "智能体接入", title: "智能体接入" },
       im: { label: "Channels", helper: "聊天软件", title: "聊天软件" },
       p2p: { label: "Device Mesh", helper: "设备互联", title: "设备互联" },

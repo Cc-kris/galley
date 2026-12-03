@@ -1,0 +1,26 @@
+===== BEFORE  HEAD c926d4f0 =====
+rc=0  stdout_is_pure_json=False
+--- stdout (first 400 chars) ---
+[phase] 1 - 现状梳理
+[done] 1 (0.0s)
+[next] Main agent must continue orchestration or stop; do not take over task work.
+[phase] 2 - 接线补齐
+[done] 2 (0.0s)
+[next] Main agent must continue orchestration or stop; do not take over task work.
+{"sessionId": "1008024e8cdd4da3acf67893bea51ef9", "phases": [{"name": "1", "desc": "现状梳理", "status": "done", "on": false, "children": [], "tasks": [], "ops": []}, {"nam
+--- stderr (last 300) ---
+
+
+===== AFTER   working tree =====
+rc=0  stdout_is_pure_json=True
+--- stdout (first 400 chars) ---
+{"sessionId": "97ffc6afc07b435a923e4a3a32957d76", "phases": [{"name": "1", "desc": "现状梳理", "status": "done", "on": false, "children": [], "tasks": [], "ops": []}, {"name": "2", "desc": "接线补齐", "status": "done", "on": false, "children": [], "tasks": [], "ops": []}]}
+
+--- stderr (last 300) ---
+[phase] 1 - 现状梳理
+[done] 1 (0.0s)
+[next] Main agent must continue orchestration or stop; do not take over task work.
+[phase] 2 - 接线补齐
+[done] 2 (0.0s)
+[next] Main agent must continue orchestration or stop; do not take over task work.
+
