@@ -1,0 +1,14 @@
+BEFORE in_settings: False
+viewSummary: 1
+AXPress viewSummary: True
+AFTER in_settings: True
+AXHeading | 设置  2 | 440 170
+AXStaticText | 设置 | 456 182
+-- 用量正文 --
+用量 | 682 249
+总成本 | 699 298
+总 token | 1089 298
+会话数 | 699 363
+缺价轮次 | 1089 363
+val $4.9600 | 711 318
+val $4.9600 | 1281 484

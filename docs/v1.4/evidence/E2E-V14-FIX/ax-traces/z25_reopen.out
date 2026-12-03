@@ -1,0 +1,9 @@
+alive: True
+windows: 1
+conv found: 0
+== 状态A: 右栏/设置 ==
+AXButton | 用量 Usage | 292 192
+AXHeading | 用量  2 | 682 250
+AXStaticText | 用量 | 682 249
+AXRadioGroup | 用量 用量 | 1365 250
+AXStaticText | 总成本 | 699 298

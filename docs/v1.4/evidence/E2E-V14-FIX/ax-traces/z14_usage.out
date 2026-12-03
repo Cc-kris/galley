@@ -1,0 +1,32 @@
+btn found: 1
+AXPress: True
+=== 用量页内容 ===
+AXHeading | 设置  2 | 440 170
+AXStaticText | 设置 | 456 182
+AXButton | 关闭 关闭 | 1453 197
+AXButton | 通用 General | 292 42
+AXButton | 模型 Models | 292 92
+AXButton | 模型价格 Pricing | 292 142
+AXButton | 用量 Usage | 292 192
+AXButton | 浏览器控制 Browser Control | 292 242
+AXButton | 聊天软件 Channels | 292 292
+AXButton | 智能体接入 Agent | 292 354
+AXButton | 设备互联 Device Mesh | 292 404
+AXButton | 运行环境 Runtime | 292 454
+AXButton | 快捷键 Shortcuts | 292 504
+AXButton | 报告问题 Feedback | 292 566
+AXButton | 关于 About | 292 616
+AXHeading | 用量  2 | 682 250
+AXStaticText | 用量 | 682 249
+AXButton | 导出成本 | 1247 250
+AXStaticText | 总成本 | 699 298
+AXStaticText | $0.00 | 703 318
+AXStaticText | 总 token | 1089 298
+AXStaticText | 0 | 1071 318
+AXStaticText | 会话数 | 699 363
+AXStaticText | 0 | 686 383
+AXStaticText | 缺价轮次 | 1089 363
+AXStaticText | 0 | 1071 383
+AXStaticText | 这段时间还没有用量记录。 | 1050 497
+AXStaticText | 按会话记录的价格快照统计；与上游账单可能因四舍五入、缓存计价差异而不同。 | 871 555
+AXTable | search result | 180 1077

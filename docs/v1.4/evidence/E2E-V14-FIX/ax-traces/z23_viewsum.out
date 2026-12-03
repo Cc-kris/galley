@@ -1,0 +1,27 @@
+btn: 0
+AXPress: None
+== 设置窗口侧栏 ==
+AXButton | 复制 复制 | 564 781
+AXButton | 保存 保存 | 590 781
+AXHeading | 设置  2 | 440 170
+AXStaticText | 设置 | 456 182
+AXButton | 通用 General | 292 42
+AXButton | 模型 Models | 292 92
+AXButton | 模型价格 Pricing | 292 142
+AXButton | 用量 Usage | 292 192
+AXButton | 浏览器控制 Browser Control | 292 242
+AXButton | 聊天软件 Channels | 292 292
+AXButton | 智能体接入 Agent | 292 354
+AXButton | 设备互联 Device Mesh | 292 404
+AXButton | 运行环境 Runtime | 292 454
+AXButton | 快捷键 Shortcuts | 292 504
+AXButton | 报告问题 Feedback | 292 566
+AXButton | 关于 About | 292 616
+== 用量页正文关键文本 ==
+AXStaticText | 用量 | 682 249
+AXStaticText | 总成本 | 699 298
+AXStaticText | $4.9600 | 711 318
+AXStaticText | 总 token | 1089 298
+AXStaticText | 会话数 | 699 363
+AXStaticText | 缺价轮次 | 1089 363
+AXStaticText | $4.9600 | 1281 484

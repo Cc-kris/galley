@@ -119,6 +119,17 @@ gui/src/i18n/locales/zh.ts / en.ts                      各 +1    （tabs.usage�
 - 隔离实例日志里 `browser-bridge ... 内置内核目录不可用`、`im-supervisor autostart ... unknown path`
   是隔离 HOME 的预期噪声，不影响 UI 复验。
 
+AX 取证原始输出在该目录的 `ax-traces/`（15 份，worker `res/zNN.out` 原样拷贝）：
+
+| 文件 | 内容 |
+| --- | --- |
+| `z13_axpress.out` | 菜单栏 `Settings…` 的 AXPress 成功、设置页出现 |
+| `z14_usage.out` | 设置侧栏 12 个分区顺序 + 「用量 Usage」按钮 |
+| `z17_sum.out` / `z21_costtab.out` | 右栏标签列表、点开「成本」后的空态文案 |
+| `z22_cost2.out` | 造数后成本卡完整渲染（$4.9600 / 1.6M token / 按模型分行 / 1 轮缺价） |
+| `z23_viewsum.out` | 「查看汇总」按钮存在 |
+| `z27_click.out` | 终局铁证：`AXPress viewSummary: True` → `in_settings: True` → 用量正文 `总成本 $4.9600` |
+
 
 ## 六、门禁结果（工作区 c926d4f0 + 本轮修复）
 

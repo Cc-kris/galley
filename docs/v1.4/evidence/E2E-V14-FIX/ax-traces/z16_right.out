@@ -1,0 +1,64 @@
+total 965
+有设置按钮: False
+== 右栏区域(cx>1100) 文本 ==
+AXButton | 打开 Supervisor SOP 设置 打开 Supervisor SOP 设置 | 1642 71
+AXButton | 打开设置 打开设置 | 1674 71
+AXButton | 展开过程 展开过程 | 1103 -269
+AXHeading | 结论：今天 kiro 账号出错的原因  2 | 1103 -232
+AXStaticText | ：组19「kiro-企业版」成功调用 3756 次 / 消费 42.39 元；ops 错误记录 514 条，其 | 1103 -176
+AXStaticText | 调用 | 1057 -69
+AXStaticText | 消费 | 1205 -69
+AXStaticText | 模型 | 1400 -69
+AXStaticText | 135 | 1054 -25
+AXStaticText | 13.81 元 | 1217 -25
+AXStaticText | opus+sonnet | 1433 -25
+AXStaticText | 2034 | 1061 19
+AXStaticText | 6.03 元 | 1216 19
+AXStaticText | haiku | 1404 19
+AXStaticText | 527 | 1055 63
+AXStaticText | 8.53 元 | 1216 63
+AXStaticText | haiku | 1404 63
+AXStaticText | 977 | 1055 107
+AXStaticText | 13.80 元 | 1219 107
+AXStaticText | haiku | 1404 107
+AXStaticText | 调用 | 1057 -69
+AXStaticText | 135 | 1054 -25
+AXStaticText | 2034 | 1061 19
+AXStaticText | 527 | 1055 63
+AXStaticText | 977 | 1055 107
+AXStaticText | 消费 | 1205 -69
+AXStaticText | 13.81 元 | 1217 -25
+AXStaticText | 6.03 元 | 1216 19
+AXStaticText | 8.53 元 | 1216 63
+AXStaticText | 13.80 元 | 1219 107
+AXStaticText | 模型 | 1400 -69
+AXStaticText | opus+sonnet | 1433 -25
+AXStaticText | haiku | 1404 19
+AXStaticText | haiku | 1404 63
+AXStaticText | haiku | 1404 107
+AXStaticText | 调用 | 1057 -69
+AXStaticText | 消费 | 1205 -69
+AXStaticText | 模型 | 1400 -69
+AXStaticText | 这不是上游返回的 HTTP 403 | 1192 201
+AXStaticText | ，而是上游在 SSE 流中下发 | 1410 201
+AXStaticText | error | 1546 202
+AXStaticText | 事件后，网关自己合成的失败转移码（ | 1110 215
+AXStaticText | UpstreamFailoverError{StatusCode:403} | 1190 230
+AXStaticText | ）。该分支不写日志、不带事件体，所以 ops 里表现为 | 1113 243
+AXStaticText | ，journal 里也查不到 403 行；文案 | 1319 257
+AXStaticText | Recovered upstream error 403 | 1103 272
+AXStaticText | （客户端收到 200 头后收到 SSE error）。另外 184 还有 16 次同根因的流中断续写、126  | 1102 299
+AXStaticText | ：① 给 184（o10.top）降权或找上游核查，它 12:00 后开始密集出错；② 代码侧给合成 403  | 1098 498
+AXButton | 在文件夹中显示 在文件夹中显示 | 1238 558
+AXStaticText | （含证据链与源码行号）；排查方法已沉淀为 | 1417 553
+AXButton | 在文件夹中显示 在文件夹中显示 | 1541 586
+AXStaticText | 并挂到 L1 索引。 | 1101 596
+AXStaticText | ops_error_logs | 1112 653
+AXStaticText | 与 | 1195 652
+AXStaticText | journalctl -u sub2api | 1311 653
+AXStaticText | 聚合 SQL；403 归因由部署版 commit 954cd6e 源码链路 + 「无 event、无日志」特征 | 1098 666
+AXStaticText | ：318 次合成 403 目前只到「上游流内 error 事件」层级，未取到 o10.top 返回的原始 er | 1078 735
+AXStaticText | 开启下复现。 | 1093 749
+AXButton | 跳到第 1 条提问 跳到第 1 条提问 | 1678 147
+AXButton | 发送 发送 | 1637 907
+AXButton | 展开右栏 展开右栏 | 1674 120

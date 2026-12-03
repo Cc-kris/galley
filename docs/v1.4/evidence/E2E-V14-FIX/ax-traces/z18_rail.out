@@ -1,0 +1,42 @@
+total 965
+== 右栏 1 [('展开右栏 展开右栏', 'AXButton', 1674, 120)]
+== 成本 0 []
+== 工作区 3 [('README 改写完成并通过 grep 校验，无赞助商/联系方式/贡献者残留；仓库无 remote，改动仅留在工作区未提交。', 'AXStaticText', 550, 3628), ('全部完成：5 份文档版本统一为 0.4，复审 5 项全 PASS，报告 98 行成稿，提交 db69360，工作区干净。', 'AXStaticText', 527, 3726), ('工作区改动 工作区改动', 'AXCheckBox', 1578, 71)]
+== 任务 62 [('V1.0任务并行开发与验收', 'AXStaticText', 360, 389), ('code review 提示词已落盘并核验（1586 字符提示词块，九项必查逐项命中）；五张角色卡齐全，任务收尾。', 'AXStaticText', 536, 849), ('【定时任务 daily_ga_full_backup】 执行 GA 全量备份任务。 收到本定时任务后第一件事：用 update_working_checkpoi…', 'AXStaticText', 625, 1256), ('定时任务创建 定时任务创建', 'AXImage', 475, 1257), ('已只读确认 Galley 里该任务记录 sched_52c814fcbfce9c … led=1；Galley 定时任务的启停只能在界面里改，故给出操作路径而未…', 'AXStaticText', 593, 1276), ('【定时任务 daily_ga_full_backup】 执行 GA 全量备份任务。 收到本定时任务后第一件事：用 update_working_checkpoi…', 'AXStaticText', 625, 1354)]
+== 会话 3 [('全部验证完成：四项硬证据全绿、真实分支三态冒烟正确、更新后零真断；本会话 41 轮 assistant 未断即为活体证据。SOP 已补两处判据。', 'AXStaticText', 609, 1325), ('opzohub 前端修复会话持续断线排查', 'AXStaticText', 370, 2089), ('排查dsh会话速度慢的原因', 'AXStaticText', 341, 3020)]
+== 展开 2 [('展开过程 展开过程', 'AXButton', 1103, -269), ('展开右栏 展开右栏', 'AXButton', 1674, 120)]
+== 收起 0 []
+== 焦点区域 cx 900-1100 ==
+AXButton | 展开过程 展开过程 | 1103 -269
+AXStaticText | ：组19「kiro-企业版」成功调用 3756 次 / 消费 42.39 元；o | 1103 -176
+AXStaticText | 调用 | 1057 -69
+AXStaticText | 135 | 1054 -25
+AXStaticText | 2034 | 1061 19
+AXStaticText | 527 | 1055 63
+AXStaticText | 977 | 1055 107
+AXStaticText | 调用 | 1057 -69
+AXStaticText | 135 | 1054 -25
+AXStaticText | 2034 | 1061 19
+AXStaticText | 527 | 1055 63
+AXStaticText | 977 | 1055 107
+AXStaticText | 调用 | 1057 -69
+AXStaticText | 。查证后确认： | 1022 201
+AXStaticText | 事件后，网关自己合成的失败转移码（ | 1110 215
+AXStaticText | have error in stream | 890 230
+AXStaticText | → | 1001 229
+AXStaticText | ）。该分支不写日志、不带事件体，所以 ops 里表现为 | 1113 243
+AXStaticText | status=200 + upstream_status_code=403 +  | 941 258
+AXStaticText | Recovered upstream error 403 | 1103 272
+AXStaticText | （客户端收到 200 头后收到 SSE error）。另外 184 还有 16  | 1102 299
+AXStaticText | ：218×59、184×30、174×2 —— 客户端中断，不算上游故障。 | 984 345
+AXStaticText | ：上游拒绝 count_tokens 端点。 | 927 410
+AXStaticText | 字段超 varchar(64)，属 openai 转发链路，与 kiro 无关。 | 1044 442
+AXStaticText | ：① 给 184（o10.top）降权或找上游核查，它 12:00 后开始密集出 | 1098 498
+AXButton | sub2api-kiro-accounts-error-audit-202611 | 1034 553
+AXButton | /Users/mac/Library/Application Support/a | 1041 582
+AXStaticText | 并挂到 L1 索引。 | 1101 596
+AXStaticText | ops_error_logs | 1112 653
+AXStaticText | 聚合 SQL；403 归因由部署版 commit 954cd6e 源码链路 +  | 1098 666
+AXStaticText | ：318 次合成 403 目前只到「上游流内 error 事件」层级，未取到 o | 1078 735
+AXStaticText | LogUpstreamErrorBody | 942 750
+AXStaticText | 开启下复现。 | 1093 749

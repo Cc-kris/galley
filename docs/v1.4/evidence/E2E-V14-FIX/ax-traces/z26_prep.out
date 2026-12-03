@@ -1,0 +1,12 @@
+step0 in_settings: True
+close btn: True True
+step1 in_settings: False
+conv: True
+Click(353,221) pixel change: 0.0%
+[WARN] Click(353,221) 像素变化≈0%, 可能点歪了, 请诊断坐标! 常见错因: 用了裁剪图内坐标却没加裁剪原点(用 CropToScreen), 或对已是物理像素的坐标又做了 *dpi_scale 换算。
+click conv: (np.float64(0.0), <PIL.Image.Image image mode=RGBA size=120x120 at 0x107BE8F10>)
+step2 in_settings: False
+radios: [('成本  True', 1369), ('工作区', 1420), ('任务', 1471), ('会话', 1515)]
+cost tab: True
+viewSummary found: 1 [(1363, 283)]
+

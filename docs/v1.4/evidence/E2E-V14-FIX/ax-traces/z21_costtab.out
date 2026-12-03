@@ -1,0 +1,23 @@
+cost tab: 1
+press True
+== 右栏 cx>1300 全部 ==
+AXGroup | 运行状态 运行状态 | 1413 71
+AXPopUpButton | 浏览器控制服务没能启动 浏览器控制服务没能启动 | 1349 71
+AXPopUpButton | Channels 需要处理 Channels 需要处理 | 1486 71
+AXGroup | 视图与设置 视图与设置 | 1626 71
+AXCheckBox | 工作区改动 工作区改动 | 1578 71
+AXPopUpButton | 显示设置 显示设置 | 1610 71
+AXButton | 打开 Supervisor SOP 设置 打开 Supervisor SOP 设置 | 1642 71
+AXButton | 打开设置 打开设置 | 1674 71
+AXGroup | 提问索引 提问索引 | 1318 456
+AXButton | 跳到第 1 条提问 跳到第 1 条提问 | 1318 143
+AXGroup | 右侧栏 右侧栏 | 1520 532
+AXSplitter | 右侧栏 右侧栏 | 1339 532
+AXTabGroup | 右侧栏 右侧栏 | 1504 111
+AXRadioButton | 成本  True | 1369 111
+AXRadioButton | 工作区 | 1420 111
+AXRadioButton | 任务 | 1471 111
+AXRadioButton | 会话 | 1515 111
+AXButton | 收起右栏 收起右栏 | 1678 111
+AXGroup | 成本 成本 | 1520 550
+AXStaticText | 这个会话还没有成本记录。 | 1415 138

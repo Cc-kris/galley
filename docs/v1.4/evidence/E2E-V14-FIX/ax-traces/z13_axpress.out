@@ -1,0 +1,14 @@
+wins before: 1
+items: [('Settings…', 147, 107), ('Settings...', 0, 1080)]
+AXPress: True
+wins after: 1 [(1480, 920)]
+AXStaticText | 设置 | 456 182
+AXButton | 用量 Usage | 292 192
+AXButton | 浏览器控制 Browser Control | 292 242
+AXButton | 聊天软件 Channels | 292 292
+AXButton | 智能体接入 Agent | 292 354
+AXButton | 设备互联 Device Mesh | 292 404
+AXButton | 运行环境 Runtime | 292 454
+AXButton | 快捷键 Shortcuts | 292 504
+AXButton | 报告问题 Feedback | 292 566
+AXButton | 关于 About | 292 616

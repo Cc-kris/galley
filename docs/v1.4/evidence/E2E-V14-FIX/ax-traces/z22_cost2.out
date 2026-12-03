@@ -1,0 +1,20 @@
+switch to 会话: True True
+switch to 成本: True True
+== 右栏成本面板 ==
+AXButton | 打开 Supervisor SOP 设置 打开 Supervisor SOP 设置 | 1642 71
+AXButton | 打开设置 打开设置 | 1674 71
+AXButton | 跳到第 1 条提问 跳到第 1 条提问 | 1318 143
+AXButton | 收起右栏 收起右栏 | 1678 111
+AXStaticText | 总成本 | 1358 138
+AXStaticText | $4.9600 | 1370 158
+AXStaticText | 总 token | 1546 138
+AXStaticText | 1.6M | 1541 158
+AXStaticText | claude-opus-4-5-20251101 | 1412 189
+AXStaticText | 1.6M | 1632 189
+AXStaticText | $3.7000 | 1676 189
+AXStaticText | claude-sonnet-4-5-20250929 | 1420 209
+AXStaticText | 0 | 1642 209
+AXStaticText | $1.2600 | 1676 209
+AXStaticText | 1 轮缺价 | 1370 243
+AXButton | 补充价格 | 1664 243
+AXButton | 查看汇总 | 1363 283
