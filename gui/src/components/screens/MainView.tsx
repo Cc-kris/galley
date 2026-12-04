@@ -1,5 +1,5 @@
 import { ArrowDown } from "@phosphor-icons/react";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 
 import { AskUserBubble } from "@/components/conversation/AskUserBubble";
 import {
@@ -173,6 +173,15 @@ export interface MainViewProps {
   onTextDropBlocked?: () => void;
   /** Bumped by App when `/workspace` should focus the right rail. */
   workspaceFocusTick?: number;
+  /**
+   * UltraPlan's card. Rendered directly above the Composer, in the same
+   * column, because the plan has to be read and approved against the
+   * conversation it belongs to — a modal covered exactly the context the
+   * decision needs (and forced a dimmed, unreadable backdrop). Stacking it
+   * here means "read → approve → run" stays one column, and the composer
+   * remains usable while the plan is on screen.
+   */
+  planPanel?: ReactNode;
 }
 
 /**
@@ -220,6 +229,7 @@ function MainViewContent({
   imagesEnabled = true,
   onImageBlocked,
   onTextDropBlocked,
+  planPanel,
 }: MainViewProps) {
   const copy = useCopy();
   // Runtime availability, not bridge liveness. Before 2026-12-04 this read
@@ -705,6 +715,10 @@ function MainViewContent({
             conversationWidth === "wide" ? "max-w-[1200px]" : "max-w-[760px]",
           )}
         >
+          {/* The plan sits here, not in a modal: same column as the
+              composer, immediately above the box the approved plan will be
+              executed from. */}
+          {planPanel}
           <Composer
             ref={composerRef}
             key={activeSessionId ?? "main-composer"}

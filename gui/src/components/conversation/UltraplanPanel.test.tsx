@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { invoke } from "@tauri-apps/api/core";
 import { CopyProvider } from "@/lib/i18n";
 import type { Turn } from "@/types/conversation";
-import { UltraplanDialog } from "./UltraplanDialog";
+import { UltraplanPanel } from "./UltraplanPanel";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/plugin-dialog", () => ({ save: vi.fn() }));
@@ -25,7 +25,7 @@ function renderDialog(turns: Turn[] = []) {
   const onRequestPlan = vi.fn();
   const ui = render(
     <CopyProvider language="zh-CN">
-      <UltraplanDialog
+      <UltraplanPanel
         open
         onOpenChange={vi.fn()}
         initialGoal="修复登录"
@@ -38,7 +38,7 @@ function renderDialog(turns: Turn[] = []) {
   return { onExecute, onRequestPlan, ui };
 }
 
-describe("UltraplanDialog", () => {
+describe("UltraplanPanel", () => {
   it("asks the session's model for a plan instead of splitting the goal locally", () => {
     const { onRequestPlan, ui } = renderDialog();
     // No plan before the model answers: the card must not fabricate one.
@@ -52,7 +52,7 @@ describe("UltraplanDialog", () => {
     const reply = ["```ultraplan", "- 定位失败用例", "- 修正会话校验", "```"].join("\n");
     ui.rerender(
       <CopyProvider language="zh-CN">
-        <UltraplanDialog
+        <UltraplanPanel
           open
           onOpenChange={vi.fn()}
           initialGoal="修复登录"
@@ -83,7 +83,7 @@ describe("UltraplanDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "生成计划" }));
     ui.rerender(
       <CopyProvider language="zh-CN">
-        <UltraplanDialog
+        <UltraplanPanel
           open
           onOpenChange={vi.fn()}
           initialGoal="修复登录"
@@ -109,7 +109,7 @@ describe("UltraplanDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "生成计划" }));
     ui.rerender(
       <CopyProvider language="zh-CN">
-        <UltraplanDialog
+        <UltraplanPanel
           open
           onOpenChange={vi.fn()}
           initialGoal="修复登录"

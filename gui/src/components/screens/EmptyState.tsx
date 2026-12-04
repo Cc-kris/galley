@@ -1,5 +1,5 @@
 import { FolderOpen, X } from "@phosphor-icons/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import {
   Composer,
@@ -97,6 +97,12 @@ export interface EmptyStateProps {
   imagesEnabled?: boolean;
   onImageBlocked?: (reason: ImageBlockReason) => void;
   onTextDropBlocked?: () => void;
+  /**
+   * UltraPlan's card, rendered directly above the Composer so the plan is
+   * read and approved against the conversation it belongs to (see the same
+   * prop on MainViewProps for why this is not a modal).
+   */
+  planPanel?: ReactNode;
 }
 
 /**
@@ -134,6 +140,7 @@ export function EmptyState({
   imagesEnabled = true,
   onImageBlocked,
   onTextDropBlocked,
+  planPanel,
 }: EmptyStateProps) {
   const copy = useCopy();
   // Same availability rule as MainView: the GA modes belong to the runtime,
@@ -190,6 +197,7 @@ export function EmptyState({
           onAskAbout={handleAskEpigraph}
         />
 
+        {planPanel}
         <Composer
           ref={composerRef}
           llmDisplayName={llmDisplayName}

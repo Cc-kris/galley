@@ -16,7 +16,7 @@ import { RIGHT_RAIL_MIN_WINDOW } from "@/components/layout/RightRail";
 import { MainView } from "@/components/screens/MainView";
 import { ExportDialog } from "@/components/conversation/ExportDialog";
 import { ModelPickerDialog } from "@/components/conversation/ModelPickerDialog";
-import { UltraplanDialog } from "@/components/conversation/UltraplanDialog";
+import { UltraplanPanel } from "@/components/conversation/UltraplanPanel";
 import { AgentBbsDialog } from "@/components/conversation/AgentBbsDialog";
 import { LocalFileWorkspace } from "@/components/conversation/LocalFileWorkspace";
 import { OnboardingScreen } from "@/components/screens/onboarding/OnboardingScreen";
@@ -780,6 +780,33 @@ function App() {
     }
   };
 
+  // The plan card lives in each screen's own bottom stack, directly above
+  // the composer — it is not a modal (see UltraplanPanel's header comment).
+  // Built once here so both the empty screen and a live conversation get the
+  // same instance; the `key` restarts it per opening so a previous plan is
+  // never carried into the next one.
+  const planPanel = ultraplanOpen ? (
+    <UltraplanPanel
+      key={ultraplanSeed}
+      open={ultraplanOpen}
+      onOpenChange={setUltraplanOpen}
+      initialGoal={ultraplanGoal}
+      autoStart={ultraplanAutoStart}
+      turns={turns}
+      onRequestPlan={(prompt) => {
+        // The plan is written by the session's own model, so the request
+        // has to be a real user message. The panel parses the reply back
+        // out of `turns` (see buildPlanRequestPrompt / parseUltraplanReply).
+        if (activeSessionId) sendUserMessage(prompt, []);
+        else submitFromEmpty(prompt, []);
+      }}
+      onExecute={(prompt) => {
+        if (activeSessionId) sendUserMessage(prompt, []);
+        else submitFromEmpty(prompt, []);
+      }}
+    />
+  ) : null;
+
   return (
     <CopyProvider language={resolvedLanguage}>
       <AppShell
@@ -917,6 +944,7 @@ function App() {
                     onImageBlocked={handleImageBlocked}
                     onTextDropBlocked={handleTextDropBlocked}
                     onSubmit={submitEmptyOrLocal}
+                    planPanel={planPanel}
                   />
                 ) : (
                   <MainView
@@ -969,6 +997,7 @@ function App() {
                     conversationWidth={conversationWidth}
                     conversationFontSize={conversationFontSize}
                     activeSessionId={activeSessionId}
+                    planPanel={planPanel}
                   />
                 )}
               </BrowserControlAttentionSurface>
@@ -1044,25 +1073,6 @@ function App() {
         onOpenSettings={() => {
           setModelPickerOpen(false);
           openSettings();
-        }}
-      />
-      <UltraplanDialog
-        key={ultraplanSeed}
-        open={ultraplanOpen}
-        onOpenChange={setUltraplanOpen}
-        initialGoal={ultraplanGoal}
-        autoStart={ultraplanAutoStart}
-        turns={turns}
-        onRequestPlan={(prompt) => {
-          // The plan is written by the session's own model, so the request
-          // has to be a real user message. The card parses the reply back
-          // out of `turns` (see buildPlanRequestPrompt / parseUltraplanReply).
-          if (activeSessionId) sendUserMessage(prompt, []);
-          else submitFromEmpty(prompt, []);
-        }}
-        onExecute={(prompt) => {
-          if (activeSessionId) sendUserMessage(prompt, []);
-          else submitFromEmpty(prompt, []);
         }}
       />
       <AgentBbsDialog open={agentBbsOpen} onOpenChange={setAgentBbsOpen} />
