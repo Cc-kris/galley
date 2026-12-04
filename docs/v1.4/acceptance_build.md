@@ -97,6 +97,32 @@ rm -rf ~/Applications/Galley-v14-check.app ~/Galley-v14-preview
 
 正式 Galley 不受影响。
 
+## 九、2026-12-04 三次反馈修复（本次重建内容）
+
+用户反馈：①计划模式的「生成计划」其实不做规划 ②吞噬技能（Morphling）会直接进 Hive。
+
+| 反馈 | 根因 | 修法 |
+| --- | --- | --- |
+| 计划卡片不规划 | 「生成计划」只按行切分用户输入，单行时编造三条通用任务，从不问模型 | 卡片改为向本会话发严格格式的规划指令，按 turns 基线解析回复里的 ```ultraplan 围栏块回填任务；`PLAN_WAIT_MS` 超时或解析不到任务时明确报错，不再伪造计划 |
+| Morphling 直接进 Hive | `morphling_sop.md` 第 37 行写着「Morphling 任务应通过 Goal Hive 执行」，模型照做 | SOP 的「执行方式」改为默认在当前会话执行，长程可并行的任务才**提议** Hive 并等用户同意；`build_morphling_prompt` 同步加一句同样的约束 |
+
+重建步骤与第七节相同（`pnpm build` → `tauri build` → 只搬 `galley-core` / `galley-core.real` → `codesign --force --deep --sign -`）。
+本次新增的 SOP 与提示词是数据文件，除了重新打包，也直接同步到了：
+
+- 包内：`Contents/Resources/managed-ga/state-seed/memory/morphling_sop.md`、`.../code/frontends/slash_cmds.py`
+- 隔离实例运行态：`~/Galley-v14-preview/home/Library/Application Support/app.galley/managed-ga-state/memory/morphling_sop.md`
+
+校验新前端是否真的装进包里（**不要**去包内找 `index-*.js`，只能从二进制 grep）：
+
+```bash
+grep -a -o 'index-[A-Za-z0-9_-]\{8\}\.js' ~/Applications/Galley-v14-check.app/Contents/MacOS/galley-core.real | sort -u
+# 应与 gui/dist/assets/index-*.js 同名
+```
+
+回滚：包里留有 `Contents/MacOS/galley-core.real.bak-1204-1554`（上一版二进制），
+覆盖回 `galley-core.real` 后重新 `codesign --force --deep --sign -` 即可。
+
+
 ## 八、2026-12-04 二次反馈修复（本次重建内容）
 
 用户验收发现两处问题，已修复并重新打进验收包（commit `1e09ce8c`）：
