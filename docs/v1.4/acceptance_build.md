@@ -64,6 +64,31 @@ cd /Users/mac/Documents/Dev/galley/core
   --config '{"build":{"beforeBuildCommand":"","beforeDevCommand":""}}'
 ```
 
+**只想换前端逻辑、不想整包重签时（2026-12-04 实际做法）**：验收包的 `Contents/MacOS/galley-core`
+是一个很薄的包装器，它做完隔离环境（`HOME`/`TMPDIR` 指向 `~/Galley-v14-preview`）后
+`execv` 同目录的 `galley-core.real`；**前端静态资源是编译进 `galley-core.real` 的**，磁盘上没有
+可替换的 `dist/` 目录。
+
+```bash
+# 1. 先构建前端，再让 tauri 重新嵌入（约 4 分钟，release 增量编译）
+cd /Users/mac/Documents/Dev/galley/gui && pnpm build
+cd ../core && ../gui/node_modules/.bin/tauri build --bundles app \
+  --config '{"build":{"beforeBuildCommand":"","beforeDevCommand":""}}'
+
+# 2. 只搬二进制，保留包装器（包装器里写死了隔离 HOME，不能覆盖）
+N=~/Documents/Dev/galley/core/target/release/bundle/macos/Galley.app
+A=~/Applications/Galley-v14-check.app
+cp "$N/Contents/MacOS/galley-core" "$A/Contents/MacOS/galley-core.real"
+cp "$N/Contents/MacOS/galley"      "$A/Contents/MacOS/galley"
+codesign --force --deep --sign - "$A"
+```
+
+校验替换是否生效（**不要**去包内找 `index-*.js`，只能从二进制里 grep）：
+
+```bash
+grep -a -o 'index-[A-Za-z0-9_-]\{8\}\.js' "$A/Contents/MacOS/galley-core.real" | sort -u
+```
+
 彻底清除验收实例（应用 + 隔离数据）：
 
 ```bash
@@ -71,3 +96,19 @@ rm -rf ~/Applications/Galley-v14-check.app ~/Galley-v14-preview
 ```
 
 正式 Galley 不受影响。
+
+## 八、2026-12-04 二次反馈修复（本次重建内容）
+
+用户验收发现两处问题，已修复并重新打进验收包（commit `1e09ce8c`）：
+
+| 反馈 | 根因 | 修法 |
+| --- | --- | --- |
+| 没有「计划模式」 | 模式注册表里根本没有 plan 条目 | `modes.ts` 加 plan（`/ultraplan`），补 i18n、参数规格、图标与名称映射 |
+| 除 Goal 外模式全是灰的、点不动 | ①`gaRuntimeReady` 绑在 `session.bridgeStatus === "connected"`，bridge 要等首条消息才 spawn，新会话永远 false；空屏连这个 prop 都没收到 ②点菜单行只填 draft，还要再点右下角「启用」 | ①新增 `lib/ga-runtime-ready.ts`，按 runtime 判定（managed 恒真 / external 看 gaPath），MainView 与 EmptyState 都改用它 ②单击模式行即武装并关菜单 |
+
+验收时请按这个顺序看：
+
+1. **欢迎页（未发任何消息）**点模式按钮 → Goal / 计划 / 蜂群 / Conductor / Morphling / 自主运行 六项应当**全部可点**（不再是灰的）。
+2. 点「计划」→ 菜单立刻关闭、输入框上方出现「模式 计划」眉标（不需要再点「启用」）。
+3. 输入一个目标后回车 → 打开 UltraPlan 卡片，而不是把 `/ultraplan …` 当正文发给模型。
+4. 同理试「蜂群」→ 回车后正文随 `/hive` 参数送达（此链路此前已在隔离实例端到端验过）。
