@@ -9,18 +9,99 @@ export interface Ultraplan {
   tasks: UltraplanTask[];
 }
 
-export function createUltraplan(goal: string): Ultraplan {
+/**
+ * Build the plan from the user's own line breaks, or from a task list the
+ * model produced (`fromModel`).
+ *
+ * Deliberately dumb: when the caller has no task list, we still need
+ * *something* on screen before the model answers, so a single-line goal
+ * falls back to three generic steps. That fallback is not planning — the
+ * real plan path is [`buildPlanRequestPrompt`] → [`parseUltraplanReply`].
+ */
+export function createUltraplan(goal: string, fromModel?: string[]): Ultraplan {
   const normalized = goal.trim();
   const lines = normalized
     .split(/\n+/)
     .map((line) => line.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, "").trim())
     .filter(Boolean);
-  const tasks = (lines.length > 1 ? lines : [
-    `明确目标与约束：${normalized}`,
-    "实施主要步骤并记录结果",
-    "验证交付物并整理收尾",
-  ]).map((title, index) => ({ id: `task-${index + 1}`, title, done: false }));
+  // Only trust a model task list when it survived parsing; an empty array
+  // means "the model did not answer in shape", which must not silently
+  // read as "the plan is the goal".
+  const source = fromModel && fromModel.length > 0
+    ? fromModel
+    : (lines.length > 1 ? lines : [
+      `明确目标与约束：${normalized}`,
+      "实施主要步骤并记录结果",
+      "验证交付物并整理收尾",
+    ]);
+  const tasks = source.map((title, index) => ({ id: `task-${index + 1}`, title, done: false }));
   return { goal: normalized, tasks };
+}
+
+/** Fence tag the plan reply must carry, so a stray bullet list in prose
+ *  is never mistaken for the plan. */
+export const ULTRAPLAN_FENCE = "ultraplan";
+
+/**
+ * The message the UltraPlan card sends into the session when the user asks
+ * for a plan.
+ *
+ * Why the session and not a side call: Galley has no one-shot LLM command
+ * (`generate_title` is runner-side and title-only), and a plan is worth the
+ * session's own model + system prompt — that is the model that will execute
+ * it. The cost is one turn visible in the conversation, and the reply is
+ * parsed back out of it: the fenced block is what makes it machine-readable
+ * without betting on prose.
+ */
+export function buildPlanRequestPrompt(goal: string): string {
+  return [
+    "请规划，不要动手执行，也不要调用任何工具。",
+    `目标：${goal.trim()}`,
+    "",
+    "只输出一个计划块，格式严格如下（3-8 条，每条一句话、按执行顺序、可独立验收）：",
+    "```" + ULTRAPLAN_FENCE,
+    "- 第一条任务",
+    "- 第二条任务",
+    "```",
+    "块外一句话都不要写。",
+  ].join("\n");
+}
+
+const FENCE_RE = new RegExp("```" + ULTRAPLAN_FENCE + "\\s*\\n([\\s\\S]*?)```", "i");
+const FENCE_ANY_RE = /```[a-zA-Z0-9_-]*\s*\n([\s\S]*?)```/g;
+
+function bulletsToTasks(block: string): string[] {
+  return block
+    .split(/\n+/)
+    .map((line) => line.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, "").trim())
+    .filter((line) => line.length > 0);
+}
+
+/**
+ * Pull the task list out of a model reply.
+ *
+ * Prefers the `ultraplan` fence; falls back to the first fenced block that
+ * reads as a bullet list, then to a bare bullet list — a model that forgets
+ * the fence should still produce a usable plan rather than an error. Returns
+ * an empty array when nothing bullet-shaped is found, which callers surface
+ * as "no plan", never as a fabricated one.
+ */
+export function parseUltraplanReply(reply: string | null | undefined): string[] {
+  if (!reply) return [];
+  const fenced = FENCE_RE.exec(reply);
+  if (fenced) {
+    const tasks = bulletsToTasks(fenced[1]);
+    if (tasks.length > 0) return tasks;
+  }
+  FENCE_ANY_RE.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = FENCE_ANY_RE.exec(reply)) !== null) {
+    const tasks = bulletsToTasks(match[1]);
+    if (tasks.length > 0) return tasks;
+  }
+  const bare = bulletsToTasks(reply);
+  // A single line is far more likely to be an apology than a one-step plan.
+  return bare.length > 1 ? bare : [];
 }
 
 export function toggleUltraplanTask(plan: Ultraplan, taskId: string): Ultraplan {

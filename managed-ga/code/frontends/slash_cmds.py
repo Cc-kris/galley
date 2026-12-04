@@ -228,6 +228,7 @@ def build_morphling_prompt(args_text: str = "") -> str:
     return (
         "请启用 Morphling 模式吞噬 / 蒸馏外部项目到本仓库：先读 "
         "memory/morphling_sop.md。"
+        "默认在当前会话直接执行，逐步汇报，不要因为「项目级任务」就自动切 Hive。"
         "没有目标先 ask_user 取 GitHub 仓库 / 本地路径 / 能力描述。"
         f"{_tail(args_text, '目标技能/仓库')}"
     )

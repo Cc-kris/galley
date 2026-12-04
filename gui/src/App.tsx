@@ -1047,6 +1047,14 @@ function App() {
         open={ultraplanOpen}
         onOpenChange={setUltraplanOpen}
         initialGoal={ultraplanGoal}
+        turns={turns}
+        onRequestPlan={(prompt) => {
+          // The plan is written by the session's own model, so the request
+          // has to be a real user message. The card parses the reply back
+          // out of `turns` (see buildPlanRequestPrompt / parseUltraplanReply).
+          if (activeSessionId) sendUserMessage(prompt, []);
+          else submitFromEmpty(prompt, []);
+        }}
         onExecute={(prompt) => {
           if (activeSessionId) sendUserMessage(prompt, []);
           else submitFromEmpty(prompt, []);

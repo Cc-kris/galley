@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { createUltraplan, planToExecutionPrompt, planToMarkdown, toggleUltraplanTask } from "@/lib/ultraplan";
+import {
+  buildPlanRequestPrompt,
+  createUltraplan,
+  parseUltraplanReply,
+  planToExecutionPrompt,
+  planToMarkdown,
+  toggleUltraplanTask,
+} from "@/lib/ultraplan";
 
 describe("UltraPlan", () => {
   it("generates checkable tasks and only feeds pending tasks back for execution", () => {
@@ -14,9 +21,46 @@ describe("UltraPlan", () => {
     expect(prompt).toContain("plan / phase / done");
   });
 
+  it("prefers the model's task list over line splitting", () => {
+    const plan = createUltraplan("修好登录", ["定位失败用例", "修正会话校验", "补回归测试"]);
+    expect(plan.tasks.map((task) => task.title)).toEqual(["定位失败用例", "修正会话校验", "补回归测试"]);
+    // An empty model list must not read as "the plan is just the goal".
+    expect(createUltraplan("修好登录", []).tasks).toHaveLength(3);
+  });
+
   it("exports checkbox state as Markdown", () => {
     const plan = toggleUltraplanTask(createUltraplan("验证交付"), "task-1");
     expect(planToMarkdown(plan)).toContain("- [x]");
     expect(planToMarkdown(plan)).toContain("- [ ]");
+  });
+});
+
+describe("plan request prompt", () => {
+  it("carries the goal and the exact reply format", () => {
+    const prompt = buildPlanRequestPrompt("重构登录流程");
+    expect(prompt).toContain("重构登录流程");
+    expect(prompt).toContain("```ultraplan");
+    expect(prompt).toContain("- 第一条任务");
+  });
+});
+
+describe("parseUltraplanReply", () => {
+  it("reads the fenced ultraplan block", () => {
+    const reply = ["好的。", "```ultraplan", "- 读 PRD", "- 改接线", "- 跑测试", "```"].join("\n");
+    expect(parseUltraplanReply(reply)).toEqual(["读 PRD", "改接线", "跑测试"]);
+  });
+
+  it("accepts numbered items and an unfenced list", () => {
+    expect(parseUltraplanReply("1. 甲\n2. 乙")).toEqual(["甲", "乙"]);
+  });
+
+  it("falls back to another fence when the tag is forgotten", () => {
+    expect(parseUltraplanReply("```markdown\n- A\n- B\n```")).toEqual(["A", "B"]);
+  });
+
+  it("returns nothing rather than inventing a plan", () => {
+    expect(parseUltraplanReply("抱歉，我无法规划。")).toEqual([]);
+    expect(parseUltraplanReply(null)).toEqual([]);
+    expect(parseUltraplanReply("- 只有一条")).toEqual([]);
   });
 });
