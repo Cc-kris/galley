@@ -43,7 +43,7 @@ import {
 } from "@/lib/ipc/ga-output-cleaning";
 import { mendStreamingMarkdown } from "@/lib/mend-streaming-markdown";
 import { SessionRailPanel } from "@/components/conversation/workspace/SessionRailPanel";
-import { useRuntimeStore } from "@/stores/runtime";
+import { useGaRuntimeReady } from "@/lib/ga-runtime-ready";
 import { TaskPanel } from "@/components/conversation/workspace/TaskPanel";
 import { WorkspacePanel } from "@/components/conversation/workspace/WorkspacePanel";
 import { RightRail } from "@/components/layout/RightRail";
@@ -222,10 +222,13 @@ function MainViewContent({
   onTextDropBlocked,
 }: MainViewProps) {
   const copy = useCopy();
-  const gaRuntimeReady =
-    useRuntimeStore((state) =>
-      activeSessionId ? state.byId[activeSessionId]?.bridgeStatus : undefined,
-    ) === "connected";
+  // Runtime availability, not bridge liveness. Before 2026-12-04 this read
+  // the active session's bridgeStatus, which is `undefined` until the first
+  // message spawns a bridge — so every GA mode rendered greyed out in a
+  // fresh conversation, and the welcome screen (no session at all) could
+  // never light them. The GA modes are a property of the runtime this
+  // build points at; see lib/ga-runtime-ready.ts.
+  const gaRuntimeReady = useGaRuntimeReady();
   // The two RECOVERABLE goal states get a thread tail (see
   // GoalPausedTail): `paused` says how to resume, `blocked` says what
   // the model needs. `active` gets nothing — Core bridges the gaps

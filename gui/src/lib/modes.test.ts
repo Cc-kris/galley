@@ -12,15 +12,23 @@ import {
 } from "@/lib/modes";
 
 describe("mode registry", () => {
-  it("lists the five modes with Goal first", () => {
-    expect(MODES).toHaveLength(5);
-    expect(MODE_IDS).toEqual(["goal", "hive", "conductor", "morphling", "autorun"]);
+  it("lists the six modes with Goal first and Plan second", () => {
+    expect(MODES).toHaveLength(6);
+    expect(MODE_IDS).toEqual([
+      "goal",
+      "plan",
+      "hive",
+      "conductor",
+      "morphling",
+      "autorun",
+    ]);
     expect(MODES[0].id).toBe("goal");
   });
 
-  it("maps transports: goal native, the four GA modes slash", () => {
+  it("maps transports: goal native, the GA modes slash", () => {
     expect(MODES.filter((m) => m.transport === "native").map((m) => m.id)).toEqual(["goal"]);
     expect(MODES.filter((m) => m.transport === "ga-slash").map((m) => m.command)).toEqual([
+      "ultraplan",
       "hive",
       "conductor",
       "morphling",

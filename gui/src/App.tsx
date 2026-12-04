@@ -650,9 +650,19 @@ function App() {
 
   // ── TASK-012: intercept the three local slash commands before the
   // agent sees them. Anything else falls through to the normal send.
-  const handleSubmit = (
+  // Local slash commands (/model, /export, /ultraplan, …) are answered by
+  // the GUI, never sent to the agent. Both submit paths — an existing
+  // conversation and the empty screen — funnel through here, so a mode
+  // armed on the welcome screen behaves exactly like one armed inside a
+  // session (before 2026-12-04 the empty path skipped this and every
+  // ga-slash mode, plan included, went to the agent as literal text).
+  const runLocalOrSend = (
     text: string,
     images: Parameters<typeof sendUserMessage>[1],
+    send: (
+      text: string,
+      images: Parameters<typeof sendUserMessage>[1],
+    ) => void,
   ) => {
     const { outcome, sendText } = dispatchLocalCommand(text, {
       hasActiveSession: Boolean(activeSessionId),
@@ -718,7 +728,7 @@ function App() {
       openAgentBbs: () => setAgentBbsOpen(true),
     });
     if (sendText !== null) {
-      sendUserMessage(sendText, images);
+      send(sendText, images);
     } else if (outcome.kind === "export-empty") {
       pushToast(
         makeAppError({
@@ -735,6 +745,20 @@ function App() {
       );
     }
   };
+
+  // Two send paths, one interceptor. The conversation composer sends
+  // straight to the bridge; the empty screen must create the session
+  // first. Both hand their text to runLocalOrSend, so a slash command the
+  // GUI answers itself never reaches the agent from either side.
+  const handleSubmit = (
+    text: string,
+    images: Parameters<typeof sendUserMessage>[1],
+  ) => runLocalOrSend(text, images, sendUserMessage);
+
+  const submitEmptyOrLocal = (
+    text: string,
+    images: Parameters<typeof sendUserMessage>[1],
+  ) => runLocalOrSend(text, images, submitFromEmpty);
 
   // Picks a model for this session only: the store keeps the global
   // default untouched, the live bridge is told as a best-effort.
@@ -888,7 +912,7 @@ function App() {
                     imagesEnabled
                     onImageBlocked={handleImageBlocked}
                     onTextDropBlocked={handleTextDropBlocked}
-                    onSubmit={submitFromEmpty}
+                    onSubmit={submitEmptyOrLocal}
                   />
                 ) : (
                   <MainView

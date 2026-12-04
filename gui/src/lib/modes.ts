@@ -19,6 +19,7 @@
 
 export const MODE_IDS = [
   "goal",
+  "plan",
   "hive",
   "conductor",
   "morphling",
@@ -46,6 +47,19 @@ export const MODES: readonly ModeSpec[] = [
     transport: "native",
     requires: null,
     command: null,
+    maxArgLength: 2000,
+  },
+  {
+    // Plan is the one GA mode Galley answers locally: `/ultraplan` never
+    // reaches the agent as text — App intercepts it and opens the
+    // UltraPlan card (tasks you tick off, then feed back as execution
+    // instructions). Keeping the transport as `ga-slash` means the
+    // composer still serializes `/ultraplan <goal>` and the interceptor
+    // sits on the one path every submit already takes.
+    id: "plan",
+    transport: "ga-slash",
+    requires: "ga-runtime",
+    command: "ultraplan",
     maxArgLength: 2000,
   },
   {

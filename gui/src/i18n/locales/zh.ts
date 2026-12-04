@@ -601,7 +601,7 @@ export const zhCopy = {
   },
   composer: {
     modeMenuTitle: "模式",
-    modeEntryTooltip: "模式：Goal / 蜂群 / Conductor / Morphling / 自主运行",
+    modeEntryTooltip: "模式：Goal / 计划 / 蜂群 / Conductor / Morphling / 自主运行",
     modeArmedPrefix: "模式",
     modeArm: "启用",
     modeDisarm: "退出模式",
@@ -613,6 +613,9 @@ export const zhCopy = {
     modeGoalName: "Goal",
     modeGoalDesc: "带条件约束的长任务，跑到达成或超时",
     modeGoalArgHint: "目标从输入框取，无需在此填写",
+    modePlanName: "计划",
+    modePlanDesc: "先出一份可勾选的任务计划，再按计划执行",
+    modePlanArgHint: "要规划的目标，例如：给登录模块补测试",
     modeHiveName: "蜂群 Hive",
     modeHiveDesc: "多 worker 协作，冲一个集群目标",
     modeHiveArgHint: "集群目标 / worker 配额，可不填",

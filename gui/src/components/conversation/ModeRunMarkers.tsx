@@ -2,6 +2,7 @@ import {
   Check,
   FlowArrow,
   Infinity as InfinityIcon,
+  ListChecks,
   Pause,
   Sparkle,
   Target,
@@ -61,6 +62,7 @@ const DEFAULT_STOP_TIMEOUT_MS = 8000;
 
 const MODE_ICONS = {
   goal: Target,
+  plan: ListChecks,
   hive: Users,
   conductor: FlowArrow,
   morphling: Sparkle,
@@ -69,6 +71,7 @@ const MODE_ICONS = {
 
 const MODE_NAME_KEYS = {
   goal: "modeGoalName",
+  plan: "modePlanName",
   hive: "modeHiveName",
   conductor: "modeConductorName",
   morphling: "modeMorphlingName",

@@ -37,6 +37,11 @@ function describeModes(copy: AppCopy): Record<ModeId, ModeDescription> {
       desc: copy.composer.modeGoalDesc,
       hint: copy.composer.modeGoalArgHint,
     },
+    plan: {
+      name: copy.composer.modePlanName,
+      desc: copy.composer.modePlanDesc,
+      hint: copy.composer.modePlanArgHint,
+    },
     hive: {
       name: copy.composer.modeHiveName,
       desc: copy.composer.modeHiveDesc,
@@ -190,9 +195,26 @@ export function ComposerModeMenu({
                     }}
                     onClick={() => {
                       if (unavailable) return;
-                      patchDraft(
-                        id === "goal" ? { mode: id, arg: "" } : { mode: id },
-                      );
+                      // One click arms. Until 2026-12-04 a click only
+                      // filled the draft and closed nothing, so the mode
+                      // stayed off until the user found the small 启用
+                      // button in the footer — the whole menu read as
+                      // broken. Clicking a mode now arms it with whatever
+                      // argument the draft already holds (empty is fine:
+                      // the mode asks for the objective first).
+                      //
+                      // The one exception is the already-armed mode:
+                      // clicking it again reopens the argument box so a
+                      // too-short or missing argument can be fixed before
+                      // re-arming.
+                      if (active) {
+                        patchDraft({ mode: id });
+                        return;
+                      }
+                      const arg = draftMode === id ? draftArg : "";
+                      patchDraft({ mode: id, arg });
+                      onArm(id, arg);
+                      setOpen(false);
                     }}
                     className={cn(
                       "flex w-full items-start gap-2 rounded px-2 py-1.5 text-left",

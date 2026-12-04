@@ -34,6 +34,9 @@ export interface ModeParamSpec {
  */
 export const MODE_PARAM_SPECS: Record<ModeId, readonly ModeParamSpec[]> = {
   goal: [{ key: "budgetMinutes", kind: "wheel" }],
+  // Plan carries its objective in the composer body / mode arg; the card
+  // that opens has its own goal field, so the eyebrow adds no control.
+  plan: [],
   hive: [
     { key: "workers", kind: "number", min: 1, max: 16 },
     { key: "remote", kind: "select" },

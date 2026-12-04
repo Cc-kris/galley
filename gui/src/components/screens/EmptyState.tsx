@@ -16,6 +16,7 @@ import {
   type ConversationFontSize,
 } from "@/lib/conversation-font-size";
 import { readComposerDraft } from "@/lib/composer-draft";
+import { useGaRuntimeReady } from "@/lib/ga-runtime-ready";
 import type { EpigraphCondition } from "@/lib/epigraphs";
 import { useCopy } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -135,6 +136,10 @@ export function EmptyState({
   onTextDropBlocked,
 }: EmptyStateProps) {
   const copy = useCopy();
+  // Same availability rule as MainView: the GA modes belong to the runtime,
+  // not to a live bridge. The welcome screen has no session yet, so it has
+  // no bridge either — gating on one left every GA mode greyed out here.
+  const gaRuntimeReady = useGaRuntimeReady();
   const composerRef = useRef<ComposerHandle>(null);
   // Freeze the epigraph condition on mount. EmptyState unmounts when the
   // user navigates into a conversation and remounts on return, so this
@@ -192,6 +197,7 @@ export function EmptyState({
           onSubmit={onSubmit}
           onGoalSubmit={onGoalSubmit}
           hasActiveGoal={hasActiveGoal}
+          gaRuntimeReady={gaRuntimeReady}
           // One shared new-conversation draft: typing here, glancing at a
           // session, and coming back must not lose the text. Submit hands
           // the text to the new session and drops the parked copy.

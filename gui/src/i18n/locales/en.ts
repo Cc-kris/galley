@@ -622,7 +622,7 @@ export const enCopy: AppCopy = {
   },
   composer: {
     modeMenuTitle: "Mode",
-    modeEntryTooltip: "Mode: Goal / Hive / Conductor / Morphling / Autopilot",
+    modeEntryTooltip: "Mode: Goal / Plan / Hive / Conductor / Morphling / Autopilot",
     modeArmedPrefix: "Mode",
     modeArm: "Enable",
     modeDisarm: "Exit mode",
@@ -634,6 +634,9 @@ export const enCopy: AppCopy = {
     modeGoalName: "Goal",
     modeGoalDesc: "Long task with a condition, until met or out of time",
     modeGoalArgHint: "The objective comes from the composer, nothing to type here",
+    modePlanName: "Plan",
+    modePlanDesc: "Draft a tickable task plan first, then execute it",
+    modePlanArgHint: "Goal to plan for, e.g. add tests to the login module",
     modeHiveName: "Hive",
     modeHiveDesc: "Several workers pushing one cluster goal",
     modeHiveArgHint: "Cluster goal / worker quota, optional",

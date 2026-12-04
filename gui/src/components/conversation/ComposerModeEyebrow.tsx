@@ -3,6 +3,7 @@ import {
   CaretUp,
   FlowArrow,
   Infinity as InfinityIcon,
+  ListChecks,
   Sparkle,
   Target,
   Users,
@@ -42,6 +43,7 @@ import {
 
 const MODE_ICONS = {
   goal: Target,
+  plan: ListChecks,
   hive: Users,
   conductor: FlowArrow,
   morphling: Sparkle,
@@ -50,6 +52,7 @@ const MODE_ICONS = {
 
 const MODE_NAME_KEYS = {
   goal: "modeGoalName",
+  plan: "modePlanName",
   hive: "modeHiveName",
   conductor: "modeConductorName",
   morphling: "modeMorphlingName",

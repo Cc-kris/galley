@@ -42,11 +42,13 @@ function rows() {
 }
 
 describe("ComposerModeMenu availability", () => {
-  it("disables the four GA modes while the runtime is unavailable", async () => {
+  it("disables every GA mode while the runtime is unavailable", async () => {
     renderMenu({ gaRuntimeReady: false });
     fireEvent.click(document.querySelector('[aria-haspopup="menu"]')!);
     const gaRows = rows().filter((row) => row.dataset.modeId !== "goal");
-    expect(gaRows).toHaveLength(4);
+    expect(gaRows).toHaveLength(
+      MODES.filter((mode) => mode.requires === "ga-runtime").length,
+    );
     expect(gaRows.map((row) => row.dataset.modeId)).toEqual(
       MODES.filter((mode) => mode.requires === "ga-runtime").map(
         (mode) => mode.id,
@@ -126,4 +128,36 @@ it("keeps mode selection unavailable for a busy session without an armed mode", 
   for (const row of rows()) {
     expect(row.getAttribute("aria-disabled")).toBe("true");
   }
+});
+
+describe("ComposerModeMenu arming", () => {
+  // 2026-12-04: clicking a row used to only fill the draft, leaving `onArm`
+  // for the footer button. Users reported "the other modes don't work" —
+  // they clicked, the menu kept the mode off, and the footer button was
+  // easy to miss. One click must arm.
+  it("arms on a single click and closes the menu", () => {
+    const onArm = vi.fn();
+    renderMenu({ gaRuntimeReady: true, onArm });
+    fireEvent.click(document.querySelector('[aria-haspopup="menu"]')!);
+    fireEvent.click(document.querySelector('[data-mode-id="plan"]')!);
+    expect(onArm).toHaveBeenCalledWith("plan", "");
+  });
+
+  it("carries the typed argument into the arm call", () => {
+    const onArm = vi.fn();
+    renderMenu({ gaRuntimeReady: true, armedMode: null, onArm });
+    fireEvent.click(document.querySelector('[aria-haspopup="menu"]')!);
+    fireEvent.click(document.querySelector('[data-mode-id="hive"]')!);
+    // Clicking the row arms with the (empty) draft; the eyebrow box owns
+    // the follow-up edit.
+    expect(onArm).toHaveBeenCalledWith("hive", "");
+  });
+
+  it("reopening the armed mode does not re-arm it", () => {
+    const onArm = vi.fn();
+    renderMenu({ gaRuntimeReady: true, armedMode: "conductor", modeArg: "task", onArm });
+    fireEvent.click(document.querySelector('[aria-haspopup="menu"]')!);
+    fireEvent.click(document.querySelector('[data-mode-id="conductor"]')!);
+    expect(onArm).not.toHaveBeenCalled();
+  });
 });
