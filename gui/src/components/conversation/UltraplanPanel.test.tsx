@@ -1,126 +1,148 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { invoke } from "@tauri-apps/api/core";
+import { save } from "@tauri-apps/plugin-dialog";
+import { writeTextFile } from "@tauri-apps/plugin-fs";
 import { CopyProvider } from "@/lib/i18n";
 import type { Turn } from "@/types/conversation";
 import { UltraplanPanel } from "./UltraplanPanel";
 
-vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/plugin-dialog", () => ({ save: vi.fn() }));
 vi.mock("@tauri-apps/plugin-fs", () => ({ writeTextFile: vi.fn() }));
 
 afterEach(cleanup);
 beforeEach(() => {
-  vi.mocked(invoke).mockReset();
-  vi.mocked(invoke).mockResolvedValue(null);
+  vi.mocked(save).mockReset();
+  vi.mocked(writeTextFile).mockReset();
 });
 
 function agentTurn(finalAnswer: string | null): Turn {
   return { role: "agent", tools: [], finalAnswer };
 }
 
-function renderDialog(turns: Turn[] = []) {
-  const onExecute = vi.fn();
-  const onRequestPlan = vi.fn();
+function userTurn(content: string): Turn {
+  return { role: "user", content };
+}
+
+function planReply(...tasks: string[]): string {
+  return ["```ultraplan", ...tasks.map((task) => `- ${task}`), "```"].join("\n");
+}
+
+/** Render with the request appended to the transcript — the real shape after
+ *  App sends the planning message and the model answers. */
+function renderPanel({
+  requestIndex = 1,
+  turns = [],
+  goal = "修复登录",
+  onExecute = vi.fn(),
+  onOpenChange = vi.fn(),
+}: {
+  requestIndex?: number;
+  turns?: Turn[];
+  goal?: string;
+  onExecute?: () => void;
+  onOpenChange?: (open: boolean) => void;
+} = {}) {
   const ui = render(
     <CopyProvider language="zh-CN">
       <UltraplanPanel
         open
-        onOpenChange={vi.fn()}
-        initialGoal="修复登录"
+        onOpenChange={onOpenChange}
+        goal={goal}
+        requestIndex={requestIndex}
         turns={turns}
-        onRequestPlan={onRequestPlan}
         onExecute={onExecute}
       />
     </CopyProvider>,
   );
-  return { onExecute, onRequestPlan, ui };
+  return { ui, onExecute, onOpenChange };
 }
 
 describe("UltraplanPanel", () => {
-  it("asks the session's model for a plan instead of splitting the goal locally", () => {
-    const { onRequestPlan, ui } = renderDialog();
-    // No plan before the model answers: the card must not fabricate one.
-    expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
-    fireEvent.click(screen.getByRole("button", { name: "生成计划" }));
-    expect(onRequestPlan).toHaveBeenCalledOnce();
-    expect(onRequestPlan.mock.calls[0][0]).toContain("```ultraplan");
-    expect(onRequestPlan.mock.calls[0][0]).toContain("修复登录");
-
-    // A reply that lands after the request becomes the plan.
-    const reply = ["```ultraplan", "- 定位失败用例", "- 修正会话校验", "```"].join("\n");
-    ui.rerender(
-      <CopyProvider language="zh-CN">
-        <UltraplanPanel
-          open
-          onOpenChange={vi.fn()}
-          initialGoal="修复登录"
-          turns={[agentTurn(reply)]}
-          onRequestPlan={onRequestPlan}
-          onExecute={vi.fn()}
-        />
-      </CopyProvider>,
-    );
-    return waitFor(() => {
-      expect(screen.getByText("定位失败用例")).toBeTruthy();
-      expect(screen.getByText("修正会话校验")).toBeTruthy();
+  it("renders nothing until the transcript actually contains a plan", () => {
+    // The request went out, the model is still working: no card, no fake
+    // task list assembled locally, nothing to confirm yet.
+    const { ui } = renderPanel({
+      turns: [userTurn("帮我制定计划：修复登录"), agentTurn("正在分析…")],
     });
+    expect(ui.container.querySelector("[data-ultraplan-panel]")).toBeNull();
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+  });
+
+  it("lifts the plan out of the model's reply after the request", async () => {
+    renderPanel({
+      turns: [
+        userTurn("帮我制定计划：修复登录"),
+        agentTurn(planReply("定位失败用例", "修正会话校验")),
+      ],
+    });
+    expect(await screen.findByText("定位失败用例")).toBeTruthy();
+    expect(screen.getByText("修正会话校验")).toBeTruthy();
   });
 
   it("ignores replies that predate the request", () => {
-    const stale = ["```ultraplan", "- 旧的甲", "- 旧的乙", "```"].join("\n");
-    const { onRequestPlan } = renderDialog([agentTurn(stale)]);
-    fireEvent.click(screen.getByRole("button", { name: "生成计划" }));
-    expect(onRequestPlan).toHaveBeenCalledOnce();
-    // The plan came from history, so nothing carries over into this attempt.
+    // Same shape of reply, but it landed *before* this request went out —
+    // history must never be recycled into the current plan.
+    renderPanel({
+      turns: [
+        agentTurn(planReply("旧的甲", "旧的乙")),
+        userTurn("帮我制定计划：修复登录"),
+      ],
+    });
     expect(screen.queryByText("旧的甲")).toBeNull();
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+  });
+
+  it("prefers the newest reply when the model revises the plan", async () => {
+    renderPanel({
+      turns: [
+        userTurn("帮我制定计划：修复登录"),
+        agentTurn(planReply("初稿甲")),
+        agentTurn(planReply("修订甲", "修订乙")),
+      ],
+    });
+    expect(await screen.findByText("修订甲")).toBeTruthy();
+    expect(screen.queryByText("初稿甲")).toBeNull();
   });
 
   it("checks an item and feeds back only pending work", async () => {
-    const reply = ["```ultraplan", "- 修复登录", "- 添加测试", "- 更新文档", "```"].join("\n");
-    const { onExecute, onRequestPlan, ui } = renderDialog();
-    fireEvent.click(screen.getByRole("button", { name: "生成计划" }));
-    ui.rerender(
-      <CopyProvider language="zh-CN">
-        <UltraplanPanel
-          open
-          onOpenChange={vi.fn()}
-          initialGoal="修复登录"
-          turns={[agentTurn(reply)]}
-          onRequestPlan={onRequestPlan}
-          onExecute={onExecute}
-        />
-      </CopyProvider>,
-    );
+    const onExecute = vi.fn();
+    renderPanel({
+      turns: [
+        userTurn("帮我制定计划：修复登录"),
+        agentTurn(planReply("修复登录", "添加测试", "更新文档")),
+      ],
+      onExecute,
+    });
     const boxes = await screen.findAllByRole("checkbox");
     expect(boxes).toHaveLength(3);
+
     fireEvent.click(boxes[0]);
     fireEvent.click(screen.getByRole("button", { name: "执行未完成项" }));
+
     expect(onExecute).toHaveBeenCalledOnce();
-    expect(onExecute.mock.calls[0][0]).not.toContain("1. 修复登录");
-    expect(onExecute.mock.calls[0][0]).toContain("1. 添加测试");
-    expect(onExecute.mock.calls[0][0]).toContain("2. 更新文档");
+    const prompt = onExecute.mock.calls[0][0] as string;
+    expect(prompt).not.toContain("1. 修复登录");
+    expect(prompt).toContain("1. 添加测试");
+    expect(prompt).toContain("2. 更新文档");
   });
 
-  it("shows bridge failures without discarding the plan", async () => {
-    vi.mocked(invoke).mockRejectedValue(new Error("GA unavailable"));
-    const { ui } = renderDialog();
-    fireEvent.click(screen.getByRole("button", { name: "生成计划" }));
-    ui.rerender(
-      <CopyProvider language="zh-CN">
-        <UltraplanPanel
-          open
-          onOpenChange={vi.fn()}
-          initialGoal="修复登录"
-          turns={[agentTurn("```ultraplan\n- 甲\n- 乙\n```")]}
-          onRequestPlan={vi.fn()}
-          onExecute={vi.fn()}
-        />
-      </CopyProvider>,
-    );
-    await waitFor(() => expect(screen.getByText("甲")).toBeTruthy());
-    // The daemon call is best-effort; its failure must not surface as an error.
-    expect(screen.queryByRole("alert")).toBeNull();
+  it("exports the plan as markdown", async () => {
+    vi.mocked(save).mockResolvedValue("/tmp/ultraplan.md");
+    renderPanel({
+      turns: [
+        userTurn("帮我制定计划：修复登录"),
+        agentTurn(planReply("修复登录", "添加测试")),
+      ],
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "导出 Markdown" }));
+
+    // save → writeTextFile is a promise chain; assert after it settles.
+    await waitFor(() => expect(vi.mocked(writeTextFile)).toHaveBeenCalledOnce());
+    expect(vi.mocked(save)).toHaveBeenCalledOnce();
+    const [path, body] = vi.mocked(writeTextFile).mock.calls[0];
+    expect(path).toBe("/tmp/ultraplan.md");
+    expect(body).toContain("# UltraPlan: 修复登录");
+    expect(body).toContain("- [ ] 添加测试");
   });
 });

@@ -585,6 +585,7 @@ export const enCopy: AppCopy = {
     ultraplanTasks: "Plan tasks",
     ultraplanExport: "Export Markdown",
     ultraplanExecute: "Run pending tasks",
+    ultraplanArmed: "Plan mode on: your next message becomes the plan",
     agentBbsTitle: "Agent bulletin board",
     agentBbsDescription: "Share messages by session and topic, separate from core logs",
     agentBbsSession: "Session",

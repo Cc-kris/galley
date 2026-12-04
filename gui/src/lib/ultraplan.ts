@@ -54,16 +54,15 @@ export const ULTRAPLAN_FENCE = "ultraplan";
  * without betting on prose.
  */
 export function buildPlanRequestPrompt(goal: string): string {
+  // This text lands in the transcript as the user's own message, so it is
+  // written as a sentence a person would type, with the output contract in a
+  // short parenthetical. T3-style: one message in, one plan out.
   return [
-    "请规划，不要动手执行，也不要调用任何工具。",
-    `目标：${goal.trim()}`,
+    `帮我制定执行计划：${goal.trim()}`,
     "",
-    "只输出一个计划块，格式严格如下（3-8 条，每条一句话、按执行顺序、可独立验收）：",
-    "```" + ULTRAPLAN_FENCE,
-    "- 第一条任务",
-    "- 第二条任务",
-    "```",
-    "块外一句话都不要写。",
+    "（只规划、不执行、不调用工具；只输出一个 ```" +
+      ULTRAPLAN_FENCE +
+      " 块，3-8 条以 - 开头的一句话任务，按执行顺序、可独立验收，块外不要写别的。）",
   ].join("\n");
 }
 

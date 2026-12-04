@@ -43,6 +43,7 @@ import {
   type ExportMeta,
   type ExportRequest,
 } from "@/lib/slash-actions";
+import { buildPlanRequestPrompt } from "@/lib/ultraplan";
 import { makeAppError } from "@/types/app-error";
 import { useAppHydrationEffects } from "@/hooks/useAppHydrationEffects";
 import { useBrowserControlLiveStatus } from "@/hooks/useBrowserControlLiveStatus";
@@ -474,9 +475,13 @@ function App() {
   const [scheduledCreate, setScheduledCreate] = useState(false);
   const [ultraplanOpen, setUltraplanOpen] = useState(false);
   const [ultraplanGoal, setUltraplanGoal] = useState("");
-  /** Ask the model the moment the card opens. Set by the natural-language
-   *  entry, where the goal is already in the sentence that opened it. */
-  const [ultraplanAutoStart, setUltraplanAutoStart] = useState(false);
+  /** Armed by a bare `/ultraplan` or "进入计划模式": the next message the
+   *  user sends becomes the planning request instead of a normal turn. */
+  const [ultraplanArmed, setUltraplanArmed] = useState(false);
+  /** Transcript index where the plan request was appended. The panel only
+   *  reads replies at or after it, so an old bullet list in history can
+   *  never be mistaken for the plan this request produced. */
+  const [ultraplanRequestIndex, setUltraplanRequestIndex] = useState(0);
   const [ultraplanSeed, setUltraplanSeed] = useState(0);
   const [agentBbsOpen, setAgentBbsOpen] = useState(false);
   // EarlierDialog: opens when the user clicks the collapsed
@@ -667,6 +672,21 @@ function App() {
       images: Parameters<typeof sendUserMessage>[1],
     ) => void,
   ) => {
+    // A bare `/ultraplan` (or "进入计划模式") arms the mode; the user's next
+    // message is then the planning request. Handled here rather than in
+    // dispatchLocalCommand because only this level knows the transcript.
+    if (ultraplanArmed) {
+      const goal = text.trim();
+      setUltraplanArmed(false);
+      if (goal) {
+        setUltraplanGoal(goal);
+        setUltraplanRequestIndex(turns.length);
+        setUltraplanSeed((seed) => seed + 1);
+        setUltraplanOpen(true);
+        send(buildPlanRequestPrompt(goal), images);
+        return;
+      }
+    }
     const { outcome, sendText } = dispatchLocalCommand(text, {
       hasActiveSession: Boolean(activeSessionId),
       openModelPicker: (name) => {
@@ -723,11 +743,39 @@ function App() {
         setScheduledCreate(true);
         setScheduledOpen(true);
       },
-      openUltraplan: (goal, options) => {
-        setUltraplanGoal(goal);
-        setUltraplanAutoStart(options?.autoStart ?? false);
+      // Planning is a conversation turn, not a mode. Asking for a plan sends
+      // the request into the session like any other message; the transcript
+      // shows the reasoning, and UltraplanPanel only picks the task list out
+      // of the reply once the model has produced one. `requestIndex` records
+      // where in the transcript the request landed so an older bullet list
+      // in history can never be mistaken for this plan.
+      openUltraplan: (goal) => {
+        const trimmed = goal.trim();
+        if (!trimmed) return;
+        setUltraplanGoal(trimmed);
+        setUltraplanRequestIndex(turns.length);
         setUltraplanSeed((seed) => seed + 1);
         setUltraplanOpen(true);
+        send(buildPlanRequestPrompt(trimmed), images);
+      },
+      armUltraplanMode: () => {
+        setUltraplanArmed(true);
+        setUltraplanOpen(false);
+        // Without this the composer just looks idle after a bare `/plan`, and
+        // the next message silently turns into a plan request. Say so.
+        pushToast(
+          makeAppError({
+            category: "business",
+            severity: "info",
+            title: copy.slash.ultraplanTitle,
+            message: copy.slash.ultraplanArmed,
+            hint: null,
+            retryable: false,
+            context: "ultraplanArm",
+            traceback: null,
+            autoDismissMs: 4000,
+          }),
+        );
       },
       openAgentBbs: () => setAgentBbsOpen(true),
     });
@@ -790,16 +838,9 @@ function App() {
       key={ultraplanSeed}
       open={ultraplanOpen}
       onOpenChange={setUltraplanOpen}
-      initialGoal={ultraplanGoal}
-      autoStart={ultraplanAutoStart}
+      goal={ultraplanGoal}
+      requestIndex={ultraplanRequestIndex}
       turns={turns}
-      onRequestPlan={(prompt) => {
-        // The plan is written by the session's own model, so the request
-        // has to be a real user message. The panel parses the reply back
-        // out of `turns` (see buildPlanRequestPrompt / parseUltraplanReply).
-        if (activeSessionId) sendUserMessage(prompt, []);
-        else submitFromEmpty(prompt, []);
-      }}
       onExecute={(prompt) => {
         if (activeSessionId) sendUserMessage(prompt, []);
         else submitFromEmpty(prompt, []);

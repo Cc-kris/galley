@@ -1,20 +1,17 @@
 import {
   Check,
-  CircleNotch,
   DownloadSimple,
   ListChecks,
   PaperPlaneRight,
   X,
 } from "@phosphor-icons/react";
-import { invoke } from "@tauri-apps/api/core";
 import { save } from "@tauri-apps/plugin-dialog";
 import { writeTextFile } from "@tauri-apps/plugin-fs";
-import { useEffect, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { useCopy } from "@/lib/i18n";
 import {
-  buildPlanRequestPrompt,
   createUltraplan,
   parseUltraplanReply,
   planToExecutionPrompt,
@@ -25,154 +22,85 @@ import {
 import { cn } from "@/lib/utils";
 import type { Turn } from "@/types/conversation";
 
-/** How long a plan request may wait for the model before we call it dead.
- *  Planning is one short turn; three minutes is already generous and keeps
- *  "规划中…" from hanging forever on a silent bridge. */
-const PLAN_WAIT_MS = 180_000;
-
 /**
- * UltraplanPanel — the plan, in the conversation, above the composer.
+ * UltraplanPanel — the plan *product*, pinned above the composer.
  *
- * This used to be a modal. A modal was the wrong shape twice over: it
- * covered the conversation the plan is *about*, and it forced the user to
- * confirm a plan against a dimmed background they could no longer read.
- * The plan belongs in the transcript's line of sight, stacked directly on
- * top of the box the execution prompt will be typed into, so "read it,
- * approve it, run it" happens in one column with nothing obscuring the
- * context. Closing it is a collapse, not a dismissal.
+ * The planning itself is a normal exchange in the transcript: the user's
+ * request is a real message, and the model's breakdown is a real reply that
+ * streams in like any other answer. Nothing about that belongs in a card —
+ * that is what made the old modal feel wrong (it asked the user to confirm a
+ * plan against a conversation it had just covered up).
  *
- * The plan is not synthesised here: the session's own model writes it in a
- * turn of the conversation and this panel parses that reply back out (see
- * `buildPlanRequestPrompt` / `parseUltraplanReply`).
+ * So this component owns exactly one thing: once the model's reply contains a
+ * machine-readable plan, that plan is lifted out of the transcript and parked
+ * above the input box, where "read it, tick it, run it" happens in the same
+ * column as the conversation it came from.
+ *
+ * It renders nothing until a plan actually exists. There is no goal field,
+ * no generate button and no spinner here: the conversation already shows the
+ * work in progress, and a second place to type the goal would be a second way
+ * to start something the transcript can start on its own.
  */
 export function UltraplanPanel({
   open,
   onOpenChange,
-  initialGoal,
-  autoStart = false,
+  goal,
+  requestIndex,
   turns,
-  onRequestPlan,
   onExecute,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  initialGoal: string;
-  /** Ask the model as soon as the panel opens. The panel exists to show a
-   *  plan, so when the goal already arrived with the user's sentence there
-   *  is nothing left for a second click to decide. */
-  autoStart?: boolean;
+  /** The goal the user asked to plan. Comes from the request message. */
+  goal: string;
+  /** Index in `turns` where the plan request was appended. Anything before
+   *  it is history, so an older reply can never be mistaken for this plan. */
+  requestIndex: number;
   /** Live conversation turns. */
   turns: Turn[];
-  /** Send the planning instruction into the session. Resolves once the
-   *  message is on its way, not when the model answers. */
-  onRequestPlan: (prompt: string) => void;
   onExecute: (prompt: string) => void;
 }) {
   const text = useCopy().slash;
-  const [goal, setGoal] = useState(initialGoal);
-  const [plan, setPlan] = useState<Ultraplan | null>(null);
-  const [requesting, setRequesting] = useState(false);
-  const [error, setError] = useState("");
-  /** Turns present when the request went out. Anything at or below this
-   *  index predates the request, so an old reply in history can never be
-   *  mistaken for this plan. */
-  const baselineRef = useRef(0);
-  const doneRef = useRef(false);
-  const autoStartedRef = useRef(false);
+  /** Local edits (ticks) layered over the derived plan. Cleared whenever the
+   *  derived plan changes, so a regenerated plan never inherits old ticks. */
+  const [edited, setEdited] = useState<{ plan: Ultraplan; key: string } | null>(null);
 
-  const finish = (tasks: string[]) => {
-    doneRef.current = true;
-    setPlan(createUltraplan(goal, tasks));
-    setRequesting(false);
-    // Materialise the plan in the engine's UltraPlan daemon so the
-    // execution prompt's plan/phase/done flow has a run dir to attach to.
-    // Best-effort: the panel already holds the plan, so a bridge hiccup
-    // must not throw it away.
-    void invoke("create_ga_ultraplan", { goal: goal.trim(), tasks }).catch(() => {});
-  };
-
-  // Parse the model's reply out of the turns that arrived after the
-  // request. Runs on every stream update, so the plan appears as soon as
-  // the turn that carries it finishes.
-  useEffect(() => {
-    if (!requesting || doneRef.current) return;
-    for (let index = turns.length - 1; index >= baselineRef.current; index -= 1) {
+  // The plan is the newest reply after the request that parses as a task
+  // list. Scanning is cheap and idempotent, so deriving it on every stream
+  // update keeps "the card appears the moment the plan lands" true without
+  // any request/response bookkeeping of its own.
+  const derived = useMemo<Ultraplan | null>(() => {
+    for (let index = turns.length - 1; index >= requestIndex; index -= 1) {
       const turn = turns[index];
       if (turn.role !== "agent") continue;
       const tasks = parseUltraplanReply(turn.finalAnswer);
-      if (tasks.length > 0) {
-        finish(tasks);
-        return;
-      }
+      if (tasks.length > 0) return createUltraplan(goal, tasks);
     }
-    // `finish`, `goal` and `turns` are intentionally not dependencies of
-    // interest: the scan only needs the current turn list.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [turns, requesting]);
+    return null;
+  }, [turns, requestIndex, goal]);
 
-  // One deadline per request: started when `requesting` flips on, cleared
-  // when it flips off. Deliberately NOT keyed on `turns` — a stream update
-  // must not push the deadline out.
-  useEffect(() => {
-    if (!requesting) return;
-    const timer = window.setTimeout(() => {
-      if (doneRef.current) return;
-      doneRef.current = true;
-      setRequesting(false);
-      setError(text.ultraplanNoPlan);
-    }, PLAN_WAIT_MS);
-    return () => window.clearTimeout(timer);
-  }, [requesting, text.ultraplanNoPlan]);
+  // Identity of the derived plan: a new model reply produces a new key, which
+  // resets the tick state below. Ticks therefore belong to one plan only.
+  const derivedKey = derived
+    ? `${derived.goal}\u0000${derived.tasks.map((task) => task.title).join("\u0001")}`
+    : "";
 
-  const generate = () => {
-    const trimmed = goal.trim();
-    if (!trimmed || requesting) return;
-    setError("");
-    setPlan(null);
-    doneRef.current = false;
-    baselineRef.current = turns.length;
-    setRequesting(true);
-    onRequestPlan(buildPlanRequestPrompt(trimmed));
-  };
+  const plan = edited && edited.key === derivedKey ? edited.plan : derived;
 
-  // Opening with a goal already in hand asks the model straight away. The
-  // panel is mounted with a fresh `key` per opening, so the ref guard only
-  // needs to survive one mount.
-  useEffect(() => {
-    if (!open || autoStartedRef.current) return;
-    if (!autoStart || !initialGoal.trim()) return;
-    autoStartedRef.current = true;
-    generate();
-    // Only the opening matters; `generate` closes over the current turns.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, autoStart, initialGoal]);
+  if (!open || !plan) return null;
 
-  const pending = plan ? plan.tasks.filter((task) => !task.done).length : 0;
-  const allDone = plan ? pending === 0 : false;
+  const pending = plan.tasks.filter((task) => !task.done).length;
+  const allDone = pending === 0;
 
-  // Escape only needs to reach the panel while it is open — no focus trap,
-  // because the point of moving this out of a modal is that the composer
-  // stays usable the whole time.
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      event.stopPropagation();
-      onOpenChange(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onOpenChange]);
-
-  if (!open) return null;
+  const setPlan = (next: Ultraplan) => setEdited({ plan: next, key: derivedKey });
 
   return (
     <section
       aria-label={text.ultraplanTitle}
       data-ultraplan-panel=""
       className={cn(
-        // Sits in the same column as the composer and is *not* an overlay:
-        // it pushes the composer down instead of floating over anything.
+        // Same column as the composer, pushed in rather than floating over
+        // anything — see the header comment.
         "galley-pop-in mb-2 overflow-hidden rounded-lg border border-line bg-elevated",
         "shadow-[var(--shadow-float)]",
       )}
@@ -185,12 +113,8 @@ export function UltraplanPanel({
           <h2 className="text-ui-label font-semibold leading-snug text-ink">
             {text.ultraplanTitle}
           </h2>
-          <p className="mt-0.5 text-ui-meta leading-secondary text-ink-muted">
-            {plan
-              ? text.ultraplanDescription
-              : requesting
-                ? text.ultraplanPlanning
-                : text.ultraplanGoalPlaceholder}
+          <p className="mt-0.5 truncate text-ui-meta leading-secondary text-ink-muted">
+            {plan.goal || text.ultraplanDescription}
           </p>
         </div>
         <button
@@ -203,117 +127,58 @@ export function UltraplanPanel({
         </button>
       </header>
 
-      <div className="space-y-2.5 px-3.5 pb-2.5">
-        <textarea
-          aria-label={text.ultraplanGoal}
-          value={goal}
-          onChange={(event) => setGoal(event.target.value)}
-          onKeyDown={(event) => {
-            // ⌘↵ regenerates: the hand stays on the keyboard, and it is
-            // the one gesture that is unambiguous inside a textarea.
-            if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-              event.preventDefault();
-              generate();
-            }
-          }}
-          rows={plan ? 1 : 2}
-          placeholder={text.ultraplanGoalPlaceholder}
-          className="w-full resize-none rounded-md border border-line bg-surface px-2.5 py-2 text-ui-secondary leading-secondary text-ink outline-none placeholder:text-ink-muted focus:border-brand focus:ring-2 focus:ring-brand/20"
-        />
-
-        {requesting ? (
-          <div className="flex items-center gap-2 px-0.5" role="status">
-            <CircleNotch size={13} className="spin shrink-0 text-brand-strong" />
-            <span className="text-ui-meta text-ink-soft">{text.ultraplanPlanning}</span>
-            <span className="truncate text-ui-meta text-ink-muted">
-              {text.ultraplanPlanningHint}
-            </span>
-          </div>
-        ) : null}
-
-        {error ? (
-          <p className="text-ui-meta text-error" role="alert">
-            {error}
-          </p>
-        ) : null}
-
-        {plan ? (
-          <>
-            <ol className="space-y-0.5" aria-label={text.ultraplanTasks}>
-              {plan.tasks.map((task, index) => (
-                <li key={task.id}>
-                  <label className="group flex cursor-pointer items-start gap-2 rounded px-1 py-1 hover:bg-hover">
-                    <input
-                      type="checkbox"
-                      checked={task.done}
-                      onChange={() => setPlan(toggleUltraplanTask(plan, task.id))}
-                      className="mt-0.5 size-3.5 shrink-0 accent-brand"
-                    />
-                    <span className="mt-px w-4 shrink-0 text-right text-ui-meta tabular-nums text-ink-muted">
-                      {index + 1}
-                    </span>
-                    <span
-                      className={cn(
-                        "min-w-0 text-ui-meta leading-secondary",
-                        task.done ? "text-ink-muted line-through" : "text-ink",
-                      )}
-                    >
-                      {task.title}
-                    </span>
-                  </label>
-                </li>
-              ))}
-            </ol>
-          </>
-        ) : null}
+      <div className="px-3.5 pb-2.5">
+        <ol className="space-y-0.5" aria-label={text.ultraplanTasks}>
+          {plan.tasks.map((task, index) => (
+            <li key={task.id}>
+              <label className="group flex cursor-pointer items-start gap-2 rounded px-1 py-1 hover:bg-hover">
+                <input
+                  type="checkbox"
+                  checked={task.done}
+                  onChange={() => setPlan(toggleUltraplanTask(plan, task.id))}
+                  className="mt-0.5 size-3.5 shrink-0 accent-brand"
+                />
+                <span className="mt-px w-4 shrink-0 text-right text-ui-meta tabular-nums text-ink-muted">
+                  {index + 1}
+                </span>
+                <span
+                  className={cn(
+                    "min-w-0 text-ui-meta leading-secondary",
+                    task.done ? "text-ink-muted line-through" : "text-ink",
+                  )}
+                >
+                  {task.title}
+                </span>
+              </label>
+            </li>
+          ))}
+        </ol>
       </div>
 
       <footer className="flex items-center gap-1.5 border-t border-line bg-surface/60 px-3 py-2">
-        {plan ? (
-          <span className="mr-auto text-ui-meta tabular-nums text-ink-muted">
-            {plan.tasks.length - pending}/{plan.tasks.length}
-          </span>
-        ) : (
-          <span className="mr-auto" />
-        )}
-
-        {plan ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={async () => {
-              const path = await save({
-                defaultPath: "ultraplan.md",
-                filters: [{ name: "Markdown", extensions: ["md"] }],
-              });
-              if (path) await writeTextFile(path, planToMarkdown(plan));
-            }}
-          >
-            <DownloadSimple size={13} />
-            {text.ultraplanExport}
-          </Button>
-        ) : null}
+        <span className="mr-auto text-ui-meta tabular-nums text-ink-muted">
+          {plan.tasks.length - pending}/{plan.tasks.length}
+        </span>
 
         <Button
-          variant="secondary"
+          variant="ghost"
           size="sm"
-          disabled={!goal.trim() || requesting}
-          onClick={generate}
+          onClick={async () => {
+            const path = await save({
+              defaultPath: "ultraplan.md",
+              filters: [{ name: "Markdown", extensions: ["md"] }],
+            });
+            if (path) await writeTextFile(path, planToMarkdown(plan));
+          }}
         >
-          {requesting ? (
-            <CircleNotch size={13} className="spin" />
-          ) : (
-            <ListChecks size={13} />
-          )}
-          {plan ? text.ultraplanRegenerate : text.ultraplanGenerate}
+          <DownloadSimple size={13} />
+          {text.ultraplanExport}
         </Button>
 
         <Button
           variant="primary"
           size="sm"
-          disabled={!plan || requesting}
           onClick={() => {
-            if (!plan) return;
             onExecute(planToExecutionPrompt(plan));
             onOpenChange(false);
           }}

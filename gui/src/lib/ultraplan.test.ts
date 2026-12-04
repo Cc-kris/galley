@@ -38,9 +38,11 @@ describe("UltraPlan", () => {
 describe("plan request prompt", () => {
   it("carries the goal and the exact reply format", () => {
     const prompt = buildPlanRequestPrompt("重构登录流程");
-    expect(prompt).toContain("重构登录流程");
+    // It is the user's own message in the transcript, so it reads like one —
+    // but it still spells out the fence the reply must come back in.
+    expect(prompt).toContain("帮我制定执行计划：重构登录流程");
     expect(prompt).toContain("```ultraplan");
-    expect(prompt).toContain("- 第一条任务");
+    expect(prompt).toContain("不执行");
   });
 });
 

@@ -564,6 +564,7 @@ export const zhCopy = {
     ultraplanTasks: "计划任务",
     ultraplanExport: "导出 Markdown",
     ultraplanExecute: "执行未完成项",
+    ultraplanArmed: "计划模式已开启：下一条消息会被拆成计划",
     agentBbsTitle: "Agent 公告板",
     agentBbsDescription: "按会话与主题共享消息，独立于核心日志",
     agentBbsSession: "会话",

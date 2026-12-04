@@ -39,9 +39,15 @@ export interface LocalCommandHandlers {
   openExportDialog: (request: ExportRequest) => void;
   focusWorkspace: () => void;
   openScheduler: () => void;
-  /** `options.autoStart` asks the model as soon as the card opens — set
-   *  when the goal arrived inside the sentence the user typed. */
-  openUltraplan: (goal: string, options?: { autoStart?: boolean }) => void;
+  /** Ask for a plan. Called with the goal when the user named one, and with
+   *  an empty string for a bare "/ultraplan" / "进入计划模式" — that arms the
+   *  mode so the *next* message becomes the request. Planning itself is an
+   *  ordinary conversation turn (see UltraplanPanel), so this sends a message
+   *  rather than opening a form. */
+  openUltraplan: (goal: string) => void;
+  /** Arm the mode without a goal: the next message the user sends becomes
+   *  the planning request instead of a normal turn. */
+  armUltraplanMode: () => void;
   openAgentBbs: () => void;
 }
 
@@ -52,6 +58,7 @@ export type LocalCommandOutcome =
   | { kind: "workspace" }
   | { kind: "scheduler" }
   | { kind: "ultraplan"; goal: string }
+  | { kind: "ultraplan-mode" }
   | { kind: "agent-bbs" }
   | { kind: "not-local" };
 
@@ -121,13 +128,17 @@ export function runLocalCommand(
     return { kind: "scheduler" };
   }
   if (name === "ultraplan") {
-    // Arming the plan mode and pressing Enter is already the whole gesture:
-    // `/ultraplan <goal>` arrives with the goal in hand, so the card asks
-    // the model straight away. Only a bare `/ultraplan` (no goal) waits for
-    // the user to type one and press the button.
+    // `/ultraplan <goal>` is the whole gesture: the goal is in hand, so the
+    // request goes into the transcript right away and the plan is read back
+    // out of the reply. A bare `/ultraplan` has nothing to plan yet, so it
+    // arms the mode and the next message becomes the request.
     const goal = parsed.args.trim();
-    handlers.openUltraplan(parsed.args, { autoStart: goal.length > 0 });
-    return { kind: "ultraplan", goal: parsed.args };
+    if (!goal) {
+      handlers.armUltraplanMode();
+      return { kind: "ultraplan-mode" };
+    }
+    handlers.openUltraplan(goal);
+    return { kind: "ultraplan", goal };
   }
   if (name === "agent_bbs") {
     handlers.openAgentBbs();
@@ -164,7 +175,10 @@ export function dispatchLocalCommand(
     // right away, instead of making the user arm a mode first.
     const intent = detectPlanIntent(text);
     if (intent) {
-      handlers.openUltraplan(intent.goal, { autoStart: intent.autoStart });
+      // A sentence that names the goal is the request itself; nothing left
+      // for a second gesture to decide. A bare "进入计划模式" arms the mode.
+      if (intent.goal) handlers.openUltraplan(intent.goal);
+      else handlers.armUltraplanMode();
       return { outcome: { kind: "ultraplan", goal: intent.goal }, sendText: null };
     }
   }
