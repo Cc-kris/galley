@@ -1,5 +1,11 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { Check, DownloadSimple, PaperPlaneRight } from "@phosphor-icons/react";
+import {
+  Check,
+  CircleNotch,
+  DownloadSimple,
+  ListChecks,
+  PaperPlaneRight,
+} from "@phosphor-icons/react";
 import { invoke } from "@tauri-apps/api/core";
 import { save } from "@tauri-apps/plugin-dialog";
 import { writeTextFile } from "@tauri-apps/plugin-fs";
@@ -29,6 +35,7 @@ export function UltraplanDialog({
   open,
   onOpenChange,
   initialGoal,
+  autoStart = false,
   turns,
   onRequestPlan,
   onExecute,
@@ -36,6 +43,10 @@ export function UltraplanDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   initialGoal: string;
+  /** Ask the model as soon as the card opens. The card exists to show a
+   *  plan, so when the goal already arrived with the user's sentence there
+   *  is nothing left for a second click to decide. */
+  autoStart?: boolean;
   /** Live conversation turns. The plan is not synthesised in the card —
    *  the model writes it in a turn of the session, and this component
    *  parses that reply back out (see `buildPlanRequestPrompt`). */
@@ -55,6 +66,7 @@ export function UltraplanDialog({
    *  mistaken for this plan. */
   const baselineRef = useRef(0);
   const doneRef = useRef(false);
+  const autoStartedRef = useRef(false);
 
   const finish = (tasks: string[]) => {
     doneRef.current = true;
@@ -111,85 +123,165 @@ export function UltraplanDialog({
     onRequestPlan(buildPlanRequestPrompt(trimmed));
   };
 
+  // Opening with a goal already in hand asks the model straight away. The
+  // card is mounted with a fresh `key` per opening, so the ref guard only
+  // needs to survive one mount.
+  useEffect(() => {
+    if (!open || autoStartedRef.current) return;
+    if (!autoStart || !initialGoal.trim()) return;
+    autoStartedRef.current = true;
+    generate();
+    // Only the opening matters; `generate` closes over the current turns.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, autoStart, initialGoal]);
+
+  const pending = plan ? plan.tasks.filter((task) => !task.done).length : 0;
+  const allDone = plan ? pending === 0 : false;
+
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-overlay" />
-        <Dialog.Content className="galley-pop-in fixed left-1/2 top-1/2 z-50 flex max-h-[80vh] w-[620px] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-line bg-panel shadow-2xl">
-          <div className="flex items-center justify-between border-b border-line px-5 py-4">
-            <div>
-              <Dialog.Title className="text-ui-title font-semibold text-ink">{text.ultraplanTitle}</Dialog.Title>
-              <Dialog.Description className="mt-1 text-ui-meta text-ink-muted">{text.ultraplanDescription}</Dialog.Description>
+        {/* The card must be opaque: `bg-panel` is not a token in this theme
+            (only app / surface / elevated / chrome exist), so the previous
+            version rendered with no fill at all and the conversation showed
+            straight through the dialog. */}
+        <Dialog.Content
+          aria-describedby={undefined}
+          className="galley-pop-in fixed left-1/2 top-1/2 z-50 flex max-h-[82vh] w-[620px] max-w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-lg border border-line bg-elevated shadow-[var(--shadow-elevated)]"
+        >
+          <div className="flex items-start gap-3 border-b border-line px-5 py-4">
+            <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-md bg-brand-soft text-brand-strong">
+              <ListChecks size={16} weight="bold" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <Dialog.Title className="text-[15px] font-semibold leading-snug text-ink">
+                {text.ultraplanTitle}
+              </Dialog.Title>
+              <p className="mt-1 text-ui-secondary leading-secondary text-ink-muted">
+                {text.ultraplanDescription}
+              </p>
             </div>
             <DialogCloseButton />
           </div>
-          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
-            <DialogField label={text.ultraplanGoal} required>
+
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
+            <DialogField label={text.ultraplanGoal}>
               <textarea
                 aria-label={text.ultraplanGoal}
                 value={goal}
                 onChange={(event) => setGoal(event.target.value)}
-                rows={4}
+                rows={plan ? 2 : 3}
                 placeholder={text.ultraplanGoalPlaceholder}
-                className="w-full resize-y rounded-md border border-line bg-surface px-3 py-2 text-ui-secondary text-ink outline-none placeholder:text-ink-muted focus:border-accent"
+                className="w-full resize-none rounded-md border border-line bg-surface px-3 py-2 text-ui-secondary leading-secondary text-ink outline-none placeholder:text-ink-muted focus:border-brand focus:ring-2 focus:ring-brand/20"
               />
             </DialogField>
-            <div className="flex items-center gap-3">
-              <Button variant="secondary" size="sm" disabled={!goal.trim() || requesting} onClick={generate}>
-                {requesting
-                  ? text.ultraplanPlanning
-                  : plan
-                    ? text.ultraplanRegenerate
-                    : text.ultraplanGenerate}
-              </Button>
-              {requesting ? (
-                <p className="text-ui-meta text-ink-muted" role="status">{text.ultraplanPlanningHint}</p>
-              ) : null}
-            </div>
-            {error && <p className="text-ui-meta text-status-danger" role="alert">{error}</p>}
+
+            {requesting ? (
+              <div
+                className="flex items-center gap-2.5 rounded-md border border-line bg-surface px-3 py-2.5"
+                role="status"
+              >
+                <CircleNotch size={14} className="spin text-brand-strong" />
+                <span className="text-ui-secondary text-ink-soft">
+                  {text.ultraplanPlanning}
+                </span>
+                <span className="text-ui-meta text-ink-muted">
+                  {text.ultraplanPlanningHint}
+                </span>
+              </div>
+            ) : null}
+
+            {error ? (
+              <p className="rounded-md border border-line bg-surface px-3 py-2 text-ui-meta text-error" role="alert">
+                {error}
+              </p>
+            ) : null}
+
             {plan ? (
-              <ol className="space-y-2" aria-label={text.ultraplanTasks}>
-                {plan.tasks.map((task) => (
-                  <li key={task.id}>
-                    <label className="flex cursor-pointer items-start gap-3 rounded-md border border-line bg-surface px-3 py-2.5 hover:bg-hover">
-                      <input
-                        type="checkbox"
-                        checked={task.done}
-                        onChange={() => setPlan(toggleUltraplanTask(plan, task.id))}
-                        className="mt-0.5 size-4 accent-accent"
-                      />
-                      <span className={task.done ? "text-ui-secondary text-ink-muted line-through" : "text-ui-secondary text-ink"}>{task.title}</span>
-                    </label>
-                  </li>
-                ))}
-              </ol>
+              <>
+                <div className="flex items-center justify-between">
+                  <span className="text-ui-label font-semibold text-ink-muted" id="ultraplan-tasks-label">
+                    {text.ultraplanTasks}
+                  </span>
+                  <span className="text-ui-meta text-ink-muted">
+                    {plan.tasks.length - pending}/{plan.tasks.length}
+                  </span>
+                </div>
+                <ol className="space-y-1.5" aria-labelledby="ultraplan-tasks-label">
+                  {plan.tasks.map((task, index) => (
+                    <li key={task.id}>
+                      <label className="flex cursor-pointer items-start gap-2.5 rounded-md border border-line bg-surface px-3 py-2 hover:bg-hover">
+                        <input
+                          type="checkbox"
+                          checked={task.done}
+                          onChange={() => setPlan(toggleUltraplanTask(plan, task.id))}
+                          className="mt-0.5 size-4 shrink-0 accent-brand"
+                        />
+                        <span className="select-none text-ui-meta text-ink-muted">
+                          {index + 1}
+                        </span>
+                        <span
+                          className={
+                            task.done
+                              ? "text-ui-secondary leading-secondary text-ink-muted line-through"
+                              : "text-ui-secondary leading-secondary text-ink"
+                          }
+                        >
+                          {task.title}
+                        </span>
+                      </label>
+                    </li>
+                  ))}
+                </ol>
+              </>
             ) : null}
           </div>
+
           <DialogActionRow className="mt-0 border-t border-line px-5 py-3">
-            <Button variant="ghost" size="sm" onClick={() => onOpenChange(false)}>{text.modelDialogClose}</Button>
+            <Button variant="ghost" size="sm" onClick={() => onOpenChange(false)}>
+              {text.modelDialogClose}
+            </Button>
+            {plan ? (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={async () => {
+                  const path = await save({
+                    defaultPath: "ultraplan.md",
+                    filters: [{ name: "Markdown", extensions: ["md"] }],
+                  });
+                  if (path) await writeTextFile(path, planToMarkdown(plan));
+                }}
+              >
+                <DownloadSimple size={14} />
+                {text.ultraplanExport}
+              </Button>
+            ) : null}
             <Button
-              variant="secondary"
+              variant={plan ? "secondary" : "primary"}
               size="sm"
-              disabled={!plan}
-              onClick={async () => {
-                if (!plan) return;
-                const path = await save({ defaultPath: "ultraplan.md", filters: [{ name: "Markdown", extensions: ["md"] }] });
-                if (path) await writeTextFile(path, planToMarkdown(plan));
-              }}
+              disabled={!goal.trim() || requesting}
+              onClick={generate}
             >
-              <DownloadSimple size={14} />{text.ultraplanExport}
+              {requesting ? (
+                <CircleNotch size={14} className="spin" />
+              ) : plan ? null : (
+                <ListChecks size={14} />
+              )}
+              {plan ? text.ultraplanRegenerate : text.ultraplanGenerate}
             </Button>
             <Button
               variant="primary"
               size="sm"
-              disabled={!plan}
+              disabled={!plan || requesting}
               onClick={() => {
                 if (!plan) return;
                 onExecute(planToExecutionPrompt(plan));
                 onOpenChange(false);
               }}
             >
-              {plan?.tasks.every((task) => task.done) ? <Check size={14} /> : <PaperPlaneRight size={14} />}
+              {allDone ? <Check size={14} /> : <PaperPlaneRight size={14} />}
               {text.ultraplanExecute}
             </Button>
           </DialogActionRow>

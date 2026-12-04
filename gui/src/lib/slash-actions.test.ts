@@ -211,7 +211,9 @@ describe("v1.4 GA command gaps", () => {
   it("opens UltraPlan with its goal and the bulletin board locally", () => {
     const h = handlers();
     expect(dispatchLocalCommand("/ultraplan ship v1.4", h).outcome).toEqual({ kind: "ultraplan", goal: "ship v1.4" });
-    expect(h.openUltraplan).toHaveBeenCalledWith("ship v1.4");
+    // The goal rode in with the invocation, so the card must ask the model
+    // right away instead of waiting for a second click.
+    expect(h.openUltraplan).toHaveBeenCalledWith("ship v1.4", { autoStart: true });
     expect(dispatchLocalCommand("/agent_bbs", h).sendText).toBeNull();
     expect(h.openAgentBbs).toHaveBeenCalledOnce();
   });

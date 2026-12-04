@@ -474,6 +474,9 @@ function App() {
   const [scheduledCreate, setScheduledCreate] = useState(false);
   const [ultraplanOpen, setUltraplanOpen] = useState(false);
   const [ultraplanGoal, setUltraplanGoal] = useState("");
+  /** Ask the model the moment the card opens. Set by the natural-language
+   *  entry, where the goal is already in the sentence that opened it. */
+  const [ultraplanAutoStart, setUltraplanAutoStart] = useState(false);
   const [ultraplanSeed, setUltraplanSeed] = useState(0);
   const [agentBbsOpen, setAgentBbsOpen] = useState(false);
   // EarlierDialog: opens when the user clicks the collapsed
@@ -720,8 +723,9 @@ function App() {
         setScheduledCreate(true);
         setScheduledOpen(true);
       },
-      openUltraplan: (goal) => {
+      openUltraplan: (goal, options) => {
         setUltraplanGoal(goal);
+        setUltraplanAutoStart(options?.autoStart ?? false);
         setUltraplanSeed((seed) => seed + 1);
         setUltraplanOpen(true);
       },
@@ -1047,6 +1051,7 @@ function App() {
         open={ultraplanOpen}
         onOpenChange={setUltraplanOpen}
         initialGoal={ultraplanGoal}
+        autoStart={ultraplanAutoStart}
         turns={turns}
         onRequestPlan={(prompt) => {
           // The plan is written by the session's own model, so the request

@@ -1,3 +1,4 @@
+import { detectPlanIntent } from "@/lib/plan-intent";
 import type { AgentTurn, SystemTurn, Turn, UserTurn } from "@/types/conversation";
 
 /**
@@ -38,7 +39,9 @@ export interface LocalCommandHandlers {
   openExportDialog: (request: ExportRequest) => void;
   focusWorkspace: () => void;
   openScheduler: () => void;
-  openUltraplan: (goal: string) => void;
+  /** `options.autoStart` asks the model as soon as the card opens — set
+   *  when the goal arrived inside the sentence the user typed. */
+  openUltraplan: (goal: string, options?: { autoStart?: boolean }) => void;
   openAgentBbs: () => void;
 }
 
@@ -118,7 +121,12 @@ export function runLocalCommand(
     return { kind: "scheduler" };
   }
   if (name === "ultraplan") {
-    handlers.openUltraplan(parsed.args);
+    // Arming the plan mode and pressing Enter is already the whole gesture:
+    // `/ultraplan <goal>` arrives with the goal in hand, so the card asks
+    // the model straight away. Only a bare `/ultraplan` (no goal) waits for
+    // the user to type one and press the button.
+    const goal = parsed.args.trim();
+    handlers.openUltraplan(parsed.args, { autoStart: goal.length > 0 });
     return { kind: "ultraplan", goal: parsed.args };
   }
   if (name === "agent_bbs") {
@@ -150,6 +158,16 @@ export function dispatchLocalCommand(
   handlers: LocalCommandHandlers,
 ): LocalCommandDispatch {
   const outcome = runLocalCommand(text, handlers);
+  if (outcome.kind === "not-local") {
+    // Natural language is an entry point, not a syntax to memorise: a
+    // sentence that asks for a plan opens the plan card and asks the model
+    // right away, instead of making the user arm a mode first.
+    const intent = detectPlanIntent(text);
+    if (intent) {
+      handlers.openUltraplan(intent.goal, { autoStart: intent.autoStart });
+      return { outcome: { kind: "ultraplan", goal: intent.goal }, sendText: null };
+    }
+  }
   return {
     outcome,
     sendText: outcome.kind === "not-local" ? text : null,

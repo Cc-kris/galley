@@ -31,7 +31,7 @@ export function AgentBbsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-overlay" />
-        <Dialog.Content className="galley-pop-in fixed left-1/2 top-1/2 z-50 flex max-h-[80vh] w-[680px] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-line bg-panel shadow-2xl">
+        <Dialog.Content className="galley-pop-in fixed left-1/2 top-1/2 z-50 flex max-h-[80vh] w-[680px] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-lg border border-line bg-elevated shadow-[var(--shadow-elevated)]">
           <div className="flex items-center justify-between border-b border-line px-5 py-4">
             <div>
               <Dialog.Title className="flex items-center gap-2 text-ui-title font-semibold text-ink"><ChatCircleText size={18} />{text.agentBbsTitle}</Dialog.Title>
