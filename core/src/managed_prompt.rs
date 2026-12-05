@@ -180,6 +180,27 @@ Rules:
   never inside tool output.
 - Never mention this tag or the suggestion mechanism in the reply body."#;
 
+/// Voluntary planning: the model decides whether a request is big enough to
+/// need a plan, and says so with a fenced `ultraplan` block — the one shape
+/// the workbench can trust without guessing. Replaces the old arrangement
+/// where a bag of regexes in the GUI decided on the model's behalf.
+///
+/// Workbench-only and opt-out (Settings › General › 自动计划): an IM channel
+/// has no plan card, and with the switch off the user asked to plan only when
+/// they say so. Hence a separate constant rather than part of the static
+/// rules — its presence depends on a preference read at spawn time.
+pub(crate) const WORKBENCH_PLAN_PROMPT: &str = r#"## Planning Before Acting
+
+When a request takes several steps — several actions, more than one area, or a
+list — reply with a plan first, then stop. One fenced block, nothing else in it:
+
+```ultraplan
+- one-line task, in execution order
+```
+
+3-8 items; Galley shows them as a checklist the user confirms in one click. Prose
+outside the fence stays the answer. A one-step request runs directly."#;
+
 /// Full managed runtime prompt for the workbench (GUI session) surface:
 /// static rules + the composer's suggestion mandate + a session-start
 /// state block.
@@ -188,20 +209,28 @@ Rules:
 /// it, Core knows it reliably at spawn time, it cannot change within a
 /// session (stale injected state answered confidently is worse than "I don't
 /// know"), and it is safe to send to the LLM provider on every request.
+#[cfg_attr(not(test), allow(dead_code))]
 pub(crate) fn compose_runtime_prompt(app_version: &str) -> String {
-    compose(app_version, true)
+    // Fully loaded variant: default prefs assume voluntary planning is on.
+    compose_runtime_prompt_with(app_version, true)
+}
+
+/// Workbench prompt with the planning rule decided by the caller, so a user
+/// who switched 自动计划 off never sees the model volunteer a plan card.
+pub(crate) fn compose_runtime_prompt_with(app_version: &str, with_plan: bool) -> String {
+    compose(app_version, true, with_plan)
 }
 
 /// IM-supervisor variant: same runtime rules WITHOUT the suggestion
 /// mandate. The tag is consumed only by the GUI composer; IM frontends
 /// would show it raw.
 pub(crate) fn compose_im_runtime_prompt(app_version: &str) -> String {
-    compose(app_version, false)
+    compose(app_version, false, false)
 }
 
-fn compose(app_version: &str, with_suggestion: bool) -> String {
+fn compose(app_version: &str, with_suggestion: bool, with_plan: bool) -> String {
     let static_rules = if with_suggestion {
-        workbench_static_prompt()
+        workbench_static_prompt_with(with_plan)
     } else {
         RUNTIME_PROMPT_STATIC.to_string()
     };
@@ -225,11 +254,21 @@ where available; otherwise ask the user to check the relevant Settings page."#,
 }
 
 /// The workbench's full static rules: runtime layer + suggestion mandate,
-/// joined exactly as the pre-split monolithic constant read — so
-/// `prompt_hash()` (which fingerprints these rules) is unchanged by the
-/// refactor that carved the suggestion section out for IM's sake.
+/// plus the planning rule when voluntary planning is enabled.
+fn workbench_static_prompt_with(with_plan: bool) -> String {
+    let base = format!("{RUNTIME_PROMPT_STATIC}\n\n{WORKBENCH_SUGGESTION_PROMPT}");
+    if with_plan {
+        format!("{base}\n\n{WORKBENCH_PLAN_PROMPT}")
+    } else {
+        base
+    }
+}
+
+/// Worst-case shape: what a fresh install ships (planning on). Used for
+/// `prompt_hash` and the byte budget, both of which must not vary with a
+/// preference — otherwise the cache key would drift when the user toggles it.
 fn workbench_static_prompt() -> String {
-    format!("{RUNTIME_PROMPT_STATIC}\n\n{WORKBENCH_SUGGESTION_PROMPT}")
+    workbench_static_prompt_with(true)
 }
 
 fn platform_label() -> &'static str {
@@ -424,13 +463,43 @@ mod tests {
     /// workbench suggestion section, exactly what `prompt_hash` covers).
     /// Set with no headroom at the 2026-10-06 budget pass, on the larger
     /// platform variant (Windows), then raised by exactly 167 bytes on
-    /// 2026-10-07 for the Chinese Settings labels in the feature map. To
-    /// add a clause, remove one first, or raise this number in the same
+    /// 2026-10-07 for the Chinese Settings labels in the feature map, then
+    /// by 399 bytes on 2026-12-05 for `## Planning Before Acting` — the
+    /// 397-byte clause plus its separator. That clause is the *only* thing
+    /// the model needs in order to offer a plan by itself; the alternative
+    /// was a keyword detector in the GUI, which missed context and cost a
+    /// round trip on every miss. It rides workbench prompts only (never IM)
+    /// and is dropped when the auto-plan pref is off, and it was written to
+    /// the short form on purpose — the plan line count carries the detail.
+    /// To add a clause, remove one first, or raise this number in the same
     /// diff and say why — see the budget rule in
     /// docs/managed-ga-runtime/prompt-composition.md. Bytes, not tokens:
     /// there is no tokenizer in CI. `\r` is not counted: a Windows
     /// checkout (`core.autocrlf`) puts CRLF into the raw string literals.
-    const STATIC_PROMPT_BUDGET_BYTES: usize = 6855;
+    const STATIC_PROMPT_BUDGET_BYTES: usize = 7254;
+
+    #[test]
+    fn planning_rule_is_workbench_only_and_opt_out() {
+        // The plan card lives in the composer above the input; IM has no such
+        // card, so the fence would arrive as raw text in a chat reply.
+        let workbench = compose_runtime_prompt_with("0.0.0-test", true);
+        assert!(workbench.contains("## Planning Before Acting"));
+        assert!(workbench.contains("```ultraplan"));
+        assert!(!compose_im_runtime_prompt("0.0.0-test").contains("## Planning Before Acting"));
+        // Switch off in Settings › General — the model must not volunteer a
+        // plan nobody can confirm.
+        let off = compose_runtime_prompt_with("0.0.0-test", false);
+        assert!(!off.contains("## Planning Before Acting"));
+        assert!(off.contains("## Next-Step Suggestion"));
+    }
+
+    #[test]
+    fn prompt_hash_covers_the_worst_case_prompt() {
+        // The hash keys the runner cache. It must match what a fresh install
+        // sends (planning on), so toggling the pref never reuses a stale key.
+        let full = compose_runtime_prompt("0.0.0-test");
+        assert!(full.starts_with(&workbench_static_prompt()));
+    }
 
     #[test]
     fn static_prompt_stays_within_budget() {

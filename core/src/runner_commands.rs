@@ -192,6 +192,20 @@ pub(crate) struct ManagedRuntimeProcessContext {
     pub requested_model_index: Option<i64>,
 }
 
+/// Whether the user left 自动计划 (Settings › General) on. Absent pref means
+/// on — that is what the GUI's defaults ship, and a spawn must never fail over
+/// a missing boolean.
+async fn auto_plan_enabled(galley: &SqliteGalley) -> bool {
+    match galley.get_pref_json("auto_plan_enabled").await {
+        Ok(Some(serde_json::Value::Bool(enabled))) => enabled,
+        Ok(_) => true,
+        Err(e) => {
+            eprintln!("[runner] reading auto_plan_enabled pref failed: {e}");
+            true
+        }
+    }
+}
+
 pub(crate) async fn prepare_managed_runtime_context(
     app: &AppHandle,
     requested_model_id: Option<&str>,
@@ -317,7 +331,10 @@ pub(crate) async fn prepare_managed_runtime_context(
         ),
         (
             "GALLEY_RUNTIME_PROMPT_TEXT".into(),
-            managed_prompt::compose_runtime_prompt(&app.package_info().version.to_string()),
+            managed_prompt::compose_runtime_prompt_with(
+                &app.package_info().version.to_string(),
+                auto_plan_enabled(&galley).await,
+            ),
         ),
         ("GALLEY_MANAGED_MODEL_CONFIG_JSON".into(), runtime_config),
     ];
