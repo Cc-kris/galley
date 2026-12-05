@@ -50,7 +50,7 @@ export const NATIVE_COMMANDS: readonly SlashCommand[] = [
   { name: "export", argsHint: "", descKey: "export", source: "native" },
   { name: "workspace", argsHint: "[path]", descKey: "workspace", source: "native" },
   { name: "scheduler", argsHint: "", descKey: "scheduler", source: "native" },
-  { name: "ultraplan", argsHint: "[goal]", descKey: "ultraplan", source: "native" },
+  { name: "plan", argsHint: "[goal]", descKey: "ultraplan", source: "native" },
   { name: "agent_bbs", argsHint: "", descKey: "agentBbs", source: "native" },
 ];
 

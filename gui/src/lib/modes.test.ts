@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   MODES,
   MODE_IDS,
+  commandNamesFor,
   getMode,
   isModeId,
   normalizeModeArg,
@@ -28,12 +29,26 @@ describe("mode registry", () => {
   it("maps transports: goal native, the GA modes slash", () => {
     expect(MODES.filter((m) => m.transport === "native").map((m) => m.id)).toEqual(["goal"]);
     expect(MODES.filter((m) => m.transport === "ga-slash").map((m) => m.command)).toEqual([
-      "ultraplan",
+      "plan",
       "hive",
       "conductor",
       "morphling",
       "autorun",
     ]);
+  });
+
+  it("keeps `/ultraplan` as an accepted alias for the plan mode", () => {
+    // The command was renamed to `/plan`; the old spelling must keep working
+    // instead of silently turning into an ordinary message.
+    expect(commandNamesFor("plan")).toEqual(["plan", "ultraplan"]);
+    expect(parseModeSlash("/plan ship v1.4")).toEqual({
+      mode: "plan",
+      arg: "ship v1.4",
+    });
+    expect(parseModeSlash("/ultraplan ship v1.4")).toEqual({
+      mode: "plan",
+      arg: "ship v1.4",
+    });
   });
 
   it("rejects unknown ids loudly", () => {

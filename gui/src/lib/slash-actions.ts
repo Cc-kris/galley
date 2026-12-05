@@ -10,8 +10,20 @@ import type { AgentTurn, SystemTurn, Turn, UserTurn } from "@/types/conversation
  * `sendUserMessage` unchanged.
  */
 
-export const LOCAL_COMMAND_NAMES = ["model", "export", "workspace", "scheduler", "ultraplan", "agent_bbs"] as const;
+export const LOCAL_COMMAND_NAMES = [
+  "model",
+  "export",
+  "workspace",
+  "scheduler",
+  "plan",
+  "ultraplan",
+  "agent_bbs",
+] as const;
 export type LocalCommandName = (typeof LOCAL_COMMAND_NAMES)[number];
+
+/** `/plan` is the command; `/ultraplan` is the older spelling users still
+ *  type. Both mean the same thing and never reach the agent. */
+const PLAN_COMMANDS: readonly string[] = ["plan", "ultraplan"];
 
 export type ExportFormat = "markdown" | "json";
 export type ExportScope = "all" | "recent";
@@ -127,10 +139,10 @@ export function runLocalCommand(
     handlers.openScheduler();
     return { kind: "scheduler" };
   }
-  if (name === "ultraplan") {
-    // `/ultraplan <goal>` is the whole gesture: the goal is in hand, so the
+  if (PLAN_COMMANDS.includes(name)) {
+    // `/plan <goal>` is the whole gesture: the goal is in hand, so the
     // request goes into the transcript right away and the plan is read back
-    // out of the reply. A bare `/ultraplan` has nothing to plan yet, so it
+    // out of the reply. A bare `/plan` has nothing to plan yet, so it
     // arms the mode and the next message becomes the request.
     const goal = parsed.args.trim();
     if (!goal) {

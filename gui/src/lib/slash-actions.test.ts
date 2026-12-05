@@ -211,24 +211,33 @@ describe("v1.4 GA command gaps", () => {
 
   it("opens UltraPlan with its goal and the bulletin board locally", () => {
     const h = handlers();
-    expect(dispatchLocalCommand("/ultraplan ship v1.4", h).outcome).toEqual({ kind: "ultraplan", goal: "ship v1.4" });
-    // The goal rode in with the invocation, so the request goes out at once —
-    // there is no second click to wait for.
-    expect(h.openUltraplan).toHaveBeenCalledWith("ship v1.4");
+    // `/plan` is the command users type; `/ultraplan` is the older spelling.
+    for (const command of ["/plan", "/ultraplan"]) {
+      const h2 = handlers();
+      expect(dispatchLocalCommand(`${command} ship v1.4`, h2).outcome).toEqual({
+        kind: "ultraplan",
+        goal: "ship v1.4",
+      });
+      // The goal rode in with the invocation, so the request goes out at
+      // once — there is no second click to wait for.
+      expect(h2.openUltraplan).toHaveBeenCalledWith("ship v1.4");
+    }
     expect(dispatchLocalCommand("/agent_bbs", h).sendText).toBeNull();
     expect(h.openAgentBbs).toHaveBeenCalledOnce();
   });
 
   it("arms the plan mode when no goal was typed", () => {
-    // A bare `/ultraplan` has nothing to plan yet: it waits for the next
-    // message instead of asking the model to plan "" .
-    const h = handlers();
-    expect(dispatchLocalCommand("/ultraplan", h)).toEqual({
-      outcome: { kind: "ultraplan-mode" },
-      sendText: null,
-    });
-    expect(h.openUltraplan).not.toHaveBeenCalled();
-    expect(h.armUltraplanMode).toHaveBeenCalledOnce();
+    // A bare `/plan` has nothing to plan yet: it waits for the next
+    // message instead of asking the model to plan "".
+    for (const command of ["/plan", "/ultraplan"]) {
+      const h = handlers();
+      expect(dispatchLocalCommand(command, h)).toEqual({
+        outcome: { kind: "ultraplan-mode" },
+        sendText: null,
+      });
+      expect(h.openUltraplan).not.toHaveBeenCalled();
+      expect(h.armUltraplanMode).toHaveBeenCalledOnce();
+    }
   });
 });
 

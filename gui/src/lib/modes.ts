@@ -37,6 +37,10 @@ export interface ModeSpec {
   requires: "ga-runtime" | null;
   /** GA slash command without the leading slash; null for native modes. */
   command: string | null;
+  /** Extra spellings the composer accepts for the same mode. The menu shows
+   *  only `command`; aliases exist so an older habit (`/ultraplan`) keeps
+   *  working instead of silently becoming an ordinary message. */
+  aliases?: readonly string[];
   /** Longest accepted free-text argument (characters, after normalization). */
   maxArgLength: number;
 }
@@ -59,7 +63,8 @@ export const MODES: readonly ModeSpec[] = [
     id: "plan",
     transport: "ga-slash",
     requires: "ga-runtime",
-    command: "ultraplan",
+    command: "plan",
+    aliases: ["ultraplan"],
     maxArgLength: 2000,
   },
   {
@@ -163,6 +168,13 @@ export function slashForMode(id: ModeId): string | null {
   return command ? `/${command}` : null;
 }
 
+/** Every spelling that selects a mode: the canonical command plus aliases. */
+export function commandNamesFor(id: ModeId): string[] {
+  const spec = getMode(id);
+  if (!spec.command) return [];
+  return [spec.command, ...(spec.aliases ?? [])];
+}
+
 export interface ParsedModeSlash {
   mode: ModeId;
   arg: string;
@@ -181,7 +193,9 @@ export function parseModeSlash(input: string): ParsedModeSlash | null {
   const match = /^([a-z]+)(?:\s+([\s\S]*))?$/.exec(body);
   if (!match) return null;
   const [, command, rest] = match;
-  const spec = MODES.find((m) => m.command === command);
+  const spec = MODES.find(
+    (m) => m.command === command || (m.aliases ?? []).includes(command),
+  );
   if (!spec) return null;
   return { mode: spec.id, arg: normalizeModeArg(rest) };
 }
