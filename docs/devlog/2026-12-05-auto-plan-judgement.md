@@ -39,7 +39,16 @@ Galley 应当自己判断并先给计划，而不是盲目开跑；同时不能�
 - 该包 `galley-core` 是 C 启动器（`_NSGetExecutablePath` + `execv` 到 `galley-core.real`），
   改完要整体重启 app，不能只换文件。
 
+## 用真实语料校准（第二轮）
+把本机 194 条真实用户消息跑一遍判定器，暴露两类误判，已修（commit eaf43adc）：
+- 纯 bug 报告（"你用本机的 X 试试就知道了，直接报错…"）里有动作词和"同时"，
+  会被判成多步任务。新增 `BUG_REPORT` 词表 + 仅在 `connectors/listItems/scopes`
+  全为 0 时否决——纯报障直接交给 agent，一处修复本来就不是计划。
+- 粘贴的工具清单（"- canvas_get_state {}：读当前画布"）能凑够列表分。
+  列表分改成 `listItems >= 2 && verbs >= 1` 才给分。
+校准后：194 条命中 4 条，全部是真多步任务（发版+改代码、批量文档+e2e、派 4 个 worker）。
+
 ## 验收实例
 - 包：`/Users/mac/Applications/Galley-v14-check.app`（隔离 HOME=/Users/mac/Galley-v14-preview/home）
-- 旧二进制备份：`Contents/MacOS/galley-core.real.bak-1205-1340`
+- 旧二进制备份：`Contents/MacOS/galley-core.real.bak-1205-1645`（本轮装的是 `index-boo7-A72.js`）
 - 正式 `/Applications/Galley.app` 全程未改动
