@@ -3,8 +3,10 @@ import {
   askUserQuestionCount,
   askUserReplyContent,
   candidateLayout,
+  candidatesHaveReasons,
   chosenCandidateIndex,
   mergedAskUserArgs,
+  parseCandidate,
 } from "./ask-user-candidates";
 import type { ConversationToolEvent, Turn } from "@/types/conversation";
 
@@ -28,6 +30,65 @@ describe("candidateLayout", () => {
       "list",
     );
     expect(candidateLayout([eighteen, eighteen, eighteen])).toBe("row");
+  });
+});
+
+describe("parseCandidate", () => {
+  it("leaves a plain one-line candidate entirely alone", () => {
+    expect(parseCandidate("是")).toEqual({
+      label: "是",
+      reason: null,
+      recommended: false,
+    });
+    // "推荐" without brackets is part of a sentence too often to strip.
+    expect(parseCandidate("这个方案推荐先做后端").label).toBe(
+      "这个方案推荐先做后端",
+    );
+  });
+
+  it("splits title from reason and marks the recommended one", () => {
+    expect(
+      parseCandidate("1. 直接验收当前成果（推荐）\n已跑完 123/123 单测。"),
+    ).toEqual({
+      label: "直接验收当前成果",
+      reason: "已跑完 123/123 单测。",
+      recommended: true,
+    });
+    expect(parseCandidate("② 补派复核\n成本约 3 分钟。")).toEqual({
+      label: "补派复核",
+      reason: "成本约 3 分钟。",
+      recommended: false,
+    });
+  });
+
+  it("keeps multi-line reasons as soft breaks and drops blanks", () => {
+    const parsed = parseCandidate("A\n第一行\n\n第二行\n");
+    expect(parsed.reason).toBe("第一行\n第二行");
+  });
+
+  it("accepts the English marker and never eats the title", () => {
+    expect(parseCandidate("Ship it (Recommended)\nAll checks are green.").label).toBe(
+      "Ship it",
+    );
+    // A title that is ONLY the marker must survive rather than blank out.
+    expect(parseCandidate("（推荐）").label).toBe("（推荐）");
+  });
+
+  it("does not treat a numbered plain label as a reason", () => {
+    expect(parseCandidate("2核-4G ¥30/月").reason).toBeNull();
+  });
+});
+
+describe("candidatesHaveReasons", () => {
+  it("is true as soon as one candidate is rich", () => {
+    expect(candidatesHaveReasons(["是", "否"])).toBe(false);
+    expect(candidatesHaveReasons(["是", "否\n多一行"])).toBe(true);
+  });
+});
+
+describe("candidateLayout", () => {
+  it("stacks a set carrying reasons even when the labels are tiny", () => {
+    expect(candidateLayout(["是\n便宜", "否"])).toBe("list");
   });
 });
 

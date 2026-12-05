@@ -585,6 +585,11 @@ export const enCopy: AppCopy = {
     ultraplanTasks: "Plan tasks",
     ultraplanExport: "Export Markdown",
     ultraplanExecute: "Run pending tasks",
+    ultraplanConfirmQuestion: "Run this plan now?",
+    ultraplanExecuteReason:
+      "Start on the checklist above, ticking off each item as it lands.",
+    ultraplanExportReason:
+      "Hold off and save it as Markdown for later or elsewhere.",
     ultraplanArmed: "Plan mode on: your next message becomes the plan",
     autoPlanTitle: "Planned first, since this spans several steps",
     autoPlanMessage:
@@ -1903,6 +1908,7 @@ export const enCopy: AppCopy = {
     askedYou: "Asked you",
     fillCandidate: "Fill into the composer",
     chosenOption: "Your pick",
+    recommended: "Recommended",
   },
   tools: {
     web_scan: "Read webpage",

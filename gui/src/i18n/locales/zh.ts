@@ -564,6 +564,9 @@ export const zhCopy = {
     ultraplanTasks: "计划任务",
     ultraplanExport: "导出 Markdown",
     ultraplanExecute: "执行未完成项",
+    ultraplanConfirmQuestion: "这份计划要现在执行吗？",
+    ultraplanExecuteReason: "按上面的清单开工，做完一项勾一项。",
+    ultraplanExportReason: "先不执行，存成 Markdown 留档或带走。",
     ultraplanArmed: "计划模式已开启：下一条消息会被拆成计划",
     autoPlanTitle: "已为你先做计划",
     autoPlanMessage:
@@ -1868,6 +1871,7 @@ export const zhCopy = {
     askedYou: "曾向你提问",
     fillCandidate: "填入输入框",
     chosenOption: "你选的",
+    recommended: "推荐",
   },
   tools: {
     web_scan: "读取网页",

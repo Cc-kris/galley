@@ -1,15 +1,9 @@
-import {
-  Check,
-  DownloadSimple,
-  ListChecks,
-  PaperPlaneRight,
-  X,
-} from "@phosphor-icons/react";
+import { ListChecks, X } from "@phosphor-icons/react";
 import { save } from "@tauri-apps/plugin-dialog";
 import { writeTextFile } from "@tauri-apps/plugin-fs";
 import { useMemo, useState } from "react";
 
-import { Button } from "@/components/ui/button";
+import { CandidateOptions } from "@/components/conversation/CandidateOption";
 import { useCopy } from "@/lib/i18n";
 import {
   createUltraplan,
@@ -60,7 +54,8 @@ export function UltraplanPanel({
   turns: Turn[];
   onExecute: (prompt: string) => void;
 }) {
-  const text = useCopy().slash;
+  const copy = useCopy();
+  const text = copy.slash;
   /** Local edits (ticks) layered over the derived plan. Cleared whenever the
    *  derived plan changes, so a regenerated plan never inherits old ticks. */
   const [edited, setEdited] = useState<{ plan: Ultraplan; key: string } | null>(null);
@@ -90,9 +85,32 @@ export function UltraplanPanel({
   if (!open || !plan) return null;
 
   const pending = plan.tasks.filter((task) => !task.done).length;
-  const allDone = pending === 0;
 
   const setPlan = (next: Ultraplan) => setEdited({ plan: next, key: derivedKey });
+
+  // The two ways out of the card, in the ask_user shape: option, then the
+  // reason it is the default. Written as raw candidate strings so the shared
+  // parser owns numbering and the推荐 marker — the card never hand-builds
+  // "1." itself.
+  const choices = [
+    {
+      text: `${text.ultraplanExecute}（${copy.conversation.recommended}）\n${text.ultraplanExecuteReason}`,
+      run: () => {
+        onExecute(planToExecutionPrompt(plan));
+        onOpenChange(false);
+      },
+    },
+    {
+      text: `${text.ultraplanExport}\n${text.ultraplanExportReason}`,
+      run: async () => {
+        const path = await save({
+          defaultPath: "ultraplan.md",
+          filters: [{ name: "Markdown", extensions: ["md"] }],
+        });
+        if (path) await writeTextFile(path, planToMarkdown(plan));
+      },
+    },
+  ];
 
   return (
     <section
@@ -155,37 +173,29 @@ export function UltraplanPanel({
         </ol>
       </div>
 
-      <footer className="flex items-center gap-1.5 border-t border-line bg-surface/60 px-3 py-2">
-        <span className="mr-auto text-ui-meta tabular-nums text-ink-muted">
-          {plan.tasks.length - pending}/{plan.tasks.length}
-        </span>
+      {/* Confirmation (2026-12-05): the plan ends in a question with numbered
+          options — the same shape the model's own ask_user card uses — rather
+          than a bare primary button. A plan is a proposal, so it is put to the
+          user as one: what happens next, and why that is the sensible default.
+          The first option carries the recommendation and a one-line reason. */}
+      <footer className="flex flex-col gap-1.5 border-t border-line bg-surface/60 px-3 py-2">
+        <div className="flex items-baseline gap-1.5">
+          <p className="min-w-0 flex-1 text-ui-meta leading-secondary text-ink-muted">
+            {text.ultraplanConfirmQuestion}
+          </p>
+          <span className="shrink-0 text-ui-meta tabular-nums text-ink-muted">
+            {plan.tasks.length - pending}/{plan.tasks.length}
+          </span>
+        </div>
 
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={async () => {
-            const path = await save({
-              defaultPath: "ultraplan.md",
-              filters: [{ name: "Markdown", extensions: ["md"] }],
-            });
-            if (path) await writeTextFile(path, planToMarkdown(plan));
+        <CandidateOptions
+          layout="list"
+          candidates={choices.map((choice) => choice.text)}
+          onPick={(raw) => {
+            const picked = choices.find((choice) => choice.text === raw);
+            picked?.run();
           }}
-        >
-          <DownloadSimple size={13} />
-          {text.ultraplanExport}
-        </Button>
-
-        <Button
-          variant="primary"
-          size="sm"
-          onClick={() => {
-            onExecute(planToExecutionPrompt(plan));
-            onOpenChange(false);
-          }}
-        >
-          {allDone ? <Check size={13} /> : <PaperPlaneRight size={13} />}
-          {text.ultraplanExecute}
-        </Button>
+        />
       </footer>
     </section>
   );

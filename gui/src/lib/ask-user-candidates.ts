@@ -8,6 +8,86 @@ import type { ConversationToolEvent, Turn } from "@/types/conversation";
 
 export type CandidateLayout = "row" | "list";
 
+/**
+ * A parsed ask_user candidate: what to show, and what one line of
+ * justification sits under it.
+ *
+ * Why a multi-line protocol instead of a new tool field: `candidates` is
+ * a string[] all the way down — schema, bridge, DB rows, persisted
+ * tool_calls, the answered echo. Adding `candidateReasons: string[]`
+ * would mean touching every one of those plus a migration for history
+ * already on disk, and the two arrays could disagree. Letting one
+ * candidate carry its own reason keeps them inseparable by construction,
+ * and old single-line candidates parse to `reason: null` for free.
+ *
+ * Format the model is asked to emit (see promptRules):
+ *
+ *   1. 直接验收当前成果（推荐）
+ *      已跑完 123/123 单测，复跑成本高于收益。
+ *
+ * The number prefix and the （推荐） suffix are BOTH optional and are
+ * stripped for display only — the click still sends the raw string, so
+ * `chosenCandidateIndex` (verbatim match against the persisted args)
+ * keeps working and old history keeps rendering identically.
+ */
+export interface ParsedCandidate {
+  /** Title line: numbering and the推荐 marker removed. */
+  label: string;
+  /** Justification lines joined with a soft break, or null. */
+  reason: string | null;
+  /** Title carried a推荐/Recommended marker. */
+  recommended: boolean;
+}
+
+/** `1.` / `1)` / `1、` / `①` at the head of a candidate title. */
+const CANDIDATE_NUMBER_RE = /^\s*(?:\d+\s*[.)、:：]|[①②③④⑤⑥⑦⑧⑨⑩])\s*/;
+
+/** 推荐 marker, in the exact forms the prompt asks for (±brackets/spacing). */
+const CANDIDATE_RECOMMENDED_RE =
+  /[\s,，·|]*[（(【\[]\s*(?:推荐|推荐项|recommended)\s*[）)】\]]\s*$/i;
+
+/**
+ * Split one candidate into title / reason / marker.
+ *
+ * Only the FIRST line is the title. Everything after it is reason, and
+ * blank lines are dropped — models like to breathe, and a stray blank
+ * line must not turn a two-line option into a three-line one.
+ */
+export function parseCandidate(raw: string): ParsedCandidate {
+  const lines = raw.split(/\r?\n/);
+  let label = (lines[0] ?? "").trim();
+  const rest = lines
+    .slice(1)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+
+  let recommended = false;
+  if (CANDIDATE_RECOMMENDED_RE.test(label)) {
+    recommended = true;
+    label = label.replace(CANDIDATE_RECOMMENDED_RE, "").trim();
+  }
+  // A bare trailing "推荐" with no brackets is not stripped: it reads as
+  // part of a sentence far too often ("这个方案推荐先做后端").
+
+  label = label.replace(CANDIDATE_NUMBER_RE, "").trim();
+
+  return {
+    label: label || raw.trim(),
+    reason: rest.length > 0 ? rest.join("\n") : null,
+    recommended,
+  };
+}
+
+/**
+ * Does any candidate carry a reason line? The stacked layout exists to
+ * give that line somewhere to live, so one rich candidate makes the
+ * whole set a list — mixing a two-line option into a chip row would
+ * squeeze the reason into a pill.
+ */
+export function candidatesHaveReasons(candidates: string[]): boolean {
+  return candidates.some((c) => parseCandidate(c).reason !== null);
+}
+
 /** At this many candidates a wrapped chip row stops reading as a set of
  *  options and becomes a tag cloud — stack them instead. */
 export const CANDIDATE_LIST_MIN_COUNT = 5;
@@ -27,6 +107,10 @@ export const CANDIDATE_LIST_MAX_ROW_TOTAL_CHARS = 60;
  */
 export function candidateLayout(candidates: string[]): CandidateLayout {
   if (candidates.length >= CANDIDATE_LIST_MIN_COUNT) return "list";
+  // A reason line needs a second line of text, which a pill cannot give
+  // it. One rich option therefore stacks the whole set (see
+  // candidatesHaveReasons).
+  if (candidatesHaveReasons(candidates)) return "list";
   let total = 0;
   for (const c of candidates) {
     const len = c.trim().length;

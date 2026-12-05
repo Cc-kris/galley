@@ -105,6 +105,26 @@ describe("UltraplanPanel", () => {
     expect(screen.queryByText("初稿甲")).toBeNull();
   });
 
+  it("puts the plan to the user as a numbered question", async () => {
+    // A plan is a proposal, so the card asks before it acts: question on
+    // top, then numbered options, the default one marked recommended.
+    renderPanel({
+      turns: [
+        userTurn("帮我制定计划：修复登录"),
+        agentTurn(planReply("修复登录", "添加测试")),
+      ],
+    });
+    expect(await screen.findByText("这份计划要现在执行吗？")).toBeTruthy();
+    expect(screen.getByText("推荐")).toBeTruthy();
+    // Numbering belongs to the shared candidate renderer, not to the
+    // i18n strings — the labels themselves carry no "1.".
+    expect(screen.getByText("执行未完成项")).toBeTruthy();
+    expect(screen.getByText("导出 Markdown")).toBeTruthy();
+    expect(
+      screen.getByText("按上面的清单开工，做完一项勾一项。"),
+    ).toBeTruthy();
+  });
+
   it("checks an item and feeds back only pending work", async () => {
     const onExecute = vi.fn();
     renderPanel({
@@ -118,7 +138,7 @@ describe("UltraplanPanel", () => {
     expect(boxes).toHaveLength(3);
 
     fireEvent.click(boxes[0]);
-    fireEvent.click(screen.getByRole("button", { name: "执行未完成项" }));
+    fireEvent.click(screen.getByRole("button", { name: /执行未完成项/ }));
 
     expect(onExecute).toHaveBeenCalledOnce();
     const prompt = onExecute.mock.calls[0][0] as string;
@@ -135,7 +155,7 @@ describe("UltraplanPanel", () => {
         agentTurn(planReply("修复登录", "添加测试")),
       ],
     });
-    fireEvent.click(await screen.findByRole("button", { name: "导出 Markdown" }));
+    fireEvent.click(await screen.findByRole("button", { name: /导出 Markdown/ }));
 
     // save → writeTextFile is a promise chain; assert after it settles.
     await waitFor(() => expect(vi.mocked(writeTextFile)).toHaveBeenCalledOnce());
