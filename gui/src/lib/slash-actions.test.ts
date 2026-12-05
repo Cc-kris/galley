@@ -406,23 +406,25 @@ describe("acceptance 5: the export flow", () => {
   });
 });
 
-describe("auto plan: Galley decides, not just the user", () => {
+describe("auto plan: the model decides, Galley only relays", () => {
   // A request that chains several steps together. The user never says
-  // "plan"; the app has to notice on its own.
+  // "plan". The judgement moved to the model (it answers with an `ultraplan`
+  // fence the composer turns into a card), so nothing here may intercept the
+  // text: a keyword list cannot see context, and every miss cost a round trip.
   const MULTI_STEP =
     "把登录流程从 session 改成 JWT，然后补齐单测，最后更新文档";
   const ONE_STEP = "把那个按钮改蓝一点";
 
-  it("opens the plan card for a multi-step request", () => {
+  it("sends a multi-step request as typed instead of guessing", () => {
     const h = handlers();
     const d = dispatchLocalCommand(MULTI_STEP, h);
-    expect(h.openAutoPlan).toHaveBeenCalledWith(MULTI_STEP);
-    // Nothing is sent from here: the plan request itself is the message.
-    expect(d.sendText).toBeNull();
-    expect(d.outcome.kind).toBe("ultraplan");
+    expect(h.openAutoPlan).not.toHaveBeenCalled();
+    expect(h.openUltraplan).not.toHaveBeenCalled();
+    expect(d.sendText).toBe(MULTI_STEP);
+    expect(d.outcome.kind).toBe("not-local");
   });
 
-  it("leaves a one-step request alone", () => {
+  it("sends a one-step request as typed", () => {
     const h = handlers();
     const d = dispatchLocalCommand(ONE_STEP, h);
     expect(h.openAutoPlan).not.toHaveBeenCalled();
@@ -430,22 +432,17 @@ describe("auto plan: Galley decides, not just the user", () => {
     expect(d.outcome.kind).toBe("not-local");
   });
 
-  it("does nothing when the user turned the judgement off", () => {
-    const h = handlers({ autoPlanEnabled: false });
-    const d = dispatchLocalCommand(MULTI_STEP, h);
-    expect(h.openAutoPlan).not.toHaveBeenCalled();
-    expect(d.sendText).toBe(MULTI_STEP);
-  });
-
-  it("still honours an explicit request with the judgement off", () => {
+  it("still honours an explicit request, switch or not", () => {
     // The switch governs Galley's own initiative, never the user's.
-    const h = handlers({ autoPlanEnabled: false });
-    dispatchLocalCommand("帮我规划一下把图片上传改成拖拽", h);
-    expect(h.openUltraplan).toHaveBeenCalled();
-    expect(h.openAutoPlan).not.toHaveBeenCalled();
+    for (const autoPlanEnabled of [true, false]) {
+      const h = handlers({ autoPlanEnabled });
+      dispatchLocalCommand("帮我规划一下把图片上传改成拖拽", h);
+      expect(h.openUltraplan).toHaveBeenCalled();
+      expect(h.openAutoPlan).not.toHaveBeenCalled();
+    }
   });
 
-  it("never auto-plans a slash command", () => {
+  it("never treats a slash command as a plan", () => {
     const h = handlers();
     dispatchLocalCommand("/plan 把整个设置页重做一遍，所有分页都要统一", h);
     expect(h.openAutoPlan).not.toHaveBeenCalled();

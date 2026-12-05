@@ -103,6 +103,26 @@ export function parseUltraplanReply(reply: string | null | undefined): string[] 
   return bare.length > 1 ? bare : [];
 }
 
+/**
+ * A plan the model volunteered, rather than one Galley asked for.
+ *
+ * Strict on purpose: only the `ultraplan` fence counts. A reply that merely
+ * happens to contain bullets is prose with a list in it — turning that into
+ * a card would interrupt answers nobody asked to have planned.
+ *
+ * Returns an empty array when the reply carries no plan.
+ */
+export function parseVolunteeredPlan(
+  reply: string | null | undefined,
+): string[] {
+  if (!reply) return [];
+  const fenced = FENCE_RE.exec(reply);
+  if (!fenced) return [];
+  const tasks = bulletsToTasks(fenced[1]);
+  // One bullet is a sentence, not a plan. The prompt asks for 3-8.
+  return tasks.length > 1 ? tasks : [];
+}
+
 export function toggleUltraplanTask(plan: Ultraplan, taskId: string): Ultraplan {
   return {
     ...plan,

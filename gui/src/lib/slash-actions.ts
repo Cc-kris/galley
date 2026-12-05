@@ -1,4 +1,4 @@
-import { detectPlanIntent, detectWorthPlanning } from "@/lib/plan-intent";
+import { detectPlanIntent } from "@/lib/plan-intent";
 import type { AgentTurn, SystemTurn, Turn, UserTurn } from "@/types/conversation";
 
 /**
@@ -205,17 +205,13 @@ export function dispatchLocalCommand(
       return { outcome: { kind: "ultraplan", goal: intent.goal }, sendText: null };
     }
     // Nothing said "plan", but the request itself may still be too big to
-    // execute blind. This is the second entry point — the one that does not
-    // require the user to know the feature exists.
-    if (handlers.autoPlanEnabled) {
-      const goal = detectWorthPlanning(text);
-      if (goal) {
-        // A card the user never asked for must announce itself, so the
-        // caller passes a variant that says "I decided this needs a plan".
-        handlers.openAutoPlan(goal);
-        return { outcome: { kind: "ultraplan", goal }, sendText: null };
-      }
-    }
+    // execute blind — and that judgement now belongs to the model, not to a
+    // regex here. The message goes out as typed; if the model agrees it is a
+    // multi-step job it answers with an `ultraplan` fence, and the composer
+    // turns that into the same card (lib/use-volunteered-plan). Intercepting
+    // first would make that judgement twice: once by a keyword list, once by
+    // the model — and the keyword list, being blind to context, was wrong
+    // often enough that every miss cost a wasted round trip.
   }
   return {
     outcome,

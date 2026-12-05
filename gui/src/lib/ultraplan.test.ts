@@ -3,6 +3,7 @@ import {
   buildPlanRequestPrompt,
   createUltraplan,
   parseUltraplanReply,
+  parseVolunteeredPlan,
   planToExecutionPrompt,
   planToMarkdown,
   toggleUltraplanTask,
@@ -43,6 +44,24 @@ describe("plan request prompt", () => {
     expect(prompt).toContain("帮我制定执行计划：重构登录流程");
     expect(prompt).toContain("```ultraplan");
     expect(prompt).toContain("不执行");
+  });
+});
+
+describe("parseVolunteeredPlan", () => {
+  // Strict by design: a prose reply that happens to contain bullets must not
+  // turn into a plan card the user never asked for.
+  it("reads only the explicit ultraplan fence", () => {
+    const reply = ["先说明。", "```ultraplan", "- 读 PRD", "- 改接线", "- 跑测试", "```"].join(
+      "\n",
+    );
+    expect(parseVolunteeredPlan(reply)).toEqual(["读 PRD", "改接线", "跑测试"]);
+  });
+
+  it("ignores prose bullets, other fences and single items", () => {
+    expect(parseVolunteeredPlan("我先说三点：\n- 甲\n- 乙")).toEqual([]);
+    expect(parseVolunteeredPlan("```markdown\n- A\n- B\n```")).toEqual([]);
+    expect(parseVolunteeredPlan("```ultraplan\n- 只有一步\n```")).toEqual([]);
+    expect(parseVolunteeredPlan(null)).toEqual([]);
   });
 });
 
