@@ -65,6 +65,10 @@ const SCOPE_WORDS = /(?:前后端|全流程|端到端|整个|整体|统一|多�
 /** "为什么 / 怎么 / 是否" — a question is a question, never a plan. */
 const QUESTION_MARKERS = /(?:为什么|为啥|怎么回事|怎么|如何|是否|能不能|可不可以|吗|呢|嘛)/u;
 
+/** A bug report describes a failure; fixing it is one job, not a plan. */
+const BUG_REPORT =
+  /(?:直接报错|报了?个错|报错|失败|崩溃|闪退|卡死|不工作|没反应|跑不起来|panic|traceback|Exception|Error:|eof|超时|没有生效|不生效)/iu;
+
 /** A list the user already wrote out (bullets or 1. 2. 3.) is a plan. */
 const LIST_ITEM = /^\s*(?:[-*•]|\d+[.)、])\s+\S/gmu;
 
@@ -108,7 +112,21 @@ export function detectWorthPlanning(input: string): string | null {
   if (verbs >= 4) score += 1;
   if (connectors >= 1) score += 1;
   if (scopes >= 1) score += 1;
-  if (listItems >= 2) score += 2;
+  // A bug report ("你用本机的 X 试试就知道了，直接报错…") describes what went
+  // wrong rather than asking for a plan: no ordering, no list, no sequence.
+  // Fixing it is one job, so it goes straight to the agent.
+  if (
+    BUG_REPORT.test(text) &&
+    connectors === 0 &&
+    listItems === 0 &&
+    scopes === 0
+  ) {
+    return null;
+  }
+  // A list alone is weak evidence: a pasted tool reference ("- canvas_get_state
+  // {}: 读当前画布") is also bulleted. It only counts as a written-out plan
+  // when the items actually ask for changes.
+  if (listItems >= 2 && verbs >= 1) score += 2;
   // Length alone is weak evidence: a long explanation is not a task.
   if (text.length >= 90 && verbs >= 1) score += 1;
 
