@@ -13,8 +13,12 @@ import type { Turn } from "@/types/conversation";
  * fenced ```ultraplan block in its reply. This hook is the receiving end.
  *
  * Deliberately narrow:
- *   - only the last settled agent turn counts (no history replay, and no
- *     reacting to a half-streamed reply whose block is still being written);
+ *   - only the plan inside the newest request's window counts — from the
+ *     last user turn forward, first fence wins (a model that plans and then
+ *     keeps working puts the fence at the top of the run, not at its end);
+ *   - only the last settled agent turn per position counts (no history
+ *     replay, and no reacting to a half-streamed reply whose block is still
+ *     being written);
  *   - only the `ultraplan` fence counts, not a bullet list in prose;
  *   - each turn fires once, keyed by session + message id, so re-renders,
  *     tab switches, and reopening a session never re-open an old plan.
@@ -49,41 +53,51 @@ export function useVolunteeredPlan({
 
   useEffect(() => {
     if (!enabled) return;
-    const index = turns.length - 1;
-    if (index < 0) return;
-    const turn = turns[index];
-    // An unfinished reply can be missing its closing fence: waiting for
-    // `finalAnswer` keeps a half-written plan from being parsed as a whole
-    // one, and keeps the card from opening before the model is done.
-    if (turn.role !== "agent" || !turn.finalAnswer) return;
-    const tasks = parseVolunteeredPlan(turn.finalAnswer);
-    if (tasks.length === 0) return;
+    if (turns.length === 0) return;
 
-    // Before the turn is persisted there is no message id yet; the index is
-    // then the best identity we have, and the key is scoped by session so a
-    // different conversation's turn 3 is a different event.
-    const key = `${sessionId ?? "none"}:${turn.messageId ?? `at-${index}`}`;
-    if (seen.current.has(key)) return;
-
-    // The goal is the request that produced this plan: the nearest user turn
-    // above it. A model that plans unprompted still answers something.
+    // Which request are we answering? A plan, when one is volunteered, is the
+    // FIRST agent turn after it — not the last turn of the run. A model that
+    // plans and then keeps working puts its fence at the top and finishes
+    // several turns later (real session: fence on turn 1, run ended on turn
+    // 8), so scanning only the newest turn never saw a plan at all.
+    let requestAt = -1;
     let goal = "";
-    for (let above = index - 1; above >= 0; above -= 1) {
-      const candidate = turns[above];
+    for (let i = turns.length - 1; i >= 0; i -= 1) {
+      const candidate = turns[i];
       if (candidate.role === "user") {
+        requestAt = i;
         goal = candidate.content.trim();
         break;
       }
     }
-    const resolved = goal || tasks[0].replace(/^完成[:：]\s*/, "");
-    if (!latest.current.shouldOpen(resolved)) {
-      // Not our plan to show (a card is already there) — but mark it, so a
-      // later re-render cannot come back and steal the card.
+    if (requestAt < 0) return;
+
+    for (let index = requestAt + 1; index < turns.length; index += 1) {
+      const turn = turns[index];
+      // An unfinished reply can be missing its closing fence: requiring
+      // `finalAnswer` keeps a half-written plan from being parsed as a whole
+      // one, and keeps the card from opening before the model is done.
+      if (turn.role !== "agent" || !turn.finalAnswer) continue;
+      const tasks = parseVolunteeredPlan(turn.finalAnswer);
+      if (tasks.length === 0) continue;
+
+      // Before the turn is persisted there is no message id yet; the index is
+      // then the best identity we have, and the key is scoped by session so a
+      // different conversation's turn 3 is a different event.
+      const key = `${sessionId ?? "none"}:${turn.messageId ?? `at-${index}`}`;
+      if (seen.current.has(key)) continue;
+
+      const resolved = goal || tasks[0].replace(/^完成[:：]\s*/, "");
+      if (!latest.current.shouldOpen(resolved)) {
+        // Not our plan to show (a card is already there) — but mark it, so a
+        // later re-render cannot come back and steal the card.
+        seen.current.add(key);
+        continue;
+      }
+
       seen.current.add(key);
+      latest.current.onPlan(resolved, index);
       return;
     }
-
-    seen.current.add(key);
-    latest.current.onPlan(resolved, index);
   }, [enabled, sessionId, turns]);
 }
