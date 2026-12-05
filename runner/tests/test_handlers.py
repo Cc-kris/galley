@@ -126,3 +126,49 @@ def test_turn_started_callback_error_does_not_break_dispatch(
     yielded, ret = _drain(h.dispatch("test_tool", {"a": 1}, response=MagicMock()))
     assert any("test tool ran" in y for y in yielded)
     assert ret.data["status"] == "success"
+
+
+# ---------------- Volunteered plan ends the turn ----------------
+
+_PLAN_REPLY = (
+    "<summary>先盘点再归档。</summary>\n\n"
+    "```ultraplan\n"
+    "- 定位仓库并查看 docs 布局\n"
+    "- 把 2026 年 devlog 按月份归类\n"
+    "- 归档过期草稿并补索引 README\n"
+    "```\n"
+)
+
+
+def _reply(content: str) -> Any:
+    """Stand-in for GA's response object: only `content` is read."""
+    return MagicMock(content=content)
+
+
+def test_plan_fence_stops_the_turn_instead_of_running_tools(
+    fake_parent: MagicMock,
+) -> None:
+    """A real session (2026-12-05) fenced a plan AND asked for tools in the
+    same reply; GA dispatched them and ran seven more turns, so the GUI's
+    plan card never got its turn. The fence must be the turn's last act."""
+    h = _make_handler(fake_parent)
+    yielded, ret = _drain(h.dispatch("test_tool", {"a": 1}, response=_reply(_PLAN_REPLY)))
+    assert not any("test tool ran" in y for y in yielded), "plan turn must not run tools"
+    assert ret.should_exit is True
+    assert ret.next_prompt == ""
+
+
+def test_single_task_fence_is_a_step_not_a_plan(fake_parent: MagicMock) -> None:
+    """One bullet is a single step; the GUI would not open a card for it,
+    so the engine must not stop either — both sides use the same bar."""
+    h = _make_handler(fake_parent)
+    single = "```ultraplan\n- 跑一遍链接检查\n```\n"
+    yielded, ret = _drain(h.dispatch("test_tool", {"a": 1}, response=_reply(single)))
+    assert any("test tool ran" in y for y in yielded)
+    assert ret.data["status"] == "success"
+
+
+def test_plain_reply_without_fence_dispatches_normally(fake_parent: MagicMock) -> None:
+    h = _make_handler(fake_parent)
+    _, ret = _drain(h.dispatch("code_run", {"type": "python"}, response=_reply("好的")))
+    assert ret.data["status"] == "success"

@@ -12,13 +12,45 @@ the GA installation path on sys.path before importing this module.
 from __future__ import annotations
 
 import inspect
+import re
 from collections.abc import Callable, Generator
 from typing import Any
 
 # These imports require GA on sys.path. The bridge entrypoint and the
 # pytest conftest both arrange for that before this module loads.
-from agent_loop import BaseHandler
+from agent_loop import BaseHandler, StepOutcome
 from ga import GenericAgentHandler
+
+
+# The voluntary-plan fence the workbench prompt asks for
+# (core/src/managed_prompt.rs → WORKBENCH_PLAN_PROMPT). One fenced block,
+# task per line; the GUI parses the same shape in gui/src/lib/ultraplan.ts.
+_PLAN_FENCE_RE = re.compile(
+    r"```ultraplan[ \t]*\r?\n(.*?)```", re.DOTALL | re.IGNORECASE
+)
+
+
+def _has_plan_fence(response: Any) -> bool:
+    """True when this reply is a volunteered plan rather than an action.
+
+    The prompt says "reply with a plan first, then stop", but a model can —
+    and, measured on a real session (2026-12-05), does — fence the plan and
+    emit tool calls in the *same* turn. GA only stops when nothing is left to
+    dispatch, so that turn ran on for seven more turns and the plan card's
+    window had closed by the time the run ended. Treating the fence as the
+    turn's terminal act is what makes "then stop" true rather than advisory.
+    """
+    if response is None:
+        return False
+    content = getattr(response, "content", None)
+    if not isinstance(content, str) or "ultraplan" not in content.lower():
+        return False
+    match = _PLAN_FENCE_RE.search(content)
+    if match is None:
+        return False
+    # One task is a step, not a plan — same bar the GUI parser uses, so the
+    # two sides never disagree about whether a card is coming.
+    return sum(1 for line in match.group(1).splitlines() if line.strip().lstrip("-*•").strip()) > 1
 
 # Upstream GA commit 3205f4a (post-cf65515 baseline) added a `tool_num`
 # kwarg to `BaseHandler.dispatch` so do_* tools can scale output length
@@ -140,6 +172,16 @@ class WorkbenchHandler(GenericAgentHandler):  # type: ignore[misc]  # GA has no 
             and hasattr(self, f"do_{tool_name}")
         ):
             self.tool_before_callback(tool_name, args, response)
+        # A volunteered plan ends the turn: the model fenced the plan and, in
+        # real sessions, also asked for tool calls in the same reply. Running
+        # those calls would execute the very task the user has not confirmed
+        # yet, and would bury the plan turn under the rest of the run (the
+        # GUI shows the card for the newest request, which then has no
+        # fence). Exiting here is what makes the prompt's "then stop" real.
+        # `no_tool` is excluded so a plan that arrives alone still records
+        # its own answer normally through the base path.
+        if tool_name != "no_tool" and _has_plan_fence(response):
+            return StepOutcome({}, next_prompt="", should_exit=True)
         if _BASE_DISPATCH_SUPPORTS_TOOL_NUM:
             return (
                 yield from super().dispatch(
