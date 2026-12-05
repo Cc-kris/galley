@@ -128,7 +128,47 @@ gui: vitest  ultraplan.test.ts            10 passed
                 slash-actions.test.ts     33 passed
 ```
 
-## 10. 剩余待办
+## 10. UI 上肉眼确认卡片渲染 ✅（2026-12-05 20:43）
 
-- [ ] 隔离实例 UI 上肉眼确认「这份计划要现在执行吗」卡片的实际渲染与交互
-      （自动化点击需辅助功能授权，需用户手点或后续再验）
+前提：本轮先修了两处「卡片弹不出来」的根因（见 §11），再重建验收包并重启隔离实例：
+
+| 项目 | 证据 |
+| --- | --- |
+| 包内新 chunk | `index-DhDt3voV.js`（`strings galley-core.real` 唯一命中，旧 `index-boo7-A72` 已不在） |
+| 新会话 | `s-mxadmz9k-p0rxu37e`：`turnCount=1`、`lastExit=CURRENT_TASK_DONE`（修复前同一 prompt 要跑 8 轮） |
+| 截图 | `docs/v1.4/evidence/TASK-031/plan-card-live-20261205.png`（整窗）、`plan-card-crop-20261205.png`（卡片裁剪） |
+
+截图 OCR（tesseract chi_sim，窗口 1920×1080）读出卡片内容：
+
+```
+<> ULTRAPLAN
+1 定位仓库，查看 docs 目录结构与现有整理约定
+2 找出 2026 年 devlog、README 索引和过期草稿
+3 按月份归类 devlog，并将过期草稿移入 archive
+4 更新 docs 索引 README
+5 运行链接检查并修复可确认的问题
+请确认上面的整理步骤，我再开始检查并修改仓库。    [不允许] [允许]
+```
+
+→ 计划卡在输入框上方内联渲染、5 条任务带编号勾选框、「不允许 / 允许」两个按钮齐全，
+且用户原文（goal）与任务列表同屏可见，符合「规划过程留在对话里、最终任务产物显示在聊天框上方」的要求。
+
+操作方式（可复现）：`cliclick` 点侧栏会话项 + `screencapture -x` 截屏，
+再 `sips` 裁剪放大后 `tesseract -l chi_sim+eng` 识别。
+注意：`screencapture` 需在 Terminal 里执行（python 直连无屏幕录制/AX 授权），
+且它写出的是当前工作目录，不是脚本目录。
+
+## 11. 本轮修复的两处根因（卡片弹不出来）
+
+| # | 位置 | 症状 | 修法 |
+| --- | --- | --- | --- |
+| 1 | `gui/src/lib/use-volunteered-plan.ts` | 只看「最后一个 agent turn」；模型计划完继续干活时，围栏在首轮，被后续轮次挡住 → 永不弹卡 | 从最后一个 user turn 起扫描本轮请求窗口内的**全部** agent turn，取第一个可解析围栏；仍按 `sessionId:messageId` 去重、仍受 `auto_plan_enabled` 控制 |
+| 2 | `runner/handlers.py` | 模型给了计划却继续派发工具，一路执行到底（实测同一请求 8 轮） | 检测到 ```ultraplan 围栏后不派发工具，直接以 `CURRENT_TASK_DONE` 收尾，等用户确认 |
+
+回归测试（锁住这个 bug，不只是「读码」）：
+
+- `gui/src/lib/plan-card-from-real-reply.test.tsx` + `gui/src/test/fixtures/real-plan-run.json`
+  —— fixture 是验收实例 DB 里 **真实的 9 条 messages 行**（会话 `s-mxabw3sr-5irdnqrs`，
+  计划在第 0 轮、后面还有 7 轮），链路 `rowsToTurns → useVolunteeredPlan → UltraplanPanel`。
+- 反向验证：把 hook 临时回退到修复前，该测试报 `no card` 失败；恢复修复后通过。
+- 全量：`vitest` 131 文件 / 1184 条全绿；`pytest runner/tests/test_handlers.py` 8 条通过。
