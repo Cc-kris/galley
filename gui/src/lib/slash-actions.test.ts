@@ -25,11 +25,13 @@ function handlers(overrides: Partial<Parameters<typeof runLocalCommand>[1]> = {}
   return {
     hasActiveSession: true,
     hasExportableContent: true,
+    autoPlanEnabled: true,
     openModelPicker: vi.fn(),
     openExportDialog: vi.fn(),
     focusWorkspace: vi.fn(),
     openScheduler: vi.fn(),
     openUltraplan: vi.fn(),
+    openAutoPlan: vi.fn(),
     armUltraplanMode: vi.fn(),
     openAgentBbs: vi.fn(),
     ...overrides,
@@ -401,6 +403,52 @@ describe("acceptance 5: the export flow", () => {
     });
 
     expect(result).toEqual({ kind: "write-denied" });
+  });
+});
+
+describe("auto plan: Galley decides, not just the user", () => {
+  // A request that chains several steps together. The user never says
+  // "plan"; the app has to notice on its own.
+  const MULTI_STEP =
+    "把登录流程从 session 改成 JWT，然后补齐单测，最后更新文档";
+  const ONE_STEP = "把那个按钮改蓝一点";
+
+  it("opens the plan card for a multi-step request", () => {
+    const h = handlers();
+    const d = dispatchLocalCommand(MULTI_STEP, h);
+    expect(h.openAutoPlan).toHaveBeenCalledWith(MULTI_STEP);
+    // Nothing is sent from here: the plan request itself is the message.
+    expect(d.sendText).toBeNull();
+    expect(d.outcome.kind).toBe("ultraplan");
+  });
+
+  it("leaves a one-step request alone", () => {
+    const h = handlers();
+    const d = dispatchLocalCommand(ONE_STEP, h);
+    expect(h.openAutoPlan).not.toHaveBeenCalled();
+    expect(d.sendText).toBe(ONE_STEP);
+    expect(d.outcome.kind).toBe("not-local");
+  });
+
+  it("does nothing when the user turned the judgement off", () => {
+    const h = handlers({ autoPlanEnabled: false });
+    const d = dispatchLocalCommand(MULTI_STEP, h);
+    expect(h.openAutoPlan).not.toHaveBeenCalled();
+    expect(d.sendText).toBe(MULTI_STEP);
+  });
+
+  it("still honours an explicit request with the judgement off", () => {
+    // The switch governs Galley's own initiative, never the user's.
+    const h = handlers({ autoPlanEnabled: false });
+    dispatchLocalCommand("帮我规划一下把图片上传改成拖拽", h);
+    expect(h.openUltraplan).toHaveBeenCalled();
+    expect(h.openAutoPlan).not.toHaveBeenCalled();
+  });
+
+  it("never auto-plans a slash command", () => {
+    const h = handlers();
+    dispatchLocalCommand("/plan 把整个设置页重做一遍，所有分页都要统一", h);
+    expect(h.openAutoPlan).not.toHaveBeenCalled();
   });
 });
 

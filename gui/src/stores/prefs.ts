@@ -189,6 +189,18 @@ interface PrefsState {
    * are never gated. Persisted to pref `auto_download_updates`.
    */
   autoDownloadUpdates: boolean;
+
+  /**
+   * Let Galley decide on its own whether a message deserves a plan.
+   *
+   * When a request is visibly multi-step (several actions, clauses that
+   * chain, a scope wider than one file, or a list the user already
+   * wrote out), the message opens the plan card instead of going straight
+   * to execution. Off means every message is sent exactly as typed, and
+   * planning happens only on an explicit `/plan` or the mode menu.
+   * Persisted to pref `auto_plan_enabled`.
+   */
+  autoPlanEnabled: boolean;
 }
 
 interface PrefsActions {
@@ -219,6 +231,7 @@ interface PrefsActions {
    */
   setKeepInBackgroundOnClose: (enabled: boolean) => Promise<void>;
   setAutoDownloadUpdates: (enabled: boolean) => Promise<void>;
+  setAutoPlanEnabled: (enabled: boolean) => Promise<void>;
 
   // ---- GA config ----
   /**
@@ -274,6 +287,7 @@ export const usePrefsStore = create<PrefsStore>((set, get) => ({
   notifySound: true,
   keepInBackgroundOnClose: true,
   autoDownloadUpdates: true,
+  autoPlanEnabled: true,
 
   // ---- Conversation width ----
   setConversationWidth: async (mode) => {
@@ -392,6 +406,15 @@ export const usePrefsStore = create<PrefsStore>((set, get) => ({
         "[prefs] setAutoDownloadUpdates: pref persistence failed.",
         e,
       );
+    }
+  },
+
+  setAutoPlanEnabled: async (enabled) => {
+    set({ autoPlanEnabled: enabled });
+    try {
+      await setPref("auto_plan_enabled", enabled);
+    } catch (e) {
+      console.warn("[prefs] setAutoPlanEnabled: pref persistence failed.", e);
     }
   },
 
@@ -573,6 +596,14 @@ export const usePrefsStore = create<PrefsStore>((set, get) => ({
     // No core push here: Rust seeds its close-handler atomic from this
     // pref during setup, before the GUI hydrates (same race-avoidance
     // as the close-hint seen flag).
+    try {
+      const autoPlan = await getPref<boolean>("auto_plan_enabled");
+      if (typeof autoPlan === "boolean") {
+        set({ autoPlanEnabled: autoPlan });
+      }
+    } catch (e) {
+      console.warn("[prefs] hydratePrefs: auto_plan_enabled load failed.", e);
+    }
     try {
       const keepInBackground = await getPref<boolean>(
         "keep_in_background_on_close",

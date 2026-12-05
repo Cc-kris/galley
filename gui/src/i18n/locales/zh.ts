@@ -565,6 +565,9 @@ export const zhCopy = {
     ultraplanExport: "导出 Markdown",
     ultraplanExecute: "执行未完成项",
     ultraplanArmed: "计划模式已开启：下一条消息会被拆成计划",
+    autoPlanTitle: "已为你先做计划",
+    autoPlanMessage:
+      "这条请求牵扯多步，Galley 先进计划模式：确认任务清单后再执行。不需要的话，在设置 › 通用里关掉「自动计划」。",
     agentBbsTitle: "Agent 公告板",
     agentBbsDescription: "按会话与主题共享消息，独立于核心日志",
     agentBbsSession: "会话",
@@ -870,6 +873,9 @@ export const zhCopy = {
       autoDownloadUpdatesTitle: "自动下载更新",
       autoDownloadUpdatesDescription:
         "发现新版本时在后台自动下载；关闭后仅提示，不主动下载。",
+      autoPlanTitle: "自动计划",
+      autoPlanDescription:
+        "一项请求牵扯多步时（多个动作、跨模块、或你已经写好清单），Galley 先给出任务计划让你确认，再动手执行。关闭后只有你明确要求时才做计划。",
     },
     runtime: {
       subtitle: "选择用哪个内核运行，排查运行问题",

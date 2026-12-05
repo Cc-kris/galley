@@ -1,4 +1,4 @@
-import { detectPlanIntent } from "@/lib/plan-intent";
+import { detectPlanIntent, detectWorthPlanning } from "@/lib/plan-intent";
 import type { AgentTurn, SystemTurn, Turn, UserTurn } from "@/types/conversation";
 
 /**
@@ -46,6 +46,11 @@ export interface LocalCommandHandlers {
   hasActiveSession: boolean;
   /** False when the conversation has nothing worth exporting. */
   hasExportableContent: boolean;
+  /**
+   * Whether Galley may decide on its own that a message deserves a plan
+   * (prefs.auto_plan_enabled). Off means only explicit requests plan.
+   */
+  autoPlanEnabled: boolean;
   /** `name` is the raw `/model <name>` argument, empty when none was given. */
   openModelPicker: (name: string) => void;
   openExportDialog: (request: ExportRequest) => void;
@@ -57,6 +62,12 @@ export interface LocalCommandHandlers {
    *  ordinary conversation turn (see UltraplanPanel), so this sends a message
    *  rather than opening a form. */
   openUltraplan: (goal: string) => void;
+  /**
+   * Same as `openUltraplan`, but the decision was Galley's, not the user's.
+   * Kept separate so the UI can say so out loud: a card nobody asked for
+   * must never appear silently.
+   */
+  openAutoPlan: (goal: string) => void;
   /** Arm the mode without a goal: the next message the user sends becomes
    *  the planning request instead of a normal turn. */
   armUltraplanMode: () => void;
@@ -192,6 +203,18 @@ export function dispatchLocalCommand(
       if (intent.goal) handlers.openUltraplan(intent.goal);
       else handlers.armUltraplanMode();
       return { outcome: { kind: "ultraplan", goal: intent.goal }, sendText: null };
+    }
+    // Nothing said "plan", but the request itself may still be too big to
+    // execute blind. This is the second entry point — the one that does not
+    // require the user to know the feature exists.
+    if (handlers.autoPlanEnabled) {
+      const goal = detectWorthPlanning(text);
+      if (goal) {
+        // A card the user never asked for must announce itself, so the
+        // caller passes a variant that says "I decided this needs a plan".
+        handlers.openAutoPlan(goal);
+        return { outcome: { kind: "ultraplan", goal }, sendText: null };
+      }
     }
   }
   return {

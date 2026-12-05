@@ -41,6 +41,83 @@ const WITH_GOAL = [
   /^(?:please\s+)?(?:plan|break\s+down|outline|draft\s+a\s+plan\s+for|make\s+a\s+plan\s+for)\b[\s:]*([\s\S]+)$/iu,
 ] as const;
 
+// ── Auto-plan: does this request *deserve* a plan? ─────────────────────
+//
+// `detectPlanIntent` above only fires when the user says the word "plan".
+// Most people never do — they just describe the work ("把登录流程从 session
+// 改成 JWT 并补测试") and expect the app to notice it is a multi-step job.
+//
+// The judgement has to be conservative, because the failure mode is loud: a
+// false positive turns every short command ("把bug修复了") into a planning
+// round trip. So this is a *score*, not a keyword match — one signal alone
+// is never enough, and a question never counts.
+
+/** Work that spans more than one clause: the sentence joins steps together. */
+const CONNECTORS = /(?:并且|并(?=[^列])|然后|接着|同时|以及|顺便|最后|随后|之后|再把|再补|一并|顺带)/gu;
+
+/** Verbs that each imply a change to the codebase or its surroundings. */
+const ACTION_VERBS =
+  /(?:重构|重写|重做|迁移|改造|接入|上线|发布|部署|新增|实现|补齐|补充|修复|排查|优化|拆分|替换|升级|统一|整理|梳理|走查|测试|文档|改成|改为|补|改|删)/gu;
+
+/** Words that name a scope wider than one file. */
+const SCOPE_WORDS = /(?:前后端|全流程|端到端|整个|整体|统一|多个|所有|全面|一整套)/gu;
+
+/** "为什么 / 怎么 / 是否" — a question is a question, never a plan. */
+const QUESTION_MARKERS = /(?:为什么|为啥|怎么回事|怎么|如何|是否|能不能|可不可以|吗|呢|嘛)/u;
+
+/** A list the user already wrote out (bullets or 1. 2. 3.) is a plan. */
+const LIST_ITEM = /^\s*(?:[-*•]|\d+[.)、])\s+\S/gmu;
+
+const countMatches = (text: string, pattern: RegExp): number => {
+  pattern.lastIndex = 0;
+  let n = 0;
+  while (pattern.exec(text) !== null) n += 1;
+  return n;
+};
+
+/**
+ * A second entry point that does not need the user to say "plan": long,
+ * multi-clause, action-dense requests get planned first.
+ *
+ * Returns the goal to plan for, or null to send the message as typed.
+ */
+export function detectWorthPlanning(input: string): string | null {
+  const text = input.trim();
+  // Short imperatives ("继续", "把bug修复了") are the common case and must
+  // stay untouched — this length floor is what keeps the feature quiet.
+  if (text.length < 24) return null;
+  // Pasted material — logs, code, a spec, somebody else's prompt — is not a
+  // request to act. Planning it would answer the wrong question.
+  if (text.length > 800) return null;
+  if (text.includes("```")) return null;
+  if ((text.match(/^#{1,6}\s/gm) ?? []).length >= 2) return null;
+  // Slash commands are somebody else's job (runLocalCommand).
+  if (text.startsWith("/")) return null;
+  // A question is answered, not planned. Long questions are still allowed
+  // through to the score below, because "帮我改掉这三处调用，为什么之前
+  // 会漏？" is real work with a question attached.
+  if (QUESTION_MARKERS.test(text) && text.length < 60) return null;
+
+  const verbs = countMatches(text, ACTION_VERBS);
+  const connectors = countMatches(text, CONNECTORS);
+  const scopes = countMatches(text, SCOPE_WORDS);
+  const listItems = countMatches(text, LIST_ITEM);
+
+  let score = 0;
+  if (verbs >= 2) score += 1;
+  if (verbs >= 4) score += 1;
+  if (connectors >= 1) score += 1;
+  if (scopes >= 1) score += 1;
+  if (listItems >= 2) score += 2;
+  // Length alone is weak evidence: a long explanation is not a task.
+  if (text.length >= 90 && verbs >= 1) score += 1;
+
+  // Two independent signals, or a written-out list, or a genuinely long
+  // multi-verb request. One signal is never enough.
+  if (score < 2) return null;
+  return text;
+}
+
 /**
  * Returns the plan request this message carries, or null when the message
  * should be handled as ordinary chat.

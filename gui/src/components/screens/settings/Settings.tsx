@@ -71,6 +71,8 @@ export interface SettingsProps {
   onChangeKeepInBackgroundOnClose: (enabled: boolean) => void;
   autoDownloadUpdates: boolean;
   onChangeAutoDownloadUpdates: (enabled: boolean) => void;
+  autoPlanEnabled: boolean;
+  onChangeAutoPlanEnabled: (enabled: boolean) => void;
 }
 
 /**
@@ -136,6 +138,8 @@ export function Settings({
   onChangeKeepInBackgroundOnClose,
   autoDownloadUpdates,
   onChangeAutoDownloadUpdates,
+  autoPlanEnabled,
+  onChangeAutoPlanEnabled,
   tab: controlledTab,
   onTabChange,
 }: SettingsProps) {
@@ -242,6 +246,8 @@ export function Settings({
                   }
                   autoDownloadUpdates={autoDownloadUpdates}
                   onChangeAutoDownloadUpdates={onChangeAutoDownloadUpdates}
+                  autoPlanEnabled={autoPlanEnabled}
+                  onChangeAutoPlanEnabled={onChangeAutoPlanEnabled}
                 />
               )}
               {tab === "runtime" && (

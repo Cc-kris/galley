@@ -172,6 +172,7 @@ function App() {
   const setKeepInBackgroundOnClose = usePrefsStore(
     (s) => s.setKeepInBackgroundOnClose,
   );
+  const autoPlanEnabled = usePrefsStore((s) => s.autoPlanEnabled);
   const petAttachedSessionId = useRuntimeStore((s) => s.petAttachedSessionId);
 
   const toasts = useUiStore((s) => s.toasts);
@@ -687,8 +688,42 @@ function App() {
         return;
       }
     }
+    // One place opens the plan card, whichever reason got us here: the user
+    // asked for a plan, or Galley judged the request too big to run blind.
+    // `decidedByApp` only changes what we say about it.
+    const openPlanCard = (goal: string, decidedByApp: boolean) => {
+      const trimmed = goal.trim();
+      if (!trimmed) return;
+      setUltraplanGoal(trimmed);
+      setUltraplanRequestIndex(turns.length);
+      setUltraplanSeed((seed) => seed + 1);
+      setUltraplanOpen(true);
+      send(buildPlanRequestPrompt(trimmed), images);
+      if (decidedByApp) {
+        // The transcript is about to grow a planning turn the user never
+        // typed. Name who did it and where to turn it off, otherwise the app
+        // looks like it wandered off on its own.
+        pushToast(
+          makeAppError({
+            category: "business",
+            severity: "info",
+            title: copy.slash.autoPlanTitle,
+            message: copy.slash.autoPlanMessage,
+            hint: null,
+            retryable: false,
+            context: "autoPlan",
+            traceback: null,
+            autoDismissMs: 6000,
+          }),
+        );
+      }
+    };
+
     const { outcome, sendText } = dispatchLocalCommand(text, {
       hasActiveSession: Boolean(activeSessionId),
+      // The user can switch the judgement off in Settings › General; when
+      // off, only an explicit request or `/plan` opens the plan card.
+      autoPlanEnabled,
       openModelPicker: (name) => {
         // `/model gpt` picks that model right away; only an unknown or
         // missing name opens the picker.
@@ -750,13 +785,10 @@ function App() {
       // where in the transcript the request landed so an older bullet list
       // in history can never be mistaken for this plan.
       openUltraplan: (goal) => {
-        const trimmed = goal.trim();
-        if (!trimmed) return;
-        setUltraplanGoal(trimmed);
-        setUltraplanRequestIndex(turns.length);
-        setUltraplanSeed((seed) => seed + 1);
-        setUltraplanOpen(true);
-        send(buildPlanRequestPrompt(trimmed), images);
+        openPlanCard(goal, false);
+      },
+      openAutoPlan: (goal) => {
+        openPlanCard(goal, true);
       },
       armUltraplanMode: () => {
         setUltraplanArmed(true);

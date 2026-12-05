@@ -586,6 +586,9 @@ export const enCopy: AppCopy = {
     ultraplanExport: "Export Markdown",
     ultraplanExecute: "Run pending tasks",
     ultraplanArmed: "Plan mode on: your next message becomes the plan",
+    autoPlanTitle: "Planned first, since this spans several steps",
+    autoPlanMessage:
+      "Galley opened the plan instead of executing straight away. Turn off “Plan automatically” in Settings › General to stop this.",
     agentBbsTitle: "Agent bulletin board",
     agentBbsDescription: "Share messages by session and topic, separate from core logs",
     agentBbsSession: "Session",
@@ -888,6 +891,9 @@ export const enCopy: AppCopy = {
       autoDownloadUpdatesTitle: "Download updates automatically",
       autoDownloadUpdatesDescription:
         "New versions download in the background when found. Turn off to be notified only — nothing downloads until you ask.",
+      autoPlanTitle: "Plan automatically",
+      autoPlanDescription:
+        "When a request spans several steps — multiple actions, more than one area, or a list you already wrote — Galley shows a task plan for your OK before executing. Off: it plans only when you ask.",
     },
     runtime: {
       subtitle: "Choose the engine that runs Galley, and troubleshoot it",

@@ -69,6 +69,8 @@ export function SettingsGeneral({
   onChangeKeepInBackgroundOnClose,
   autoDownloadUpdates,
   onChangeAutoDownloadUpdates,
+  autoPlanEnabled,
+  onChangeAutoPlanEnabled,
 }: {
   languagePreference: LanguagePreference;
   resolvedLanguage: ResolvedLanguage;
@@ -90,6 +92,8 @@ export function SettingsGeneral({
   onChangeKeepInBackgroundOnClose: (enabled: boolean) => void;
   autoDownloadUpdates: boolean;
   onChangeAutoDownloadUpdates: (enabled: boolean) => void;
+  autoPlanEnabled: boolean;
+  onChangeAutoPlanEnabled: (enabled: boolean) => void;
 }) {
   const copy = useCopy();
   const generalCopy = copy.settings.general;
@@ -417,6 +421,16 @@ export function SettingsGeneral({
               checked={keepInBackgroundOnClose}
               onCheckedChange={onChangeKeepInBackgroundOnClose}
               ariaLabel={generalCopy.keepInBackgroundTitle}
+            />
+          </PreferenceRow>
+          <PreferenceRow
+            title={generalCopy.autoPlanTitle}
+            description={generalCopy.autoPlanDescription}
+          >
+            <Switch
+              checked={autoPlanEnabled}
+              onCheckedChange={onChangeAutoPlanEnabled}
+              ariaLabel={generalCopy.autoPlanTitle}
             />
           </PreferenceRow>
           <PreferenceRow
