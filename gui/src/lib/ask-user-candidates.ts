@@ -44,7 +44,7 @@ const CANDIDATE_NUMBER_RE = /^\s*(?:\d+\s*[.)、:：]|[①②③④⑤⑥⑦⑧�
 
 /** 推荐 marker, in the exact forms the prompt asks for (±brackets/spacing). */
 const CANDIDATE_RECOMMENDED_RE =
-  /[\s,，·|]*[（(【\[]\s*(?:推荐|推荐项|recommended)\s*[）)】\]]\s*$/i;
+  /[\s,，·|]*[（(【[]\s*(?:推荐|推荐项|recommended)\s*[）)】\]]\s*$/i;
 
 /**
  * Split one candidate into title / reason / marker.

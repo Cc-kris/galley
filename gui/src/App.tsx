@@ -545,6 +545,40 @@ function App() {
     setScreen("main");
   };
 
+  // A plan the model volunteered — it wrote the `ultraplan` fence instead of
+  // executing blind. See lib/use-volunteered-plan for why the decision moved
+  // from a regex over the user's sentence to the model itself.
+  useVolunteeredPlan({
+    turns,
+    sessionId: activeSessionId ?? null,
+    enabled: screen !== "onboarding" && autoPlanEnabled,
+    shouldOpen: (goal) => !ultraplanOpen && !ultraplanArmed && goal !== ultraplanGoal,
+    onPlan: (goal, index) => {
+      setUltraplanGoal(goal);
+      // The panel scans for the newest task list at or after this index, and
+      // the plan itself sits at `index` — so the card derives from the reply
+      // the model already wrote, instead of asking for the plan again.
+      setUltraplanRequestIndex(index);
+      setUltraplanSeed((seed) => seed + 1);
+      setUltraplanOpen(true);
+      // Same rule as the automatic path: a card nobody typed must say who
+      // opened it, or the app looks like it wandered off on its own.
+      pushToast(
+        makeAppError({
+          category: "business",
+          severity: "info",
+          title: copy.slash.autoPlanTitle,
+          message: copy.slash.autoPlanMessage,
+          hint: null,
+          retryable: false,
+          context: "autoPlan",
+          traceback: null,
+          autoDismissMs: 6000,
+        }),
+      );
+    },
+  });
+
   // Onboarding takeover: no AppShell, no overlays besides the dev
   // toggle.
   if (screen === "onboarding") {
@@ -866,40 +900,6 @@ function App() {
   // Built once here so both the empty screen and a live conversation get the
   // same instance; the `key` restarts it per opening so a previous plan is
   // never carried into the next one.
-  // A plan the model volunteered — it wrote the `ultraplan` fence instead of
-  // executing blind. See lib/use-volunteered-plan for why the decision moved
-  // from a regex over the user's sentence to the model itself.
-  useVolunteeredPlan({
-    turns,
-    sessionId: activeSessionId ?? null,
-    enabled: autoPlanEnabled,
-    shouldOpen: (goal) => !ultraplanOpen && !ultraplanArmed && goal !== ultraplanGoal,
-    onPlan: (goal, index) => {
-      setUltraplanGoal(goal);
-      // The panel scans for the newest task list at or after this index, and
-      // the plan itself sits at `index` — so the card derives from the reply
-      // the model already wrote, instead of asking for the plan again.
-      setUltraplanRequestIndex(index);
-      setUltraplanSeed((seed) => seed + 1);
-      setUltraplanOpen(true);
-      // Same rule as the automatic path: a card nobody typed must say who
-      // opened it, or the app looks like it wandered off on its own.
-      pushToast(
-        makeAppError({
-          category: "business",
-          severity: "info",
-          title: copy.slash.autoPlanTitle,
-          message: copy.slash.autoPlanMessage,
-          hint: null,
-          retryable: false,
-          context: "autoPlan",
-          traceback: null,
-          autoDismissMs: 6000,
-        }),
-      );
-    },
-  });
-
   const planPanel = ultraplanOpen ? (
     <UltraplanPanel
       key={ultraplanSeed}

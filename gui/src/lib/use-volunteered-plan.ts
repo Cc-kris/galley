@@ -49,7 +49,9 @@ export function useVolunteeredPlan({
   // the effect below depends only on the transcript, which is what actually
   // decides whether something new happened.
   const latest = useRef({ shouldOpen, onPlan });
-  latest.current = { shouldOpen, onPlan };
+  useEffect(() => {
+    latest.current = { shouldOpen, onPlan };
+  });
 
   useEffect(() => {
     if (!enabled) return;
