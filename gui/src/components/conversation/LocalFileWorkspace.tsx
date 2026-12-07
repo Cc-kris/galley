@@ -28,10 +28,12 @@ import { IconButton } from "@/components/ui/button";
 import { DialogCloseButton } from "@/components/ui/dialog-close-button";
 import { TooltipLabel } from "@/components/ui/tooltip";
 import { MarkdownView } from "@/components/conversation/MarkdownView";
+import { HtmlPreview } from "@/components/conversation/reading/HtmlPreview";
 import { ImagePreview } from "@/components/conversation/reading/ImagePreview";
 import { PanelNotice } from "@/components/conversation/reading/PanelNotice";
 import { ReadingPanelHeader } from "@/components/conversation/reading/ReadingPanelHeader";
 import { TextPreview } from "@/components/conversation/reading/TextPreview";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import {
   conversationTypographyStyle,
   type ConversationFontSize,
@@ -39,6 +41,7 @@ import {
 import { useCopy } from "@/lib/i18n";
 import {
   fileName,
+  isHtmlPath,
   isOpenableWithDefaultApp,
   previewKindByPath,
   type PreviewKind,
@@ -119,6 +122,10 @@ export function LocalFileWorkspace({
   }
   const preview =
     documentPreview?.sessionId === sessionId ? documentPreview : null;
+  // HTML files open as source by default (the workbench's references are
+  // mostly code); their panel offers a source ⇄ display toggle. Reset on
+  // every fresh open so a file always starts readable as code.
+  const [htmlDisplay, setHtmlDisplay] = useState(false);
   const [review, setReview] = useState<{
     path?: string;
     id: number;
@@ -361,6 +368,7 @@ export function LocalFileWorkspace({
       setReview(null);
       setHiveOpen(false);
       if (!refresh) scroll.current = 0;
+      if (!refresh) setHtmlDisplay(false);
       setPreview({ sessionId, path, kind: expected, content: null, error: null });
       try {
         const file = await accessLocalFile(path, "inspect");
@@ -409,6 +417,19 @@ export function LocalFileWorkspace({
         subtitleMono
         actions={
           <>
+            {preview.kind === "text" && isHtmlPath(preview.path) && (
+              <SegmentedControl
+                ariaLabel={copy.localFiles.viewMode}
+                size="sm"
+                className="mr-1 self-center"
+                value={htmlDisplay ? "display" : "source"}
+                options={[
+                  { value: "source", label: copy.localFiles.viewSource },
+                  { value: "display", label: copy.localFiles.viewDisplay },
+                ]}
+                onValueChange={(mode) => setHtmlDisplay(mode === "display")}
+              />
+            )}
             <IconButton
               ariaLabel={copy.localFiles.locate}
               className="file-reveal-button"
@@ -524,6 +545,8 @@ export function LocalFileWorkspace({
               <ImagePreview src={preview.content} alt={fileName(preview.path)} />
             ) : preview.content === "" ? (
               <PanelNotice kind="info">{copy.localFiles.empty}</PanelNotice>
+            ) : preview.kind === "text" && isHtmlPath(preview.path) && htmlDisplay ? (
+              <HtmlPreview source={preview.content} />
             ) : preview.kind === "text" ? (
               <TextPreview path={preview.path} content={preview.content} />
             ) : (
