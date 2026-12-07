@@ -37,7 +37,7 @@ export type ModeRunState = "running" | "stopped" | "done";
 
 export interface ModeRunMarkerData {
   id: string;
-  mode: ModeId;
+  mode: ModeId | "conductor";
   /** Legacy rows may omit state → mode name only. */
   state?: ModeRunState;
   /** Key-param summary, e.g. `3 workers · 本机`. */

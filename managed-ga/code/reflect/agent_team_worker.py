@@ -17,9 +17,25 @@ def init(a):
 _last_id = -1
 failed = 0
 
+def _heartbeat():
+    if not name: return False
+    try:
+        payload = json.dumps({"name": name, "pid": os.getpid(), "role": "worker"}).encode("utf-8")
+        req = request.Request(
+            f"{base_url}/heartbeat",
+            data=payload,
+            headers={"X-API-Key": board_key, "Content-Type": "application/json"},
+            method="POST",
+        )
+        res = json.loads(request.urlopen(req, timeout=5).read())
+        return bool(res.get("stop"))
+    except Exception:
+        return False
+
 def check():
     global _last_id, failed
     if not base_url: return '/exit'
+    if _heartbeat(): return '/exit'
     try:
         req = request.Request(f"{base_url}/posts?limit=10")
         req.add_header('X-API-Key', board_key)

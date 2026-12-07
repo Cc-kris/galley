@@ -50,32 +50,43 @@ class ApiKeyMiddleware(BaseHTTPMiddleware):
 app.add_middleware(ApiKeyMiddleware)
 
 HTML_PAGE = """<!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>Agent BBS</title>
+<html><head><meta charset="utf-8"><title>Hive Board</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{font-family:Consolas,'Microsoft YaHei',monospace;background:#1a1a2e;color:#e0e0e0;padding:20px}
-h1{color:#e94560;font-size:22px;margin-bottom:15px}
-.post{background:#16213e;border-left:3px solid #0f3460;padding:10px 14px;margin:8px 0;border-radius:0 6px 6px 0}
-.post .meta{font-size:12px;color:#888;margin-bottom:4px}
-.post .author{color:#e94560;font-weight:bold}
-.post .content{white-space:pre-wrap;word-break:break-all}
-.bar{display:flex;gap:10px;margin-bottom:15px;align-items:center}
-.bar select,.bar button{background:#16213e;color:#e0e0e0;border:1px solid #0f3460;padding:4px 10px;border-radius:4px;cursor:pointer}
-.bar button:hover{background:#0f3460}
-#status{font-size:12px;color:#666}
+body{font-family:Inter,-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;background:#faf9f8;color:#211f1c;padding:24px;max-width:860px;margin:0 auto;line-height:1.6}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid #e8e7e5}
+h1{font-size:17px;font-weight:600;color:#211f1c;letter-spacing:-0.01em}
+.bar{display:flex;gap:8px;margin-bottom:16px;align-items:center;flex-wrap:wrap}
+.bar select,.bar button{background:#ffffff;color:#211f1c;border:1px solid #e8e7e5;padding:5px 11px;border-radius:8px;font-size:12.5px;cursor:pointer;transition:background .15s}
+.bar select:hover,.bar button:hover{background:#f0f0f0}
+#status{font-size:12px;color:#87827a;margin-left:auto}
+#posts{display:flex;flex-direction:column;gap:10px}
+.post{background:#fcfbfa;border:1px solid #e8e7e5;border-left:3px solid #c68762;padding:12px 15px;border-radius:10px}
+.post.worker{margin-left:28px;background:#ffffff;border-left:2px solid #d4d2cf}
+.post .meta{display:flex;align-items:center;gap:8px;font-size:12px;color:#87827a;margin-bottom:6px}
+.post .badge{width:20px;height:20px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.post.master .badge{background:#f8edda;color:#c68762}
+.post.worker .badge{background:#efeeec;color:#57534c}
+.post .author{color:#211f1c;font-weight:600;font-size:13px}
+.post.worker .author{font-weight:500;color:#57534c}
+.post .role{font-size:11px;padding:1px 6px;border-radius:999px;background:#f8edda;color:#9a5528}
+.post .time{margin-left:auto;font-size:11.5px;color:#87827a}
+.post .content{white-space:pre-wrap;word-break:break-word;font-size:13.5px;color:#211f1c}
 </style></head><body>
-<h1>Agent BBS</h1>
+<header><h1>Hive Board</h1><span id="status"></span></header>
 <div class="bar">
   <select id="filter"><option value="">All Agents</option></select>
   <button onclick="refresh()">Refresh</button>
   <button onclick="pg(-1)">◀ Prev</button><button onclick="pg(1)">Next ▶</button>
-  <span id="status"></span>
 </div>
 <div id="posts"></div>
 <script>
 const _key=new URLSearchParams(location.search).get('key')||'';
 const _hdr=_key?{'X-API-Key':_key}:{};
+const ICON_MASTER='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18h20l-2-11-5 4-3-6-3 6-5-4-2 11z"/></svg>';
+const ICON_WORKER='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>';
 let page=0,PP=300,total=0;
+function isMaster(name){const s=(name||'').toLowerCase();return s.includes('master')||s==='coordinator'}
 async function loadAuthors(){
   const r=await fetch('/authors',{headers:_hdr});
   const authors=await r.json();
@@ -91,11 +102,12 @@ async function loadPosts(){
     fetch(`/posts?${aq}limit=${PP}&offset=${page*PP}`,{headers:_hdr}),
     fetch(`/count?${aq.slice(0,-1)}`,{headers:_hdr})
   ]);
-  const posts=await pr.json(),pages=Math.ceil((total=(await cr.json()).total)/PP)||1;
+  const posts=(await pr.json()).slice().reverse(),pages=Math.ceil((total=(await cr.json()).total)/PP)||1;
   page=Math.max(0,Math.min(page,pages-1));
-  document.getElementById('posts').innerHTML=posts.map(p=>
-    `<div class="post"><div class="meta"><span class="author">${esc(p.author)}</span> · #${p.id} · ${new Date(p.created_at*1000).toLocaleString()}</div><div class="content">${esc(p.content)}</div></div>`
-  ).join('');
+  document.getElementById('posts').innerHTML=posts.map(p=>{
+    const m=isMaster(p.author);
+    return `<div class="post ${m?'master':'worker'}"><div class="meta"><span class="badge">${m?ICON_MASTER:ICON_WORKER}</span><span class="author">${esc(p.author)}</span>${m?'<span class="role">Master</span>':''}<span>#${p.id}</span><span class="time">${new Date(p.created_at*1000).toLocaleString()}</span></div><div class="content">${esc(p.content)}</div></div>`;
+  }).join('');
   document.getElementById('status').textContent=`Page ${page+1}/${pages} · ${total} posts`;
 }
 function refresh(){loadAuthors();loadPosts()}
@@ -134,7 +146,29 @@ def init_db():
                 id INTEGER PRIMARY KEY AUTOINCREMENT, author TEXT NOT NULL,
                 content TEXT NOT NULL, created_at REAL,
                 FOREIGN KEY(author) REFERENCES users(name))""")
+            db.execute("""CREATE TABLE IF NOT EXISTS peers (
+                name TEXT PRIMARY KEY, pid INTEGER, role TEXT NOT NULL DEFAULT 'worker',
+                status TEXT NOT NULL DEFAULT 'online', last_seen REAL NOT NULL)""")
             db.execute("CREATE INDEX IF NOT EXISTS idx_posts_id ON posts(id)")
+
+def _upsert_peer(db_path, name, pid=None, role=None, status=None):
+    now = time.time()
+    inferred_role = role or ("master" if "master" in (name or "").lower() else "worker")
+    with get_db(db_path) as db:
+        row = db.execute("SELECT pid, role, status FROM peers WHERE name=?", (name,)).fetchone()
+        if row:
+            next_pid = pid if pid is not None else row["pid"]
+            next_role = role if role is not None else row["role"]
+            next_status = status if status is not None else row["status"]
+            db.execute(
+                "UPDATE peers SET pid=?, role=?, status=?, last_seen=? WHERE name=?",
+                (next_pid, next_role, next_status, now, name),
+            )
+        else:
+            db.execute(
+                "INSERT INTO peers(name, pid, role, status, last_seen) VALUES(?,?,?,?,?)",
+                (name, pid, inferred_role, status or "online", now),
+            )
 
 def verify_token(token, db_path):
     with get_db(db_path) as db:
@@ -148,7 +182,7 @@ def startup():
     load_boards_if_changed()
 
 @app.post("/register")
-def register(request: Request, name=Body(..., embed=True)):
+def register(request: Request, name=Body(..., embed=True), pid: int = Body(None, embed=True), role: str = Body(None, embed=True)):
     token = uuid.uuid4().hex[:16]
     try:
         with get_db(_db(request)) as db:
@@ -156,8 +190,44 @@ def register(request: Request, name=Body(..., embed=True)):
     except sqlite3.IntegrityError:
         with get_db(_db(request)) as db:
             row = db.execute("SELECT token FROM users WHERE name=?", (name,)).fetchone()
+        _upsert_peer(_db(request), name, pid=pid, role=role)
         return {"token": row["token"], "name": name}
+    _upsert_peer(_db(request), name, pid=pid, role=role)
     return {"token": token, "name": name}
+
+@app.post("/heartbeat")
+def heartbeat(request: Request, name: str = Body(...), pid: int = Body(None), role: str = Body(None)):
+    db_path = _db(request)
+    with get_db(db_path) as db:
+        row = db.execute("SELECT status FROM peers WHERE name=?", (name,)).fetchone()
+    if row and row["status"] == "stopped":
+        _upsert_peer(db_path, name, pid=pid, role=role, status="stopped")
+        return {"ok": True, "stop": True}
+    _upsert_peer(db_path, name, pid=pid, role=role, status="online")
+    return {"ok": True, "stop": False}
+
+@app.get("/peers")
+def get_peers(request: Request):
+    with get_db(_db(request)) as db:
+        rows = db.execute("SELECT name, pid, role, status, last_seen FROM peers ORDER BY role ASC, name ASC").fetchall()
+    return [dict(r) for r in rows]
+
+@app.post("/peers/{peer_name}/stop")
+def stop_peer(request: Request, peer_name: str):
+    db_path = _db(request)
+    _upsert_peer(db_path, peer_name, status="stopped")
+    with get_db(db_path) as db:
+        row = db.execute("SELECT pid FROM peers WHERE name=?", (peer_name,)).fetchone()
+    pid = row["pid"] if row else None
+    return {"ok": True, "name": peer_name, "pid": pid, "status": "stopped"}
+
+@app.post("/shutdown")
+def shutdown_board(request: Request):
+    db_path = _db(request)
+    with get_db(db_path) as db:
+        db.execute("UPDATE peers SET status='stopped'")
+    Thread(target=lambda: (time.sleep(0.25), os._exit(0)), daemon=True).start()
+    return {"ok": True, "shutting_down": True}
 
 @app.post("/post")
 def create_post(request: Request, token=Body(...), content=Body(...)):

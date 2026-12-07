@@ -21,7 +21,6 @@ export const MODE_IDS = [
   "goal",
   "plan",
   "hive",
-  "conductor",
   "morphling",
   "autorun",
 ] as const;
@@ -73,13 +72,6 @@ export const MODES: readonly ModeSpec[] = [
     requires: "ga-runtime",
     command: "hive",
     maxArgLength: 500,
-  },
-  {
-    id: "conductor",
-    transport: "ga-slash",
-    requires: "ga-runtime",
-    command: "conductor",
-    maxArgLength: 4000,
   },
   {
     id: "morphling",

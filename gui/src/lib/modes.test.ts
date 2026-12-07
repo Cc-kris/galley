@@ -13,13 +13,12 @@ import {
 } from "@/lib/modes";
 
 describe("mode registry", () => {
-  it("lists the six modes with Goal first and Plan second", () => {
-    expect(MODES).toHaveLength(6);
+  it("lists the five modes with Goal first and Plan second", () => {
+    expect(MODES).toHaveLength(5);
     expect(MODE_IDS).toEqual([
       "goal",
       "plan",
       "hive",
-      "conductor",
       "morphling",
       "autorun",
     ]);
@@ -31,7 +30,6 @@ describe("mode registry", () => {
     expect(MODES.filter((m) => m.transport === "ga-slash").map((m) => m.command)).toEqual([
       "plan",
       "hive",
-      "conductor",
       "morphling",
       "autorun",
     ]);
@@ -83,7 +81,7 @@ describe("serializeModeInvocation", () => {
   });
 
   it("emits a bare command when the GA-mode argument is empty", () => {
-    for (const id of ["hive", "conductor", "morphling", "autorun"] as const) {
+    for (const id of ["plan", "hive", "morphling", "autorun"] as const) {
       const result = serializeModeInvocation(id, "   ");
       expect(result.ok).toBe(true);
       if (result.ok) {
@@ -94,8 +92,8 @@ describe("serializeModeInvocation", () => {
   });
 
   it("appends the argument after the command with one space", () => {
-    const result = serializeModeInvocation("conductor", "修复\n登录页");
-    expect(result.ok && result.invocation.text).toBe("/conductor 修复 登录页");
+    const result = serializeModeInvocation("plan", "修复\n登录页");
+    expect(result.ok && result.invocation.text).toBe("/plan 修复 登录页");
   });
 
   it("reports arg_too_long with the mode's own limit", () => {
@@ -105,10 +103,10 @@ describe("serializeModeInvocation", () => {
       error: "arg_too_long",
       limit: getMode("hive").maxArgLength,
     });
-    const conductorLong = "a".repeat(getMode("conductor").maxArgLength + 1);
-    expect(serializeModeInvocation("conductor", conductorLong)).toMatchObject({
+    const planLong = "a".repeat(getMode("plan").maxArgLength + 1);
+    expect(serializeModeInvocation("plan", planLong)).toMatchObject({
       ok: false,
-      limit: getMode("conductor").maxArgLength,
+      limit: getMode("plan").maxArgLength,
     });
   });
 
@@ -126,7 +124,7 @@ describe("slashForMode / parseModeSlash", () => {
 
   it("parses a typed command and its argument", () => {
     expect(parseModeSlash("/hive   three workers ")).toEqual({ mode: "hive", arg: "three workers" });
-    expect(parseModeSlash("/conductor")).toEqual({ mode: "conductor", arg: "" });
+    expect(parseModeSlash("/conductor")).toBeNull();
   });
 
   it("ignores non-commands, unknown commands and prefix collisions", () => {

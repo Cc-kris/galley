@@ -141,7 +141,7 @@ describe("ModeRunMarkers", () => {
     const { container } = renderMarkers([
       { id: "old", mode: "hive", summary: "3 workers" },
     ]);
-    expect(container.textContent).toContain("蜂群 Hive");
+    expect(container.textContent).toContain("蜂群模式");
     expect(container.querySelector("[data-mode-state]")).toBeNull();
     expect(container.querySelector('[data-testid="mode-marker-stop"]')).toBeNull();
     expect(container.textContent).not.toContain("3 workers");

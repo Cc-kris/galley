@@ -47,11 +47,6 @@ function describeModes(copy: AppCopy): Record<ModeId, ModeDescription> {
       desc: copy.composer.modeHiveDesc,
       hint: copy.composer.modeHiveArgHint,
     },
-    conductor: {
-      name: copy.composer.modeConductorName,
-      desc: copy.composer.modeConductorDesc,
-      hint: copy.composer.modeConductorArgHint,
-    },
     morphling: {
       name: copy.composer.modeMorphlingName,
       desc: copy.composer.modeMorphlingDesc,

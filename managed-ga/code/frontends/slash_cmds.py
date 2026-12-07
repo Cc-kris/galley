@@ -246,6 +246,7 @@ def build_hive_prompt(args_text: str = "") -> str:
     return (
         "请进入 Goal Hive 模式（多 worker 协作版 goal）：先读 "
         "memory/goal_hive_sop.md。"
+        "拉起每个 worker 时，请随机取一个互不重复的简短英文名作为 --name（如 alice、leo、maya），不要用数字编号。"
         "集群目标 / worker 配额 / 终止条件未明确时先 ask_user 补齐再启动。"
         f"{_tail(args_text, '集群目标')}"
     )

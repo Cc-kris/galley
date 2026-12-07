@@ -25,6 +25,9 @@ export interface MainHeaderProps {
    */
   onToggleChanges?: (source: HTMLElement) => void;
   changesOpen?: boolean;
+  onToggleHive?: (source: HTMLElement) => void;
+  hiveOpen?: boolean;
+  hiveActiveCount?: number;
   /**
    * Current session title to display in the center-left.
    * Empty / undefined = no session active (Empty State); we render an
@@ -162,6 +165,9 @@ export interface MainHeaderProps {
 export function MainHeader({
   onToggleChanges,
   changesOpen = false,
+  onToggleHive,
+  hiveOpen = false,
+  hiveActiveCount = 0,
   sessionTitle,
   onOpenSettings,
   browserControl = null,
@@ -306,6 +312,9 @@ export function MainHeader({
         <TopBarUtilityCluster
           changesOpen={changesOpen}
           onToggleChanges={onToggleChanges}
+          hiveOpen={hiveOpen}
+          hiveActiveCount={hiveActiveCount}
+          onToggleHive={onToggleHive}
           conversationWidth={conversationWidth}
           onChangeConversationWidth={onChangeConversationWidth}
           conversationFontSize={conversationFontSize}

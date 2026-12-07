@@ -258,6 +258,11 @@ pub fn run() {
             request_goal_stop,
             start_session_goal,
             extend_goal,
+            list_hive_instances,
+            get_hive_board,
+            stop_hive_worker,
+            stop_hive_instance,
+            post_hive_message,
             // B2 runner commands
             runner_commands::spawn_runner,
             runner_commands::send_to_runner,

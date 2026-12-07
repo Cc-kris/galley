@@ -76,7 +76,7 @@ describe("ComposerModeMenu availability", () => {
   it("shows the armed mode as running and prevents every mode switch", () => {
     const onArm = vi.fn();
     renderMenu({
-      armedMode: "conductor",
+      armedMode: "hive",
       modeArg: "task",
       disabled: true,
       gaRuntimeReady: true,
@@ -84,7 +84,7 @@ describe("ComposerModeMenu availability", () => {
     });
     fireEvent.click(document.querySelector('[aria-haspopup="menu"]')!);
     expect(
-      document.querySelector('[data-mode-id="conductor"]')?.textContent,
+      document.querySelector('[data-mode-id="hive"]')?.textContent,
     ).toContain(copy.conversation.running);
     for (const row of rows()) {
       expect(row.getAttribute("aria-disabled")).toBe("true");
@@ -93,7 +93,7 @@ describe("ComposerModeMenu availability", () => {
     }
     expect(
       document
-        .querySelector('[data-mode-id="conductor"]')!
+        .querySelector('[data-mode-id="hive"]')!
         .getAttribute("aria-checked"),
     ).toBe("true");
     fireEvent.keyDown(document.activeElement!, { key: "Enter" });
@@ -110,10 +110,10 @@ describe("ComposerModeMenu availability", () => {
     });
     fireEvent.click(document.querySelector('[aria-haspopup="menu"]')!);
     const selected = document.querySelector('[data-mode-id="goal"]')!;
-    fireEvent.click(document.querySelector('[data-mode-id="conductor"]')!);
+    fireEvent.click(document.querySelector('[data-mode-id="hive"]')!);
     expect(
       document
-        .querySelector('[data-mode-id="conductor"]')!
+        .querySelector('[data-mode-id="hive"]')!
         .getAttribute("aria-checked"),
     ).toBe("false");
     expect(selected.getAttribute("aria-checked")).toBe("true");
@@ -155,9 +155,9 @@ describe("ComposerModeMenu arming", () => {
 
   it("reopening the armed mode does not re-arm it", () => {
     const onArm = vi.fn();
-    renderMenu({ gaRuntimeReady: true, armedMode: "conductor", modeArg: "task", onArm });
+    renderMenu({ gaRuntimeReady: true, armedMode: "hive", modeArg: "task", onArm });
     fireEvent.click(document.querySelector('[aria-haspopup="menu"]')!);
-    fireEvent.click(document.querySelector('[data-mode-id="conductor"]')!);
+    fireEvent.click(document.querySelector('[data-mode-id="hive"]')!);
     expect(onArm).not.toHaveBeenCalled();
   });
 });

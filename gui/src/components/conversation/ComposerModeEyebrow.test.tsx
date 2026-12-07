@@ -57,11 +57,11 @@ function renderEyebrow(
 }
 
 describe("ComposerModeEyebrow", () => {
-  it("renders all five mode eyebrows (DOM snapshots to evidence)", () => {
+  it("renders mode eyebrows (DOM snapshots to evidence)", () => {
     const modes: ModeId[] = [
       "goal",
+      "plan",
       "hive",
-      "conductor",
       "morphling",
       "autorun",
     ];
@@ -164,17 +164,6 @@ describe("ComposerModeEyebrow", () => {
     expect(onChange).toHaveBeenCalledWith("remote", "lab-pc");
   });
 
-  it("conductor script pill opens a popover textarea and reports edits", () => {
-    const { container, onChange } = renderEyebrow("conductor");
-    fireEvent.click(container.querySelector('[aria-label="剧本"]')!);
-    const area = document.body.querySelector(
-      'textarea[aria-label="剧本"]',
-    ) as HTMLTextAreaElement;
-    expect(area).not.toBeNull();
-    fireEvent.change(area, { target: { value: "step one\nstep two" } });
-    expect(onChange).toHaveBeenCalledWith("script", "step one\nstep two");
-  });
-
   it("composeModeArgTail: hive falls back to 3 workers when unset", () => {
     expect(composeModeArgTail("hive", {})).toBe("workers=3");
     expect(composeModeArgTail("hive", { workers: 5 })).toBe("workers=5");
@@ -208,8 +197,8 @@ describe("ComposerModeEyebrow", () => {
       "target=github.com/x",
     );
     expect(
-      composeModeArgTail("conductor", { taskName: "refactor", script: "" }),
-    ).toBe("taskName=refactor");
+      composeModeArgTail("hive", { workers: 3, remote: "gpu-1" }),
+    ).toBe("workers=3 remote=gpu-1");
     expect(composeModeArgTail("autorun", { seed: null })).toBe("");
     expect(composeModeArgTail("goal", { budgetMinutes: 30 })).toBe("");
   });

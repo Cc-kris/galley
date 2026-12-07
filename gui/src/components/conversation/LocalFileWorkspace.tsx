@@ -44,6 +44,7 @@ import {
   type PreviewKind,
 } from "@/lib/local-file-path";
 import { GitReviewContext } from "@/lib/git-review";
+import { HiveBoardContext, listHiveInstances } from "@/lib/hive-board";
 import {
   LocalFilesContext,
   accessLocalFile,
@@ -72,6 +73,11 @@ function previewKindOf(kind: LocalFileResult["kind"]): PreviewKind | null {
 const GitReviewPane = lazy(() =>
   import("./diff/GitReviewPane").then((module) => ({
     default: module.GitReviewPane,
+  })),
+);
+const HiveBoardPane = lazy(() =>
+  import("./hive/HiveBoardPane").then((module) => ({
+    default: module.HiveBoardPane,
   })),
 );
 
@@ -144,7 +150,9 @@ export function LocalFileWorkspace({
     );
   }, []);
   const [wide, setWide] = useState(false);
-  const panelOpen = preview !== null || review !== null;
+  const [hiveOpen, setHiveOpen] = useState(false);
+  const [hiveActiveCount, setHiveActiveCount] = useState(0);
+  const panelOpen = preview !== null || review !== null || hiveOpen;
   const split = wide && panelOpen;
   const groupRef = useGroupRef();
   const { defaultLayout, onLayoutChanged } = useDefaultLayout({
@@ -185,15 +193,16 @@ export function LocalFileWorkspace({
   const previewPath = preview?.path;
   const reviewId = review?.id;
   useEffect(() => {
-    if (wide && (previewPath || reviewId))
+    if (wide && (previewPath || reviewId || hiveOpen))
       pane.current?.focus({ preventScroll: true });
-  }, [wide, previewPath, reviewId]);
+  }, [wide, previewPath, reviewId, hiveOpen]);
 
   const close = useCallback(() => {
     const ticket = ++generation.current;
     currentPath.current = null;
     setPreview(null);
     setReview(null);
+    setHiveOpen(false);
     const source = origin.current;
     requestAnimationFrame(() => {
       if (generation.current === ticket && source?.isConnected)
@@ -230,6 +239,7 @@ export function LocalFileWorkspace({
       currentPath.current = null;
       if (source && !pane.current?.contains(source)) origin.current = source;
       setPreview(null);
+      setHiveOpen(false);
       setReview({
         path: path ?? repository ?? repositoryHint,
         id: generation.current,
@@ -237,6 +247,51 @@ export function LocalFileWorkspace({
       });
     },
     [repository, repositoryHint],
+  );
+
+  const openHive = useCallback((source?: HTMLElement) => {
+    generation.current += 1;
+    currentPath.current = null;
+    if (source && !pane.current?.contains(source)) origin.current = source;
+    setPreview(null);
+    setReview(null);
+    setHiveOpen(true);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const poll = async () => {
+      try {
+        const list = await listHiveInstances();
+        if (!cancelled) {
+          setHiveActiveCount(list.filter((item) => item.running).length);
+        }
+      } catch {
+        // Best-effort badge polling; keep previous count on transient error.
+      }
+    };
+    void poll();
+    const timer = window.setInterval(() => void poll(), 15_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  const hiveControl = useMemo(
+    () => ({
+      isOpen: hiveOpen,
+      activeCount: hiveActiveCount,
+      toggle: (source: HTMLElement) => {
+        if (hiveOpen) {
+          origin.current = source;
+          close();
+        } else {
+          openHive(source);
+        }
+      },
+    }),
+    [hiveOpen, hiveActiveCount, close, openHive],
   );
 
   const reviewOpen = review !== null;
@@ -304,6 +359,7 @@ export function LocalFileWorkspace({
       if (source && !pane.current?.contains(source)) origin.current = source;
       currentPath.current = path;
       setReview(null);
+      setHiveOpen(false);
       if (!refresh) scroll.current = 0;
       setPreview({ sessionId, path, kind: expected, content: null, error: null });
       try {
@@ -416,7 +472,15 @@ export function LocalFileWorkspace({
       />
     );
   const body = (close: ReactNode) =>
-    review ? (
+    hiveOpen ? (
+      <Suspense
+        fallback={
+          <PanelNotice kind="loading">{copy.hiveBoard.loading}</PanelNotice>
+        }
+      >
+        <HiveBoardPane close={close} onInstancesChange={setHiveActiveCount} />
+      </Suspense>
+    ) : review ? (
       <Suspense
         fallback={
           <PanelNotice kind="loading">{copy.gitReview.loading}</PanelNotice>
@@ -480,7 +544,8 @@ export function LocalFileWorkspace({
   return (
     <LocalFilesContext.Provider value={activate}>
       <GitReviewContext.Provider value={reviewControl}>
-        {mainHeader}
+        <HiveBoardContext.Provider value={hiveControl}>
+          {mainHeader}
         <div
           ref={container}
           className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden"
@@ -521,9 +586,11 @@ export function LocalFileWorkspace({
                     tabIndex={-1}
                     role="region"
                     aria-label={
-                      review
-                        ? copy.gitReview.title
-                        : copy.localFiles.previewTitle
+                      hiveOpen
+                        ? copy.hiveBoard.title
+                        : review
+                          ? copy.gitReview.title
+                          : copy.localFiles.previewTitle
                     }
                     className="flex h-full min-w-0 flex-col bg-app outline-none"
                   >
@@ -554,9 +621,11 @@ export function LocalFileWorkspace({
                       aria-describedby={undefined}
                     >
                       <Dialog.Title className="sr-only">
-                        {review
-                          ? copy.gitReview.title
-                          : `${copy.localFiles.previewTitle}: ${fileName(preview!.path)}`}
+                        {hiveOpen
+                          ? copy.hiveBoard.title
+                          : review
+                            ? copy.gitReview.title
+                            : `${copy.localFiles.previewTitle}: ${fileName(preview!.path)}`}
                       </Dialog.Title>
                       {body(<DialogCloseButton />)}
                     </Dialog.Content>
@@ -565,6 +634,7 @@ export function LocalFileWorkspace({
               ))}
           </Group>
         </div>
+        </HiveBoardContext.Provider>
       </GitReviewContext.Provider>
     </LocalFilesContext.Provider>
   );

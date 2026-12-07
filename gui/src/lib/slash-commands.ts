@@ -28,8 +28,7 @@ export type SlashDescKey =
   | "update"
   | "autorun"
   | "morphling"
-  | "hive"
-  | "conductor";
+  | "hive";
 
 export interface SlashCommand {
   /** Command name without the leading slash, e.g. "continue". */
@@ -141,8 +140,6 @@ export function describeCommand(copy: AppCopy, key: SlashDescKey): string {
       return table.descMorphling;
     case "hive":
       return table.descHive;
-    case "conductor":
-      return table.descConductor;
   }
 }
 

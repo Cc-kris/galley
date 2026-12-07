@@ -1,7 +1,6 @@
 import * as Popover from "@radix-ui/react-popover";
 import {
   CaretUp,
-  FlowArrow,
   Infinity as InfinityIcon,
   ListChecks,
   Sparkle,
@@ -45,7 +44,6 @@ const MODE_ICONS = {
   goal: Target,
   plan: ListChecks,
   hive: Users,
-  conductor: FlowArrow,
   morphling: Sparkle,
   autorun: InfinityIcon,
 } as const;
@@ -54,7 +52,6 @@ const MODE_NAME_KEYS = {
   goal: "modeGoalName",
   plan: "modePlanName",
   hive: "modeHiveName",
-  conductor: "modeConductorName",
   morphling: "modeMorphlingName",
   autorun: "modeAutorunName",
 } as const;
@@ -93,10 +90,11 @@ function WheelControl({
 }) {
   const copy = useCopy();
   const mui = useModeUiCopy();
+  const [open, setOpen] = useState(false);
   const minutes = typeof value === "number" ? value : null;
   const label = minutes === null ? mui.noLimit : `${minutes}m`;
   return (
-    <Popover.Root>
+    <Popover.Root open={open} onOpenChange={setOpen}>
       <TooltipLabel text={copy.composer.goalCeilingTooltip}>
         <Popover.Trigger asChild>
           <button
@@ -122,6 +120,7 @@ function WheelControl({
           <GoalCeilingWheel
             value={minutes}
             onChange={(next) => onChange("budgetMinutes", next)}
+            onSelect={() => setOpen(false)}
           />
         </Popover.Content>
       </Popover.Portal>

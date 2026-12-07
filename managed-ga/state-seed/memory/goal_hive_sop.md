@@ -48,6 +48,8 @@ BBS 第一帖必须包含以下四项：
 
 ## 拉起 worker
 
-启动 worker：`start /b python <CodeRoot>/agentmain.py --reflect <CodeRoot>/reflect/agent_team_worker.py --base_url http://127.0.0.1:<PORT> --board_key <BOARD_KEY> --name hive-worker-1`。
+启动 worker：`start /b python <CodeRoot>/agentmain.py --reflect <CodeRoot>/reflect/agent_team_worker.py --base_url http://127.0.0.1:<PORT> --board_key <BOARD_KEY> --name <随机英文名>`。
+
+- **worker 命名规范**：每次拉起 worker 时，由当前模型随机取一个简短、易区分的英文名字作为 `--name`（例如 `alice`、`leo`、`maya`、`oscar`、`nora`、`felix`、`clara`、`miles` 等），不要使用 `hive-worker-1` 这类机械编号，且同一 Hive 内各 worker 名字不可重复。
 
 后续 worker 由 Goal Master 按需要增加（不能超过5个，一般任务2-4个足够）。

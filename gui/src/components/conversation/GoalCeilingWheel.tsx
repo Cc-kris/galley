@@ -27,13 +27,16 @@ const CENTER_ROW = Math.floor(VISIBLE_ROWS / 2);
 export function GoalCeilingWheel({
   value,
   onChange,
+  onSelect,
 }: {
   value: GoalBudgetMinutes;
   onChange: (next: GoalBudgetMinutes) => void;
+  onSelect?: () => void;
 }) {
   const copy = useCopy();
   const listRef = useRef<HTMLDivElement>(null);
   const settleTimer = useRef<number | null>(null);
+  const closeTimer = useRef<number | null>(null);
 
   // Park the wheel on the current value when it mounts (popover open).
   useEffect(() => {
@@ -46,8 +49,17 @@ export function GoalCeilingWheel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(
+    () => () => {
+      if (settleTimer.current !== null) window.clearTimeout(settleTimer.current);
+      if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
+    },
+    [],
+  );
+
   const handleScroll = () => {
     if (settleTimer.current !== null) window.clearTimeout(settleTimer.current);
+    if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
     settleTimer.current = window.setTimeout(() => {
       const el = listRef.current;
       if (!el) return;
@@ -56,7 +68,14 @@ export function GoalCeilingWheel({
         Math.max(0, Math.round(el.scrollTop / ROW_PX)),
       );
       const next = GOAL_BUDGET_LADDER[index];
-      if (next !== value) onChange(next);
+      if (next !== value) {
+        onChange(next);
+        if (onSelect) {
+          closeTimer.current = window.setTimeout(() => {
+            onSelect();
+          }, 360);
+        }
+      }
     }, 90);
   };
 
@@ -89,7 +108,7 @@ export function GoalCeilingWheel({
           paddingBottom: ROW_PX * CENTER_ROW,
         }}
       >
-        {GOAL_BUDGET_LADDER.map((minutes, index) => {
+        {GOAL_BUDGET_LADDER.map((minutes) => {
           const selected = minutes === value;
           const label =
             minutes === null
@@ -100,14 +119,18 @@ export function GoalCeilingWheel({
               key={minutes ?? "none"}
               role="option"
               aria-selected={selected}
-              onClick={() =>
-                listRef.current?.scrollTo({
-                  top: index * ROW_PX,
-                  behavior: "smooth",
-                })
-              }
+              onClick={() => {
+                if (settleTimer.current !== null) {
+                  window.clearTimeout(settleTimer.current);
+                }
+                if (closeTimer.current !== null) {
+                  window.clearTimeout(closeTimer.current);
+                }
+                if (minutes !== value) onChange(minutes);
+                onSelect?.();
+              }}
               className={cn(
-                "flex snap-center items-center justify-center text-[12.5px] tabular-nums",
+                "flex cursor-pointer snap-center items-center justify-center text-[12.5px] tabular-nums",
                 selected ? "text-ink" : "text-ink-muted",
               )}
               style={{ height: ROW_PX }}

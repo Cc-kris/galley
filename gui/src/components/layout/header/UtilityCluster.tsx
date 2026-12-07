@@ -1,6 +1,7 @@
 import { Gear, PlugsConnected } from "@phosphor-icons/react";
 
 import { TooltipLabel } from "@/components/ui/tooltip";
+import { HiveToggleButton } from "./HiveToggleButton";
 import { useCopy } from "@/lib/i18n";
 import { formatShortcutReadable } from "@/lib/shortcuts";
 import type { ResolvedTheme, ThemePreference } from "@/lib/theme";
@@ -21,6 +22,9 @@ import { DisplayMenu } from "./DisplayMenu";
 export function TopBarUtilityCluster({
   changesOpen = false,
   onToggleChanges,
+  hiveOpen = false,
+  hiveActiveCount = 0,
+  onToggleHive,
   conversationWidth,
   onChangeConversationWidth,
   conversationFontSize,
@@ -33,6 +37,9 @@ export function TopBarUtilityCluster({
 }: {
   changesOpen?: boolean;
   onToggleChanges?: (source: HTMLElement) => void;
+  hiveOpen?: boolean;
+  hiveActiveCount?: number;
+  onToggleHive?: (source: HTMLElement) => void;
   conversationWidth: "compact" | "wide";
   onChangeConversationWidth?: (width: "compact" | "wide") => void;
   conversationFontSize: ConversationFontSize;
@@ -56,6 +63,13 @@ export function TopBarUtilityCluster({
           icon, and ⌘K opens the palette from anywhere. Two click
           affordances for the same thing was chrome clutter without
           payoff. */}
+      {onToggleHive && (
+        <HiveToggleButton
+          open={hiveOpen}
+          activeCount={hiveActiveCount}
+          onToggle={onToggleHive}
+        />
+      )}
       {onToggleChanges && (
         <ChangesToggleButton open={changesOpen} onToggle={onToggleChanges} />
       )}

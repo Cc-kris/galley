@@ -1,5 +1,6 @@
 import * as Popover from "@radix-ui/react-popover";
 import { CaretUp, Target } from "@phosphor-icons/react";
+import { useState } from "react";
 
 import { GoalCeilingWheel } from "@/components/conversation/GoalCeilingWheel";
 import { TooltipLabel } from "@/components/ui/tooltip";
@@ -35,6 +36,7 @@ export function ComposerGoalEyebrow({
 }: ComposerGoalEyebrowProps) {
   const copy = useCopy();
   const conv = copy.conversation;
+  const [open, setOpen] = useState(false);
   const pillLabel =
     budgetMinutes !== null
       ? conv.goalBudgetCeiling(budgetMinutes)
@@ -46,7 +48,7 @@ export function ComposerGoalEyebrow({
         <Target size={12} weight="bold" />
         {conv.goalEyebrow}
       </span>
-      <Popover.Root>
+      <Popover.Root open={open} onOpenChange={setOpen}>
         <TooltipLabel text={copy.composer.goalCeilingTooltip}>
           <Popover.Trigger asChild>
             <button
@@ -84,6 +86,7 @@ export function ComposerGoalEyebrow({
             <GoalCeilingWheel
               value={budgetMinutes}
               onChange={onBudgetMinutesChange}
+              onSelect={() => setOpen(false)}
             />
           </Popover.Content>
         </Popover.Portal>

@@ -36,9 +36,10 @@ describe("slash command registry", () => {
     expect(new Set(all.map((c) => c.name)).size).toBe(all.length);
     const morphling = all.find((c) => c.name === "morphling");
     expect(morphling?.source).toBe("ga");
-    // hive / conductor have no static entry, so the mode wins.
+    // hive has no static entry, so the mode wins; conductor is removed.
     expect(all.find((c) => c.name === "hive")?.source).toBe("mode");
-    expect(MODE_COMMANDS.map((c) => c.name)).toContain("conductor");
+    expect(MODE_COMMANDS.map((c) => c.name)).toContain("hive");
+    expect(MODE_COMMANDS.map((c) => c.name)).not.toContain("conductor");
   });
 });
 
@@ -46,11 +47,11 @@ describe("filterCommands", () => {
   const commands = getSlashCommands();
 
   it("puts prefix matches before substring matches", () => {
-    const result = filterCommands(commands, "/co");
+    const result = filterCommands(commands, "/p");
     const names = result.map((c) => c.name);
-    expect(names[0]).toBe("conductor");
-    expect(names).toContain("continue");
-    expect(names.indexOf("conductor")).toBeLessThan(names.indexOf("continue"));
+    expect(names[0]).toBe("plan");
+    expect(names).toContain("export");
+    expect(names.indexOf("plan")).toBeLessThan(names.indexOf("export"));
   });
 
   it("matches substrings when no prefix hit exists", () => {

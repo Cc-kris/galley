@@ -41,15 +41,6 @@ export const MODE_PARAM_SPECS: Record<ModeId, readonly ModeParamSpec[]> = {
     { key: "workers", kind: "number", min: 1, max: 16 },
     { key: "remote", kind: "select" },
   ],
-  conductor: [
-    {
-      key: "taskName",
-      kind: "text",
-      widthClass: "w-[120px]",
-      placeholder: "taskName",
-    },
-    { key: "script", kind: "script" },
-  ],
   morphling: [
     {
       key: "target",

@@ -2,6 +2,7 @@ import { MainHeader } from "@/components/layout/MainHeader";
 import type { RuntimeIndicator } from "@/components/layout/header/runtime-indicator";
 import { useContext } from "react";
 import { GitReviewContext } from "@/lib/git-review";
+import { HiveBoardContext } from "@/lib/hive-board";
 import { useActiveRuntime } from "@/hooks/useActiveSession";
 import type { SettingsTab } from "@/components/screens/settings/settings-types";
 import type { ImSupervisorStatus } from "@/lib/im-supervisor";
@@ -67,6 +68,7 @@ export function MainHeaderHost({
   );
   const browserControlError = useBrowserControlStore((s) => s.error);
   const gitReview = useContext(GitReviewContext);
+  const hiveBoard = useContext(HiveBoardContext);
   const activeRuntimeKind = usePrefsStore((s) => s.activeRuntimeKind);
   const conversationWidth = usePrefsStore((s) => s.conversationWidth);
   const setConversationWidth = usePrefsStore((s) => s.setConversationWidth);
@@ -99,6 +101,9 @@ export function MainHeaderHost({
     <MainHeader
       onToggleChanges={showChanges ? gitReview.toggle : undefined}
       changesOpen={gitReview?.isOpen}
+      onToggleHive={hiveBoard?.toggle}
+      hiveOpen={hiveBoard?.isOpen}
+      hiveActiveCount={hiveBoard?.activeCount}
       sessionTitle={sessionTitle}
       browserControl={
         activeRuntimeKind === "managed"
