@@ -10,7 +10,7 @@ members = [".", "../cli"]
 
 [package]
 name = "galley-core"
-version = "1.0.0"
+version = "1.0.1"
 description = "Galley Core — Rust authority layer (Tauri app + business logic)"
 authors = ["JC <wangjc683@github>"]
 edition = "2021"
@@ -74,6 +74,13 @@ async-trait = "0.1"
 # both stacks share one `libsqlite3-sys 0.30.x` binding and one set of
 # SQLite-compiled symbols. Runtime tied to tokio (Tauri's executor).
 sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "sqlite"] }
+
+# Fresh v4 UUIDs for the UltraPlan run directory. Declared explicitly with the
+# `v4` feature instead of reaching through `sqlx::types::Uuid`: on Windows the
+# `v4` feature is only enabled transitively by build-only crates (tauri-codegen),
+# which do not feed the library target, so `Uuid::new_v4()` failed to resolve
+# (E0599) there while macOS got `v4` for free via notify-rust's macOS backend.
+uuid = { version = "1", features = ["v4"] }
 
 # Platform-specific config directory lookup for CLI processes that
 # don't have a Tauri context. `tauri-plugin-sql` resolves

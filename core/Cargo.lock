@@ -1515,7 +1515,7 @@ dependencies = [
 
 [[package]]
 name = "galley-cli"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "clap",
  "fs2",
@@ -1529,7 +1529,7 @@ dependencies = [
 
 [[package]]
 name = "galley-core"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -1557,6 +1557,7 @@ dependencies = [
  "tauri-plugin-window-state",
  "tempfile",
  "tokio",
+ "uuid",
  "window-shadows-v2",
  "windows-sys 0.61.2",
 ]

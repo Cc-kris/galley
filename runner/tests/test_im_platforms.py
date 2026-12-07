@@ -19,7 +19,7 @@ from typing import Any
 
 import pytest
 
-from runner import managed_im_supervisor
+from runner import managed_im_supervisor, managed_runtime
 
 
 def _restore_stdio(stdout: Any, stderr: Any, real_stdout: Any, real_stderr: Any) -> None:
@@ -131,6 +131,15 @@ def _spawn_channel(tmp_path: Path, platform: str, config: dict[str, Any]):
     sop.write_text("supervisor prompt", encoding="utf-8")
     env = dict(os.environ)
     env["PYTHONPATH"] = str(Path(__file__).resolve().parents[2])
+    # The supervisor refuses to start unless the managed runtime marker is set
+    # (`managed_runtime.is_managed_runtime()`). A developer's shell (inside
+    # Galley) has this exported, but CI — and any clean env — does not, so set
+    # it explicitly here rather than inheriting the ambient value.
+    env[managed_runtime.GALLEY_RUNTIME_KIND_ENV] = "managed"
+    # The supervisor chdir()s into the managed state root, so it must exist.
+    ga_state = state_dir / "ga-state"
+    ga_state.mkdir(parents=True, exist_ok=True)
+    env[managed_runtime.GALLEY_MANAGED_STATE_ROOT_ENV] = str(ga_state)
     env[_channel_env_name(platform)] = json.dumps(config)
     env[managed_im_supervisor.IM_SUPERVISOR_PROMPT_ENV] = "test supervisor prompt"
     env["GALLEY_IM_STUB_GATEWAY"] = "1"

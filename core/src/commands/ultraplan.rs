@@ -1,6 +1,6 @@
 use super::*;
-use sqlx::types::Uuid;
 use std::process::Stdio;
+use uuid::Uuid;
 
 // The bridge must leave stdout carrying one JSON document and nothing else:
 // `ga_ultraplan.plan()` / `phase()` print progress lines (`[phase] 1 - x`,
