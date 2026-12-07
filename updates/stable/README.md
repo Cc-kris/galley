@@ -1,3 +1,3 @@
 Galley stable update channel.
 
-Current tag: v0.6.6
+Current tag: v1.0.1

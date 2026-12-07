@@ -1,19 +1,19 @@
 {
-  "version": "0.6.6",
-  "notes": "https://github.com/Cc-kris/galley/releases/tag/v0.6.6",
-  "pub_date": "2026-11-16T06:24:15.863Z",
+  "version": "1.0.1",
+  "notes": "https://github.com/Cc-kris/galley/releases/tag/v1.0.1",
+  "pub_date": "2026-12-07T17:34:33.995Z",
   "platforms": {
     "darwin-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRNExPeUROMjRSR0ZuZHF3ckdrTGZjeS9MeFRSWU5CcEdaVThQQ0IvenlLM09LTlJ5MXdYM3J2b3pqNmY4YWdqODRTYzMrRlZhQXNweXdRUnpUalh0dC96eE92MmFCQ3cwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk0ODA5NDI0CWZpbGU6R2FsbGV5LmFwcC50YXIuZ3oKenc0ZEFUSTV3M3RZczlwT0NvSVVCS2pWVTNnVlkyMkRPZ094YlBSNG9oemxFU0UxdllIODRWTGhNWXJFUW5ESnVpbVN3YW5mVWpIM1ZPeVRKSUwzQ2c9PQo=",
-      "url": "https://github.com/Cc-kris/galley/releases/download/v0.6.6/Galley_0.6.6_macOS_aarch64.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRNExPeUROMjRSR0l3eWpOYWk1bUxrUXM0YnJaR0JNUXhpbllMZElnNFBYMDlQVWFPTHNLTlhaQzlFM1Blb2FlVE1IbThRb21sUldlVzVsb3Q0QUlBUkIxa09iZG5XckEwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NjU5OTgxCWZpbGU6R2FsbGV5LmFwcC50YXIuZ3oKaUFlbEsveFc5c3dzamR5QkVKUEgzZXdjOHZHMTgrY2dHd2RueGJocjJqUUduQk5oaGlQR2hSMHllTW80K0Y0aVppcXBpVGVXWTZtYkQ2OVlPWHZ3RGc9PQo=",
+      "url": "https://github.com/Cc-kris/galley/releases/download/v1.0.1/Galley_1.0.1_macOS_aarch64.app.tar.gz"
     },
     "darwin-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRNExPeUROMjRSR0h6RlNzdzRQRW5tTnllT25icnh0VEZycGxGV2NIZW1BQitvREJFVkY2VWhIWXEvWm0vSkFQa0U2dStEYzNDYk0ydkRJK1Ryc0w4eVZLSmdmR3IvYncwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk0ODA5NzkzCWZpbGU6R2FsbGV5LmFwcC50YXIuZ3oKekk4OW5tbUxmN0xSVDZHK0J4ZlQ1Z0QyYWx5cEdpaFpLVmcybVRGcS9LTXpvVms4djdFRkVvNVBwdm5od3dVZHlDSU53QXp3cXNTWS9qLzJrUDFkQUE9PQo=",
-      "url": "https://github.com/Cc-kris/galley/releases/download/v0.6.6/Galley_0.6.6_macOS_x64.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRNExPeUROMjRSR0lpamcvUDVBTkJ0b25oREVFTU1ING91azZaRHdQZXhTOWNCbzhwcUVQRGFRNUxVRlo4U2VYdksyc29pZFd1ZTBlTmc4Rjl0RWFBZTF3bTVkTVhjN0FZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NjYzMjY2CWZpbGU6R2FsbGV5LmFwcC50YXIuZ3oKQW9xU1RGR3JyT1R6d0FXdFZNSGlaWjRUSk1LbkdkYzFWaFJxekF6NCtadHEvV3F2a1Z3Rk9JUWptNUZvMGlEaXhGYWlxdzlWcDBYaGVsdElIbkViQXc9PQo=",
+      "url": "https://github.com/Cc-kris/galley/releases/download/v1.0.1/Galley_1.0.1_macOS_x64.app.tar.gz"
     },
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRNExPeUROMjRSR0xPUjdYbkV5V3E5Q2ZkTHk2a2diWW02WGRnNysySkdWamlRMDQwbzhDdVVHay9lV2c3WThDTWVKbTB1em4zRTluZmJ4KzZJczYvS0pJenJPN290c2c0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk0ODA5NzkwCWZpbGU6R2FsbGV5XzAuNi42X3g2NC1zZXR1cC5leGUKWlhMdTBmQU90aVA1dDVtWWd4MXZFWkhJYjByZkNDQzVMai8xcGR2ZGJuaVRQK1lnT1hPNHBRakNpSjFuVVJ0a0JNS285Z0ZJNDlkbFhvZVlHZ3Q4RGc9PQo=",
-      "url": "https://github.com/Cc-kris/galley/releases/download/v0.6.6/Galley_0.6.6_Windows_x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRNExPeUROMjRSR0hiYzVRbEpMQlgxZmQ1Tmp0Rkl4TlpEVXY2R1N2SUtvbXNrbkxYL3VQMUh3ZHZtbnNnaldaZGdoTjBtOHV5c1htSy9ib1h0SUlpQ0hkRThyUE9saEFJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NjU1OTA5CWZpbGU6R2FsbGV5XzEuMC4xX3g2NC1zZXR1cC5leGUKdTFzWmNZaXpUNUFKQ2hLK1JMbUtoU2ZKQy9lZkZYUC92K1NHNGlBK0UvRGdXck5qN1NoblJ6aWppbUV5U0oxeUFsZU5ENmtBd3cwUnZNUGlBQlMrQnc9PQo=",
+      "url": "https://github.com/Cc-kris/galley/releases/download/v1.0.1/Galley_1.0.1_Windows_x64-setup.exe"
     }
   }
 }
