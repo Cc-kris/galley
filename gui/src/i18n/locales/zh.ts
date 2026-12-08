@@ -375,6 +375,9 @@ export const zhCopy = {
     newConversation: "新对话",
     statusGroupLabel: "运行状态",
     utilityGroupLabel: "视图与设置",
+    browserEntryLabel: "浏览器",
+    hiveEntryLabel: "群聊",
+    changesEntryLabel: "改动",
     settingsShortcut: (shortcut: string) => `设置 · ${shortcut}`,
     openSettings: "打开设置",
     supervisorSopTooltip: "Supervisor SOP",
@@ -1768,7 +1771,6 @@ export const zhCopy = {
   },
   onboarding: {
     modelWelcome: "配置好模型就能开始，大约一分钟。",
-    advanced: "高级",
     connectExistingButton: "接入已有 GenericAgent",
     testAndStart: "测试并开始使用 Sirius",
     startUsingGalley: "开始使用 Sirius",

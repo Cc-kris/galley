@@ -385,6 +385,9 @@ export const enCopy: AppCopy = {
     newConversation: "New chat",
     statusGroupLabel: "Operational status",
     utilityGroupLabel: "View and settings",
+    browserEntryLabel: "Browser",
+    hiveEntryLabel: "Group",
+    changesEntryLabel: "Changes",
     settingsShortcut: (shortcut) => `Settings · ${shortcut}`,
     openSettings: "Open Settings",
     supervisorSopTooltip: "Supervisor SOP",
@@ -1825,7 +1828,6 @@ export const enCopy: AppCopy = {
   },
   onboarding: {
     modelWelcome: "Set up a model and you're ready — about a minute.",
-    advanced: "Advanced",
     connectExistingButton: "Connect existing GenericAgent",
     testAndStart: "Test and start using Sirius",
     startUsingGalley: "Start using Sirius",
