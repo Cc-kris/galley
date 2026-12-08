@@ -3,6 +3,7 @@
   "productName": "Sirius",
   "version": "1.1.0",
   "identifier": "app.sirius",
+  "mainBinaryName": "Sirius",
   "build": {
     "beforeDevCommand": "node ./scripts/prepare-cli-sidecar.mjs --profile debug && pnpm --dir gui dev",
     "devUrl": "http://localhost:1420",

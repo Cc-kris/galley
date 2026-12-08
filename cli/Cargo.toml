@@ -2,7 +2,7 @@
 name = "galley-cli"
 version = "1.1.0"
 edition = "2021"
-description = "Galley CLI — agent-first interface to Galley Core"
+description = "Sirius CLI — agent-first interface to Sirius Core"
 # Workspace root lives at ../core (not in an ancestor of this crate),
 # so cargo needs an explicit hint to find it. Without this, invoking
 # `cargo build` from cli/ would treat the crate as standalone and use a
