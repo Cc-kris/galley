@@ -1,5 +1,5 @@
 /**
- * Settings → Shortcuts tab. Lists the keyboard shortcuts Galley wires
+ * Settings → Shortcuts tab. Lists the keyboard shortcuts Sirius wires
  * up — the global ones plus the composer and overlay keys. Pulled out
  * of EmptyState's hint footer (which felt like chrome dilution on the
  * first-impression screen) — docs/design/overlays-and-settings.md §10

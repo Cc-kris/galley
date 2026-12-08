@@ -33,7 +33,7 @@ export type SettingsModelsCopy = ReturnType<
 >["settings"]["models"];
 
 /**
- * `commit` is the onboarding "start using Galley" save-provider+model
+ * `commit` is the onboarding "start using Sirius" save-provider+model
  * action (the old local SetupState `"start"`); the other three are the
  * settings probe vocabulary. Consumers only ever equality-check the
  * action, so the union is additive-safe.

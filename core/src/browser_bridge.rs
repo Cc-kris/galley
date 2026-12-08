@@ -13,7 +13,7 @@
 //!   engine's own: a managed session opens the same ones today whenever it
 //!   is the first to use the browser.
 //! - Never started for attach / external GA (Rule 1): an external GA's
-//!   sessions would otherwise attach to a Galley-owned master.
+//!   sessions would otherwise attach to a Sirius-owned master.
 //!
 //! Lifecycle mirrors the IM supervisors (`im_supervisor::manager`): spawned
 //! at app setup and on a switch to managed, stopped on a switch to external

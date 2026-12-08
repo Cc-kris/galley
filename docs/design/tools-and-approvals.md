@@ -1,6 +1,6 @@
 # Tool Callout
 
-> Galley 设计系统 · 原 DESIGN.md §4.5–§4.7（2026-07-04 拆分）：Tool Event Callout 状态映射、`file_patch` diff 视图、审批与 Inspector 的退役记录。
+> Sirius 设计系统 · 原 DESIGN.md §4.5–§4.7（2026-07-04 拆分）：Tool Event Callout 状态映射、`file_patch` diff 视图、审批与 Inspector 的退役记录。
 
 ### 4.5 Tool Event Callout
 
@@ -68,7 +68,7 @@
 
 **数据流现实**：`turn_end` / 历史恢复产出 `success-historical`、
 `failed-historical` 与 `denied` 三种结算态。denied 只来自审批时代的
-旧转录：GUI 解析 Galley 当年的拒绝载荷（`{"status": "denied"}`，解析方
+旧转录：GUI 解析 Sirius 当年的拒绝载荷（`{"status": "denied"}`，解析方
 `gui/src/lib/tool-outcome.ts`）；审批 2026-10-05 移除后不再产生，解析
 留着只为渲染历史数据。failed-historical（2026-08-11，galley#22）识别 GA 工具的
 错误信封 `{"status": "error", ...}` —— 与 denied 同级的精确匹配
@@ -130,6 +130,6 @@ always-allow 白名单与审批模式切换一并删除。与上游 GenericAgent
 | Runtime / GA path / Python / LLM displayName | Sidebar runtime dot + Settings → Runtime |
 | Message copy / save | Message Actions |
 
-产品判断：右侧常驻面板让 Galley 读起来像 IDE，而不是本地 agent team orchestrator。把信息放回触发它的上下文，用户少一次"去右边找详情"的认知跳转，也释放了 conversation column 的阅读空间。
+产品判断：右侧常驻面板让 Sirius 读起来像 IDE，而不是本地 agent team orchestrator。把信息放回触发它的上下文，用户少一次"去右边找详情"的认知跳转，也释放了 conversation column 的阅读空间。
 
 如果未来需要 Memory Inspector / file inspector，必须重新设计入口与信息架构，不复用旧右栏槽位。

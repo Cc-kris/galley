@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-/// How a session command was triggered. Per PRD §8.3 — Galley records
+/// How a session command was triggered. Per PRD §8.3 — Sirius records
 /// this on every write so audit logs can distinguish human and agent
 /// actions even after the fact.
 ///
@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 ///   - Cli        → an agent invoked `galley` CLI
 ///   - Supervisor → a Supervisor SOP / agent acted through the socket
 ///     transport with an attached supervisor label
-///   - System     → Galley itself injected the message (e.g. /btw replies,
+///   - System     → Sirius itself injected the message (e.g. /btw replies,
 ///     system-level notifications)
 ///
 /// B1 used a narrower {Manual, Cli} pair; B2 M5 widens it to match the
@@ -26,7 +26,7 @@ pub enum OriginVia {
     Cli,
     /// Supervisor SOP / external agent through the socket transport.
     Supervisor,
-    /// Galley itself (system messages, /btw replies, etc.).
+    /// Sirius itself (system messages, /btw replies, etc.).
     System,
 }
 

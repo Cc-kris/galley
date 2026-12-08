@@ -25,7 +25,10 @@ export interface MainHeaderProps {
    */
   onToggleChanges?: (source: HTMLElement) => void;
   changesOpen?: boolean;
+
   onToggleHive?: (source: HTMLElement) => void;
+  browserOpen?: boolean;
+  onToggleBrowser?: (source: HTMLElement) => void;
   hiveOpen?: boolean;
   hiveActiveCount?: number;
   /**
@@ -134,7 +137,7 @@ export interface MainHeaderProps {
  *     显示 popover (width / font / theme), Supervisor SOP and Settings.
  * Each cluster and its indicators live under `./header/`.
  *
- * Why title-left (not centered): Galley is a multi-session workspace
+ * Why title-left (not centered): Sirius is a multi-session workspace
  * (Linear / Slack / Arc class), not a single-document app (Safari /
  * Pages / Finder) where a centered document title is the idiom. The
  * session title belongs to *this conversation*, so it lives above the
@@ -165,9 +168,12 @@ export interface MainHeaderProps {
 export function MainHeader({
   onToggleChanges,
   changesOpen = false,
+
   onToggleHive,
   hiveOpen = false,
   hiveActiveCount = 0,
+  browserOpen = false,
+  onToggleBrowser,
   sessionTitle,
   onOpenSettings,
   browserControl = null,
@@ -314,6 +320,8 @@ export function MainHeader({
           onToggleChanges={onToggleChanges}
           hiveOpen={hiveOpen}
           hiveActiveCount={hiveActiveCount}
+          browserOpen={browserOpen}
+          onToggleBrowser={onToggleBrowser}
           onToggleHive={onToggleHive}
           conversationWidth={conversationWidth}
           onChangeConversationWidth={onChangeConversationWidth}

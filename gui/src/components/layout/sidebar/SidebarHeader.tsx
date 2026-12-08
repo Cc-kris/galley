@@ -17,7 +17,7 @@ export function SidebarHeader({
   scheduledActionCount?: number;
   onNewProject?: () => void;
 }) {
-  // Masthead row (2026-10-03): the "Galley" wordmark left, 搜索 / 定时 /
+  // Masthead row (2026-10-03): the "Sirius" wordmark left, 搜索 / 定时 /
   // 新建项目 as 28px icons right — the same TopBarIconButton rhythm as
   // MainHeader's utility cluster, so the two column headers read as one
   // top strip. The engine indicator and Supervisor SOP that used to sit
@@ -27,7 +27,7 @@ export function SidebarHeader({
   // full-width TopBar is gone — each column grows its own header; see
   // MainHeader.tsx). On macOS the traffic lights float at {16,16} over
   // this row (cluster right edge ~68px), so the left padding reserves
-  // ~88px: ~20px of clearance so the "Galley" wordmark reads as a
+  // ~88px: ~20px of clearance so the "Sirius" wordmark reads as a
   // deliberate brand placement rather than crowding the OS lights. A
   // flush ~10px gap made the italic serif look jammed against the
   // colored dots — do NOT drop back toward 78px. The header is h-11
@@ -72,17 +72,17 @@ export function SidebarHeader({
         isMac ? "pl-[88px]" : "pl-4",
       )}
     >
-      {/* Product mark: sentence-case Galley keeps the name legible as
+      {/* Product mark: sentence-case Sirius keeps the name legible as
           a product rather than an acronym. */}
       {/* data-tauri-drag-region is non-bubbling (must be on the exact
           mousedown target), so the wordmark carries it explicitly —
-          grabbing "Galley" next to the traffic lights is the most
+          grabbing "Sirius" next to the traffic lights is the most
           natural window-drag spot in this column. */}
       <div
         data-tauri-drag-region
         className="shrink-0 font-serif text-[17px] font-medium italic tracking-[0.005em] text-ink"
       >
-        Galley
+        Sirius
       </div>
       <SidebarNavIcons
         placement="header"

@@ -1,8 +1,8 @@
-//! Local encrypted credential store for Galley-owned managed model secrets.
+//! Local encrypted credential store for Sirius-owned managed model secrets.
 //!
 //! Unsigned beta builds cannot use macOS Keychain without hostile trust prompts.
 //! Managed model API keys are therefore stored as AES-GCM encrypted payloads in
-//! Galley's SQLite DB. The local key lives in the same DB so app-data backups and
+//! Sirius's SQLite DB. The local key lives in the same DB so app-data backups and
 //! machine moves preserve model credentials with the rest of the managed config.
 //! This is a UX-first beta tradeoff, not a system credential-store boundary.
 

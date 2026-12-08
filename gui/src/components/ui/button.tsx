@@ -10,7 +10,7 @@ import { IconTooltip, type TooltipSide } from "@/components/ui/tooltip";
 import { blurAfterClick, preventMouseFocus } from "@/lib/pointer-focus";
 
 /**
- * Canonical button surface for Galley. Every new button should use
+ * Canonical button surface for Sirius. Every new button should use
  * this component; existing buttons migrate organically as their
  * containing files are touched.
  *

@@ -156,7 +156,7 @@ export function progressWidthClass(pct: number): string {
 export const COPY = {
   zh: {
     title: "设备互联",
-    subtitle: "同一网络下的 Galley 可以互相派活。",
+    subtitle: "同一网络下的 Sirius 可以互相派活。",
     deviceLabel: "本机",
     pairingLabel: "配对",
     peersLabel: "节点",
@@ -189,7 +189,7 @@ export const COPY = {
   },
   en: {
     title: "Device mesh",
-    subtitle: "Galley instances on the same network can dispatch tasks to each other.",
+    subtitle: "Sirius instances on the same network can dispatch tasks to each other.",
     deviceLabel: "This device",
     pairingLabel: "Pair",
     peersLabel: "Peers",

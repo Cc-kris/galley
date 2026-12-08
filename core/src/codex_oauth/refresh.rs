@@ -113,7 +113,7 @@ async fn refresh_secret(secret: CodexOAuthSecret) -> Result<CodexOAuthSecret> {
 /// rotated tokens back to it. OpenAI rotates refresh tokens with reuse
 /// detection: leaving the CLI on the consumed token logs the CLI out on
 /// its next refresh, and repeated reuse can revoke the whole token
-/// family — taking Galley's copy down with it.
+/// family — taking Sirius's copy down with it.
 pub(super) async fn refresh_secret_with_cli_sync(
     secret: CodexOAuthSecret,
 ) -> Result<CodexOAuthSecret> {

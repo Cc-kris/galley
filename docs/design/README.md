@@ -1,6 +1,6 @@
-# Galley 设计系统
+# Sirius 设计系统
 
-这里是 Galley 的设计系统文档，2026-07-04 从原单文件 `docs/DESIGN.md` 拆分而来
+这里是 Sirius 的设计系统文档，2026-07-04 从原单文件 `docs/DESIGN.md` 拆分而来
 （机械拆分，正文保持原样；原文件保留为跳转 stub）。按「一次工作会话通常一起用到
 什么」分篇，只读当前任务相关的那一篇即可。
 
@@ -13,7 +13,7 @@
 > 2026-06-23：§2.2 字体重构为表格化 typography scale——浮出已有的对话阅读面 3-tier token（`conversation-font-size.ts`），新增 UI chrome `--text-ui-*` / `--leading-*` token（`globals.css`），收拢 eyebrow 配方 / serif kerning / 字重 tier；旧散文注记移入「设计注记」小节保留。
 > 2026-06-09：Conversation metadata 瑞士化打磨（TurnMarker / thinking 态 / ToolCallout），并新增 §2.7 动效分类原则。
 > v0.1（dark-first / Linear 风）已被 v0.2 整体方向替换，Notion 历史稿仅作对照。
-> 本文件以当前两栏 Galley GUI 为准：旧三栏 Inspector、独立 Settings window、Project emoji tree 等历史 spec 已退役。
+> 本文件以当前两栏 Sirius GUI 为准：旧三栏 Inspector、独立 Settings window、Project emoji tree 等历史 spec 已退役。
 > 决策叙事与 rejected alternatives 见 [docs/devlog/](../devlog/) 中 2026-05-07 / 2026-05-08 的设计相关 entry。
 
 ## 路由表

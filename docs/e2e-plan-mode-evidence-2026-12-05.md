@@ -1,9 +1,9 @@
 # 计划模式（自动判定 + 聊天框上方计划确认）E2E 验收证据
 
 日期：2026-12-05
-验收包：`/Users/mac/Applications/Galley-v14-check.app`（隔离实例，未动正式 Galley）
-隔离 HOME：`/Users/mac/Galley-v14-preview/home`
-隔离 TMPDIR：`/Users/mac/Galley-v14-preview/tmp`
+验收包：`/Users/mac/Applications/Sirius-v14-check.app`（隔离实例，未动正式 Sirius）
+隔离 HOME：`/Users/mac/Sirius-v14-preview/home`
+隔离 TMPDIR：`/Users/mac/Sirius-v14-preview/tmp`
 
 ## 1. 构建已进包 ✅
 
@@ -21,7 +21,7 @@
 Planning Before Acting -> 1
 Next-Step Suggestion  -> 1
 ultraplan             -> 1
-Galley State          -> 1
+Sirius State          -> 1
 ```
 
 注入点：`core/src/runner_commands.rs` spawn 时设置
@@ -67,9 +67,9 @@ prefs 无 `auto_plan_enabled` 行 → 默认 `true`。
 
 ```bash
 unset GALLEY_CORE_PID
-export HOME=/Users/mac/Galley-v14-preview/home
-export TMPDIR=/Users/mac/Galley-v14-preview/tmp
-/Users/mac/Applications/Galley-v14-check.app/Contents/MacOS/galley ...
+export HOME=/Users/mac/Sirius-v14-preview/home
+export TMPDIR=/Users/mac/Sirius-v14-preview/tmp
+/Users/mac/Applications/Sirius-v14-check.app/Contents/MacOS/galley ...
 ```
 
 漏掉 `TMPDIR` → CLI 连到用户正式实例（core 13712）并把会话写进正式 DB。

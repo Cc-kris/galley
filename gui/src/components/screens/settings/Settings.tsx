@@ -92,7 +92,7 @@ export interface SettingsProps {
  *   - close button top-right (Esc also works via Radix Dialog; while a
  *     text field has focus the first Esc only leaves the field — see
  *     `handleEscapeKeyDown`)
- *   - backdrop clicks do not close Settings; users often leave Galley
+ *   - backdrop clicks do not close Settings; users often leave Sirius
  *     to copy model provider keys/URLs, and accidental outside clicks
  *     must not discard in-progress settings forms.
  *

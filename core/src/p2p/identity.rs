@@ -19,7 +19,7 @@ impl DeviceIdentity {
     /// Fresh identity with a random `device_id`.
     pub fn generate() -> Self {
         let mut bytes = [0u8; 16];
-        // SystemRandom cannot fail on the platforms Galley ships; if the OS
+        // SystemRandom cannot fail on the platforms Sirius ships; if the OS
         // RNG is unavailable we still must not panic in a network path.
         if SystemRandom::new().fill(&mut bytes).is_err() {
             let seed = std::time::SystemTime::now()
@@ -94,7 +94,7 @@ pub fn default_display_name() -> String {
     std::env::var("HOSTNAME")
         .ok()
         .filter(|name| !name.trim().is_empty())
-        .unwrap_or_else(|| "Galley".to_string())
+        .unwrap_or_else(|| "Sirius".to_string())
 }
 
 /// One issued pairing code. `expires_at` is stored precomputed so verification

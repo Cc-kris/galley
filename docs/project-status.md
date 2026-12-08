@@ -3,7 +3,7 @@
 > Maintainer-facing document. For a user-facing overview, read
 > [README](../README.md). For architecture, read [architecture](./architecture.md).
 
-This document tracks the current working state of Galley. Long historical
+This document tracks the current working state of Sirius. Long historical
 decision trails live in [devlog](./devlog/README.md); implementation playbooks
 live in [refactor](./archive/refactor/README.md).
 
@@ -25,13 +25,13 @@ live in [refactor](./archive/refactor/README.md).
   [GA baseline](./ga-baseline.md).
 - Product shape: dual-native local agent team orchestrator
 
-Galley GUI and Galley CLI are peer frontends over Rust-side Galley Core. The
+Sirius GUI and Sirius CLI are peer frontends over Rust-side Sirius Core. The
 GUI is for the human operator at the desk; the CLI is for trusted Agent /
 Supervisor automation on the same machine.
 
 `v0.6.1` (2026-10-07) is a patch two days after `v0.6.0`, 16 commits. It
 ships the GA baseline `f308ee7` and three managed prompt rounds: the runtime
-prompt describes Galley from a feature map and points configuration requests
+prompt describes Sirius from a feature map and points configuration requests
 at the Settings page (naming the Chinese tabs) instead of touching files, its
 static text is byte-capped (`STATIC_PROMPT_BUDGET_BYTES = 6855`), and the IM
 entry layer shapes replies for a phone and delegates only when asked or for
@@ -113,7 +113,7 @@ session (run 36860757640). Full narrative: devlog
 `v0.5.5` (2026-09-30) is a patch two days after `v0.5.4`, 23 commits, almost
 all one IM-channel polish round. **Discord and Telegram conversations aligned
 with the desktop run view** (new managed patches `0023` / `0024`, a
-Galley-owned shared `frontends/galley_im_display.py`, the reporter's
+Sirius-owned shared `frontends/galley_im_display.py`, the reporter's
 `send_report` seams): one silent status message per run, edited in place and
 deleted when the answer lands (the answer is the closing step, under a
 `-# N 步 · 用时 X` subtext line on Discord, an expandable step-list quote on
@@ -124,12 +124,12 @@ lines; Discord's `/btw` / `/review` work; completion reports are embed cards
 (Discord) or carry a bold title and an italic status footer (Telegram).
 **Restart continuity on all four channels**: Discord keeps activated channels
 across restarts and resumes each from its engine log (patch `0026`); Feishu,
-Telegram and WeChat do the same Galley-side (`runner/im_resume.py`, no new
+Telegram and WeChat do the same Sirius-side (`runner/im_resume.py`, no new
 patch); WeChat gains `/new`; Disconnect (Core `logout`) clears the
 continuity state. **macOS Stop** interrupts a request still waiting for
 response headers (patch `0025`: upstream `abort()`'s force-close stays on
 Windows only; the upstream PR draft is on hold in deferred). **CLI**:
-`galley llm list` takes `--runtime` (default `current`) and lists the Galley
+`sirius llm list` takes `--runtime` (default `current`) and lists the Sirius
 model store under bundled GA — an Agent API behavior fix recorded in §7.1;
 external `llm set` / `session new --llm` no longer trip a serde alias on every
 GUI-written cache. Graded patch: the largest features stay on the existing IM
@@ -251,7 +251,7 @@ in the sans stack (community Windows report), and **Pin leads the session row
 menu**. Core, `runner/` and `managed-ga/` untouched, so the bundled-runtime
 gate was not mandatory. JC smoked the draft before publish; stable channel
 promoted and verified the same session. Issue
-#28 (upstream extension's in-page badge, not Galley's) was answered the same
+#28 (upstream extension's in-page badge, not Sirius's) was answered the same
 day. Full narrative: devlog
 [2026-09-16-v0.4.16-release](./devlog/2026-09-16-v0.4.16-release.md).
 
@@ -322,7 +322,7 @@ fix** (77 tinted fills across 31 files had never rendered because
 `color-mix` rejected unitless tokens), and the **reading panel** — local
 file references with a Markdown preview plus a read-only Git worktree
 review — built by another agent and reworked in a pre-release UX pass
-(shared header, Galley file list, unified notices, 880px split threshold,
+(shared header, Sirius file list, unified notices, 880px split threshold,
 `GitDiff` header icon). Graded patch under the `v0.4.1` rule: the reading
 panel extends the conversation surface rather than standing as its own
 product line. Bundled-runtime gate was mandatory (`runner/` changed) and
@@ -338,7 +338,7 @@ credential flows through save / probe / session start / runner as an
 explicit auth kind; local endpoints like Ollama no longer need a
 placeholder key). Riding along: the **GA baseline bump
 `30b24ad` -> `efb3bc6`**, cashing in `v0.4.10`'s standing re-audit —
-engine delta is Galley-positive (interruptible retry backoff, abort
+engine delta is Sirius-positive (interruptible retry backoff, abort
 force-wake of a blocked stream recv, linear history trimming), with one
 real patch conflict (0017 × upstream's per-call token ledger) composed to
 keep both sides. The ship trigger repeats `v0.4.8`/`v0.4.9`/`v0.4.10`: an
@@ -462,7 +462,7 @@ Full narrative: devlog
 [2026-08-12-v0.4.6-release](./devlog/2026-08-12-v0.4.6-release.md).
 
 `v0.4.5` is the first release driven by **real user issues** rather than our
-own dogfood: galley#15–#18 came from people running installed Galley. That
+own dogfood: galley#15–#18 came from people running installed Sirius. That
 changed the ordering — the feedback path itself was broken (#15's reporter
 could not find the report entry; #17 meant notifications were silent), so it
 shipped first. Contents: notification sounds keyed by state
@@ -479,7 +479,7 @@ fixes, and the managed GA baseline bump `d8d90ee` -> `308153b`.
 The baseline bump made the **bundled-runtime gate mandatory** this release
 (`v0.4.4` correctly skipped it — it touched neither managed GA nor the
 baseline). Its user-visible edge is a ~14% tighter tool-output cap: upstream
-raised `default_context_win`, which Galley overrides, so the effect lands not
+raised `default_context_win`, which Sirius overrides, so the effect lands not
 on trimming but on `maxlen_multiplier` as a denominator (2.25 -> 1.93,
 `file_read` 33750 -> 28928). Disclosed in the release notes under the hood.
 Version grading stays patch under the `v0.4.1` rule (largest single feature,
@@ -674,7 +674,7 @@ external session, lets the first Esc in a Settings field leave the field
 instead of closing Settings, validates the external GA path before saying
 「外部 GA 已可用」, routes the Setup Assistant's runtime switch through the same
 action as Settings, drops the two Command Palette entries that only logged,
-and gives Windows a manual PATH hint for `galley`. The third batch, Browser
+and gives Windows a manual PATH hint for `sirius`. The third batch, Browser
 Control ([devlog](./devlog/2026-10-08-settings-browser-control-tab-pass.md)),
 keeps a verified install on its status card when the bridge errors or
 restarts (it used to fall back to the three-step install guide), words the
@@ -768,7 +768,7 @@ waits for JC to upload it in the repo settings. Regression leftovers to
 delete (JC: after the release): the project 「v0.6.1 发版回归」 with its 19
 sessions and a Chrome tab; the `~/Downloads` test files went to the Trash on
 2026-10-07. Small observations from the regression, none acted on: over IM,
-「现在 Galley 里在跑什么？」 ran the plain `sessions list` as the prompt says,
+「现在 Sirius 里在跑什么？」 ran the plain `sessions list` as the prompt says,
 then filtered it and ran `status` (3 steps where `status` alone would do); a
 reattached live runner does not replay `ready`, so its model list keeps the
 seed values; CLI-created external sessions record no model display name. (The
@@ -780,17 +780,17 @@ now).
 
 The four community threads #29–#32 shipped in
 `v0.5.6` and were answered 2026-10-01, all kept open:
-[#29](https://github.com/wangjc683/galley/issues/29#issuecomment-5931634906),
-[#30](https://github.com/wangjc683/galley/issues/30#issuecomment-5931635387)
-(asks for `where.exe galley`, `galley version` and the `cli-path` line),
-[#31](https://github.com/wangjc683/galley/issues/31#issuecomment-5931635868),
-[#32](https://github.com/wangjc683/galley/issues/32#issuecomment-5931636343)
+[#29](https://github.com/wangjc683/sirius/issues/29#issuecomment-5931634906),
+[#30](https://github.com/wangjc683/sirius/issues/30#issuecomment-5931635387)
+(asks for `where.exe sirius`, `sirius version` and the `cli-path` line),
+[#31](https://github.com/wangjc683/sirius/issues/31#issuecomment-5931635868),
+[#32](https://github.com/wangjc683/sirius/issues/32#issuecomment-5931636343)
 (asks for errors if Gemini / xAI reject a request; neither is tested).
 `.scratch/windows-cli-version-lag/` is needs-info: the #29 / #30 reporter's
 CLI reported 0.5.2 under app 0.5.3, but JC's Windows in-app update replaced the
-bundled CLI, and Galley does not put the CLI on the Windows PATH, so the
-leading lead is a user-made copy; the #30 reply asks for `where.exe galley`.
-Found on the way: the NSIS pre-install hook's `Galley.exe` match (meant for the
+bundled CLI, and Sirius does not put the CLI on the Windows PATH, so the
+leading lead is a user-made copy; the #30 reply asks for `where.exe sirius`.
+Found on the way: the NSIS pre-install hook's `Sirius.exe` match (meant for the
 main app, which is `galley-core.exe`) hits the CLI case-insensitively. Default since 2026-10-01: no upstream PRs
 or issues unless JC asks; the upstream drafts in deferred are reference only.
 
@@ -830,7 +830,7 @@ The GA baseline `1b6442f` (audited 2026-09-18) shipped again in `v0.5.2`
 and `v0.5.3` without a re-audit — the pre-release audit was missed both times
 (now a pre-flight item in the release SOP). At `v0.5.3`, upstream `main` was
 two commits ahead (`e86ca72`: a WeChat QR docs update and upstream TUI
-polish, neither of which Galley uses), so the shipped engine code is
+polish, neither of which Sirius uses), so the shipped engine code is
 current. At `v0.5.4` upstream was still `e86ca72`, so the audit was skipped
 with that reason recorded in the release devlog. At `v0.5.5` upstream was at
 `f308ee7`, eight commits ahead and the first skip with an engine-code delta
@@ -877,16 +877,16 @@ width), the epigraph precedent's misclick-unrecoverability test rules out
 misfire is harmless.
 
 The upstream `dc_*` / `discord_*` key-name mismatch **will not be reported**
-(JC ruling, 2026-08-13): it cannot affect Galley's managed mode, which injects
+(JC ruling, 2026-08-13): it cannot affect Sirius's managed mode, which injects
 config through env and aligns with dcapp's read side. That vote is closed.
 
 ## Status Dashboard
 
 | Area | Status | Read More |
 |---|---|---|
-| Core architecture | Rust Galley Core is authoritative | [architecture demo](./architecture-demo.md) |
+| Core architecture | Rust Sirius Core is authoritative | [architecture demo](./architecture-demo.md) |
 | CLI / Agent API | `schemaVersion: 2` since v0.5.0 (Goal v2 family); `1` still served for unchanged commands | [agent-api](./agent-api.md) |
-| Agent surface | Settings -> Agent, copy-first SOP, Claude Skill | [Supervisor SOP](./integrations/galley-supervisor-sop.md) |
+| Agent surface | Settings -> Agent, copy-first SOP, Claude Skill | [Supervisor SOP](./integrations/sirius-supervisor-sop.md) |
 | Managed GA runtime | Shipped in v0.2.0; Memory/SOP seed repair shipped in v0.2.6; audited upstream `b1e173dc` baseline shipped in v0.2.16; GUI / CLI split, Provider / Model config, local encrypted SQLite credentials, and Project Workspace are the current baseline | [managed GA runtime](./managed-ga-runtime/README.md) |
 | Data migration | v0.2.16 adds managed-model custom `context_win` persistence; v0.2.15 added message telemetry persistence for final-answer footer metadata; v0.2.10 added a safe pre-plugin migration guard through 023 and best-effort child-row recovery from local backups for the v0.2.9 table-rebuild cascade hazard | [B4 M8](./archive/refactor/B4-M8-sub-plan.md) |
 | Process lifecycle | v0.2.11 ships bridge parent watchdogs and duplicate-startup suppression to prevent background process pile-up | [release / update SOP](./release-update-sop.md) |

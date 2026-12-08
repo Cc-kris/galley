@@ -1,6 +1,6 @@
 //! Browser Control capability for the managed GenericAgent runtime.
 //!
-//! Galley ships the upstream `tmwd_cdp_bridge` extension as managed GA code,
+//! Sirius ships the upstream `tmwd_cdp_bridge` extension as managed GA code,
 //! but Chromium should load it from a stable user-data directory rather than
 //! directly from the app bundle. This module owns that synced directory and a
 //! small probe that verifies the extension can connect to TMWebDriver. The
@@ -112,7 +112,7 @@ pub enum BrowserControlProbeContext {
 impl BrowserControlProbeContext {
     fn wait_duration(self) -> Duration {
         match self {
-            // Chromium MV3 service workers can be asleep when Galley starts a
+            // Chromium MV3 service workers can be asleep when Sirius starts a
             // probe. Keep waiting long enough for the extension's alarm-based
             // reconnect path to fire (to the resident bridge's master, or to
             // the probe's own temporary one when no master is running).

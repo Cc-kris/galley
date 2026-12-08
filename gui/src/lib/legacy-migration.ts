@@ -1,0 +1,54 @@
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+
+/**
+ * Result of `probe_legacy_migration` (core/src/legacy_migration.rs).
+ * Mirrors the `#[serde(tag = "status", rename_all = "camelCase")]` enum:
+ * the tag is the discriminator, and the other fields are flattened in.
+ */
+export type LegacyMigrationProbe =
+  | { status: "nothingToMigrate"; reason: string }
+  | { status: "migratable"; source: string; target: string; bytes: number }
+  | { status: "sourceIncomplete"; source: string }
+  | { status: "targetOccupied"; target: string };
+
+/** Payload of the `legacy-migration-progress` event. */
+export interface LegacyMigrationProgress {
+  /** 0–100 bytes-complete percentage. */
+  percent: number;
+  /** `scanning` | `copying` | `done`. */
+  phase: string;
+}
+
+export function probeLegacyMigration(): Promise<LegacyMigrationProbe> {
+  return invoke<LegacyMigrationProbe>("probe_legacy_migration");
+}
+
+export function runLegacyMigration(): Promise<void> {
+  return invoke<void>("run_legacy_migration");
+}
+
+/**
+ * Subscribe to copy progress. Returns an unlisten function; call it on
+ * unmount so a finished migration does not keep firing into a closed page.
+ */
+export function onLegacyMigrationProgress(
+  handler: (payload: LegacyMigrationProgress) => void,
+): Promise<() => void> {
+  return listen<LegacyMigrationProgress>("legacy-migration-progress", (e) =>
+    handler(e.payload),
+  );
+}
+
+/** Format a byte count for the pre-flight hint. */
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  const units = ["KB", "MB", "GB", "TB"];
+  let value = bytes / 1024;
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+  return `${value.toFixed(value >= 10 ? 0 : 1)} ${units[unit]}`;
+}

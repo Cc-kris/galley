@@ -7,38 +7,38 @@
 Managed / bundled GA users should see Browser Control as a core completion
 item, not as an optional advanced setting. GA's `web_scan` and
 `web_execute_js` capabilities depend on the `tmwd_cdp_bridge` Chromium
-extension, and without it the intended Galley experience is materially
+extension, and without it the intended Sirius experience is materially
 incomplete.
 
-Galley cannot silently install a Chromium extension for ordinary users. The
+Sirius cannot silently install a Chromium extension for ordinary users. The
 product contract is therefore:
 
 ```text
-Galley prepares the `tmwd_cdp_bridge` folder -> user opens the Chromium
+Sirius prepares the `tmwd_cdp_bridge` folder -> user opens the Chromium
 extensions page -> user drags or loads that folder -> the extension connects to
-Galley's resident bridge -> Galley verifies the connection on its own ->
-Galley offers a simple browser demo
+Sirius's resident bridge -> Sirius verifies the connection on its own ->
+Sirius offers a simple browser demo
 ```
 
 Rules:
 
 - The extension shipped in managed GA code is the source payload only.
-- Galley syncs it to a stable app-data directory before asking the user to
+- Sirius syncs it to a stable app-data directory before asking the user to
   load it. Do not ask users to load from inside the app bundle or from a
   developer checkout path.
-- Galley must also prepare the extension config automatically. Upstream GA
+- Sirius must also prepare the extension config automatically. Upstream GA
   tutorials ask users to run GA once before installing the extension because
   that first run generates `tmwd_cdp_bridge/config.js`; in managed mode this is
-  Galley's responsibility, not a user-facing prerequisite.
+  Sirius's responsibility, not a user-facing prerequisite.
 - If the stable extension directory or `config.js` is deleted, reopening Browser
   Control setup should recreate it before showing the browser installation
   steps. If preparation fails, keep the user at the first step and show a retry
   action instead of sending them to the browser.
-- If a compatible GA Browser Control extension is already installed and Galley
+- If a compatible GA Browser Control extension is already installed and Sirius
   verifies the bridge successfully, treat the capability as ready. Do not ask
-  the user to reinstall Galley's copy just to match the extension source path.
-- The extension's user-visible identity is Galley-branded (display name
-  "Galley Browser Bridge", patch `0015`). It injects no in-page indicator:
+  the user to reinstall Sirius's copy just to match the extension source path.
+- The extension's user-visible identity is Sirius-branded (display name
+  "Sirius Browser Bridge", patch `0015`). It injects no in-page indicator:
   the toolbar icon is full-color only while the bridge WebSocket to the
   local driver is actually connected and grayscale otherwise (commit
   `2848c4b2` replaced the earlier `ON` badge), and the popup is a status panel
@@ -64,7 +64,7 @@ Rules:
   layout, bridge connection, tab discovery, and a minimal JavaScript execution
   such as reading `document.title`. It verifies the install (the persisted
   `browser_control_verified` pref); the connection state itself is live from
-  the resident bridge (see below). Galley runs it by itself once when the
+  the resident bridge (see below). Sirius runs it by itself once when the
   extension first connects before setup is verified, and `测试连接` runs the
   same probe on demand (2026-10-08: the only name for it; 「重新检测」 and
   「重新测试」 are gone). A manual test does not start a probe while the
@@ -80,7 +80,7 @@ Rules:
   back to a few seconds unless the extension has an equivalent immediate
   wake-up path. Fast recovery should come from an in-worker retry while it is
   awake; `chrome.alarms` is only a 30-second-level fallback.
-- After the test succeeds, Galley may offer a beginner demo. In Chinese UI,
+- After the test succeeds, Sirius may offer a beginner demo. In Chinese UI,
   use Baidu for the weather-search demo to avoid making Google reachability
   part of the setup experience. The demo should validate the managed GA browser
   flow without adding a new GA tool or modifying extension source: managed GA
@@ -92,18 +92,18 @@ Rules:
 - A lightweight `图文指南` link may appear near the folder-install step and open
   the official Datawhale tutorial directly at the Chrome install section
   (`#_2-1-1-chrome-安装步骤`). It is an auxiliary visual guide, not a
-  replacement for Galley's setup flow and not a bottom-row CTA. Avoid linking
+  replacement for Sirius's setup flow and not a bottom-row CTA. Avoid linking
   to the chapter top because the upstream prerequisites mention raw GenericAgent
-  paths and "run GA once", both of which Galley handles for managed users.
+  paths and "run GA once", both of which Sirius handles for managed users.
 
 ## Resident Bridge And Live Status
 
 Decision 2026-10-04 (`.scratch/browser-control-ux/PRD.md`, "S-b"): in managed
-mode Galley Core owns one long-lived Python process,
+mode Sirius Core owns one long-lived Python process,
 `runner/managed_browser_bridge.py`, that hosts GA's own TMWebDriver master.
 The extension connects to it as soon as the browser runs, every managed GA
 session's driver becomes a remote client of it through upstream's remote mode,
-and Galley knows the connection state live instead of probing once per launch.
+and Sirius knows the connection state live instead of probing once per launch.
 
 Lifecycle (`core/src/browser_bridge.rs`, modeled on the IM supervisors):
 
@@ -112,7 +112,7 @@ Lifecycle (`core/src/browser_bridge.rs`, modeled on the IM supervisors):
   start for managed, stop for external). Stopped on quit and before an update
   install, next to the IM supervisors.
 - **Never started for attach / external GA** (Rule 1): an external GA's sessions
-  would otherwise attach to a Galley-owned master. The bridge also refuses to
+  would otherwise attach to a Sirius-owned master. The bridge also refuses to
   run unless `GALLEY_RUNTIME_KIND=managed`.
 - Restarted with backoff when it exits on its own (1 s doubling to 60 s; a run
   of at least 10 s resets it). A crash after a healthy run shows `starting`; a
@@ -122,7 +122,7 @@ Lifecycle (`core/src/browser_bridge.rs`, modeled on the IM supervisors):
   (`configure_python`: `CREATE_NO_WINDOW` on Windows, UTF-8 I/O), with
   `PYTHONDONTWRITEBYTECODE=1` so nothing lands in the code payload.
 - Does not fight over the ports. If 18766 is already served (a GA session that
-  started a master first, a second Galley, an external upstream GA), it runs as
+  started a master first, a second Sirius, an external upstream GA), it runs as
   role `remote`, reads the status through that master, and becomes master once
   the port frees. Remote GA clients follow automatically: they always post to
   `127.0.0.1:18766`, whoever serves it.
@@ -204,7 +204,7 @@ baseline upgrade):
 - Ports 18765 / 18766 (TMWebDriver's defaults; the extension's `background.js`
   dials `ws://127.0.0.1:18765`).
 - `get_status()` returning `{extension_connected, extension_connected_at,
-  tab_count}`: added by Galley patch `0006`, not upstream.
+  tab_count}`: added by Sirius patch `0006`, not upstream.
 - GA's `ga.py` `first_init_driver()` constructs `TMWebDriver()` lazily on the
   first web tool call, which is what makes sessions remote clients.
 - Patch `0028` (`managed-ga/patches/manifest.md`): upstream's remote client
@@ -218,24 +218,24 @@ Chinese copy (source of truth: `gui/src/i18n/locales/zh.ts`):
 
 ```text
 TopBar never set up: 浏览器控制 · 待解锁 (brand badge, tooltip 解锁浏览器控制)
-Invitation banner: 让 Galley 用你已登录的浏览器办事：查资料、填表单、操作网页后台。 / 解锁浏览器控制
+Invitation banner: 让 Sirius 用你已登录的浏览器办事：查资料、填表单、操作网页后台。 / 解锁浏览器控制
 TopBar set up: PuzzlePiece lamp, plain while connected, half opacity while not; tooltip 浏览器控制已可用 / 已配置，浏览器未打开
 Menu row (state word on the right): 浏览器 + 已连接 / 未连接 / 正在检测
 Menu second line: N 个标签页 / 暂无网页 / 打开装了插件的浏览器后自动连接。
 Menu row on error (red state word): 浏览器 + 缺少组件 / 端口被占用 / 连接中断 / 未能启动 / 需检查
 Menu lines on error (no retry line for 连接中断, whose message already says so): the bridge message / 正在自动重试。
 Menu action: 设置…
-Scope line (Settings connected card only, not the topbar menu): Galley 只在你交代的任务里读取和操作这个浏览器，沿用你的登录态。读网页时，它能看到你打开的所有标签页的标题和网址。
+Scope line (Settings connected card only, not the topbar menu): Sirius 只在你交代的任务里读取和操作这个浏览器，沿用你的登录态。读网页时，它能看到你打开的所有标签页的标题和网址。
 Error badges: 浏览器控制 · 缺少组件 / 端口被占用 / 连接中断 / 未能启动 / 需检查
-Step 3 hint: 插件装好后，Galley 会自动检测到连接。没反应时，在该浏览器打开任意网页（或点「打开测试页」），再点「测试连接」。
+Step 3 hint: 插件装好后，Sirius 会自动检测到连接。没反应时，在该浏览器打开任意网页（或点「打开测试页」），再点「测试连接」。
 Step 3 status (not connected yet): 还没检测到插件，装好后会自动连上。
 Browser choice: Chrome / Edge / 其他 (其他: 打开扩展管理页 + chrome://extensions + 复制地址)
 Connected evidence: 已连接浏览器 / 检测到 N 个可操作标签页 (after a manual test: 测试通过)
 Waiting states: 浏览器未连接 / 打开装了插件的浏览器后会自动连上。 ; 已连接，暂无网页 / 在浏览器里打开任意网页就能用了。
 Restarting bridge (verified): 正在连接浏览器控制服务…
 Probe action: 测试连接 (busy: 正在测试…)
-Auto-verify toast: 浏览器控制已连接 / 新建对话，让 Galley 用浏览器查天气。 / 试一试
-Repair fold: 重新安装或修复插件 (step 2 adds: 已经装过的：Galley 更新后，在扩展页找到 Galley Browser Bridge，点 ↻ 重新加载。)
+Auto-verify toast: 浏览器控制已连接 / 新建对话，让 Sirius 用浏览器查天气。 / 试一试
+Repair fold: 重新安装或修复插件 (step 2 adds: 已经装过的：Sirius 更新后，在扩展页找到 Sirius Browser Bridge，点 ↻ 重新加载。)
 Success demo: 新建测试对话
 Demo prompt: 请打开百度，搜索今天的天气，并告诉我结果。不要用代码或外部 API 查询。
 ```

@@ -19,7 +19,7 @@ import { usePrefsStore } from "@/stores/prefs";
  *
  * What actually decides availability:
  *
- *   - managed (内部内核): Galley ships the engine and spawns it with the
+ *   - managed (内部内核): Sirius ships the engine and spawns it with the
  *     session, so it is available by construction. No session needs to
  *     exist yet.
  *   - external (外部 GA): needs a configured checkout — `gaPath`. Without

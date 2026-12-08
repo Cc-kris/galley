@@ -1,10 +1,10 @@
 # Agent API — Goal Commands
 
-> Part of the [Galley Agent API](./README.md) contract. Command reference §5.19: the `galley goal` surface (Goal v2, **schemaVersion 2 only**).
+> Part of the [Sirius Agent API](./README.md) contract. Command reference §5.19: the `sirius goal` surface (Goal v2, **schemaVersion 2 only**).
 
-### 5.19 · `galley goal ...`
+### 5.19 · `sirius goal ...`
 
-A **Goal** is one persistent objective on one session. Once set, Galley
+A **Goal** is one persistent objective on one session. Once set, Sirius
 Core re-prompts that session to keep working every time it goes idle,
 until the model declares the objective complete (or blocked), the time
 ceiling is reached, or the operator stops it. There are no workers, no
@@ -25,7 +25,7 @@ every version.
 1. `goal start` persists the goal (`active`), writes the objective as an
    ordinary **visible user row** on the session (stamped with the goal
    id, so the GUI brackets the episode by exact id), and dispatches the
-   opening turn — the objective wrapped in Galley's goal rules.
+   opening turn — the objective wrapped in Sirius's goal rules.
 2. Every time the session's run settles with nothing else claiming the
    idle slot (no queued user message, no pending `ask_user`), Core judges
    the settled run in this order and acts:
@@ -73,7 +73,7 @@ terminal. `blocked` is recoverable and deliberately not terminal: the model
 is told to use it only after the same blocking condition has recurred for
 three consecutive goal turns, and to say what it needs.
 
-#### `galley goal start <session-id> "<objective>" [--budget-minutes=N | --no-budget] [--supervisor=<x>] [--reason=<y>]`
+#### `sirius goal start <session-id> "<objective>" [--budget-minutes=N | --no-budget] [--supervisor=<x>] [--reason=<y>]`
 
 Sets the goal and dispatches the opening turn.
 
@@ -87,7 +87,7 @@ Sets the goal and dispatches the opening turn.
   failure) — from which `goal extend` can reopen it.
 - The session must be idle. A session that is mid-run → exit `2`
   (`invalid_args`) with no side effects — wait with
-  `galley session wait <id>` and start again. (The desktop Composer
+  `sirius session wait <id>` and start again. (The desktop Composer
   disables the Goal entry while a run is open, so only CLI callers see
   this.)
 - The session must have no open goal. A second `goal start` on a session
@@ -100,7 +100,7 @@ Sets the goal and dispatches the opening turn.
   `failed` with the reason in `latestSummary` — never a half-started goal.
 
 ```bash
-$ galley goal start s-k7x2-9f "Rename the three markdown titles under docs/ to sentence case and verify each" \
+$ sirius goal start s-k7x2-9f "Rename the three markdown titles under docs/ to sentence case and verify each" \
   --budget-minutes=30 --supervisor=ga-wechat-bot --reason="user asked for a goal"
 {"goal":{"id":"goal_5c1e…","sessionId":"s-k7x2-9f","objective":"Rename the three …",
  "status":"active","budgetSeconds":1800,"startedAt":"2026-09-16T08:00:00+00:00",
@@ -114,7 +114,7 @@ $ galley goal start s-k7x2-9f "Rename the three markdown titles under docs/ to s
 `dispatch` is always `dispatched` on the success envelope; failures are
 error envelopes.
 
-#### `galley goal status <goal-id>`
+#### `sirius goal status <goal-id>`
 
 ```json
 {"goal":{...}}
@@ -122,13 +122,13 @@ error envelopes.
 
 `3` (`not_found`) for an unknown id. See `GoalBrief` below.
 
-#### `galley goal active`
+#### `sirius goal active`
 
 Lists **open** goals (`active` / `paused` / `blocked`) as a JSON array,
 oldest first — `[]` when none. Read-only. Terminal goals are not listed;
 use `goal status` for those.
 
-#### `galley goal stop <goal-id> [--supervisor=<x>] [--reason=<y>]`
+#### `sirius goal stop <goal-id> [--supervisor=<x>] [--reason=<y>]`
 
 Terminal `stopped`, then `Abort` to the session's in-flight run (best
 effort — a dead runner means nothing is running anyway). Idempotent on an
@@ -139,7 +139,7 @@ the thread keeps whatever the last settled run produced.
 {"goal":{...,"status":"stopped","endedAt":"…"}}
 ```
 
-#### `galley goal extend <goal-id> [--minutes=30] [--supervisor=<x>] [--reason=<y>]`
+#### `sirius goal extend <goal-id> [--minutes=30] [--supervisor=<x>] [--reason=<y>]`
 
 Gives the goal `--minutes` (default 30) more. On a `budget_limited` goal
 this reopens it — status back to `active`, `endedAt` / `resultSeenAt`
@@ -158,8 +158,8 @@ other status, and when the session meanwhile got a newer open goal.
 
 #### Waiting for a goal
 
-There is no `goal wait`. `galley session wait <session-id>` and
-`galley session follow <session-id>` observe the goal's session like any
+There is no `goal wait`. `sirius session wait <session-id>` and
+`sirius session follow <session-id>` observe the goal's session like any
 other; poll `goal status` for the status transition. Between
 continuations the session is idle for well under a second, so a
 `session wait` that returns `completed` is usually one continuation

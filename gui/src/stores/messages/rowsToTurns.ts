@@ -91,7 +91,7 @@ export function rowsToTurns(rows: MessageRow[]): Turn[] {
       turn.messageId = row.id;
       turns.push(turn);
     } else if (row.role === "system") {
-      // The only `system` rows persisted to `messages` are Galley Goal
+      // The only `system` rows persisted to `messages` are Sirius Goal
       // master-session narration (launch + checkpoints). /btw and other
       // bridge system messages are transient and never hit SQLite, so a
       // restored system row is always Goal narration → "goal" variant.

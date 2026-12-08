@@ -28,7 +28,7 @@ import type { RuntimeInfo } from "@/types/inspector";
 
 /**
  * Initial `gaConfig` for the prefs store. `python` is the alias used
- * when `useExternalPython === true`; v0.1.1+ defaults to the Galley-
+ * when `useExternalPython === true`; v0.1.1+ defaults to the Sirius-
  * bundled interpreter, so the alias is just the escape-hatch target
  * for users on a custom GA fork or venv. `gaPath` / `bridgeCwd` are
  * placeholders — the user picks the real paths in onboarding.

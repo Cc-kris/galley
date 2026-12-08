@@ -71,7 +71,7 @@ export function pathInstallNotice(
 const ABSOLUTE_PATH = /^(?:[A-Za-z]:[\\/]|\\\\|\/)/;
 
 /**
- * Line 1 of the discovery file Galley Core writes at startup
+ * Line 1 of the discovery file Sirius Core writes at startup
  * (core/src/discovery.rs: line 1 = absolute CLI path, line 2 =
  * `schema_version=…`). Returns null unless it is an absolute path.
  */

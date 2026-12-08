@@ -1,13 +1,13 @@
-# Galley PRD v0.3
+# Sirius PRD v0.3
 
 > 创建时间：2026-05-15 CST
 > 状态：Active
 > 作者：JC + Hermes
 > 替代：v0.2（保留在 git 历史，previous commit hash 可查）
 >
-> **v0.3 核心变化**：产品定位从「GA 的本地桌面工作台」reframe 为「**本地 agent team orchestrator，dual-native for human and agent**」。新增 Galley CLI 一等公民地位、Supervisor Agent 概念、localhost-only 架构原则、CLI 公开契约面（agent-api）。详细决策叙事见 [2026-05-15 vision pivot devlog](./devlog/2026-05-15-vision-pivot-to-orchestrator.md)。
+> **v0.3 核心变化**：产品定位从「GA 的本地桌面工作台」reframe 为「**本地 agent team orchestrator，dual-native for human and agent**」。新增 Sirius CLI 一等公民地位、Supervisor Agent 概念、localhost-only 架构原则、CLI 公开契约面（agent-api）。详细决策叙事见 [2026-05-15 vision pivot devlog](./devlog/2026-05-15-vision-pivot-to-orchestrator.md)。
 >
-> **2026-07-03 定位更新**：Galley 定性为**独立产品，基于 GenericAgent 二次开发**——不是 GA 的 GUI，身份也不再是「wraps GA 的壳」。patch 过的内置 managed runtime 是产品引擎与开发重心；attach 外部 GA 保留为兼容模式。品牌表面遵循「GA 预算」与「内核 / engine」称谓规则（见 [copy-language-guidelines](./copy-language-guidelines.md)），气质定位见 [temperament](./temperament.md)。决策叙事见 2026-07-03 三篇 devlog。
+> **2026-07-03 定位更新**：Sirius 定性为**独立产品，基于 GenericAgent 二次开发**——不是 GA 的 GUI，身份也不再是「wraps GA 的壳」。patch 过的内置 managed runtime 是产品引擎与开发重心；attach 外部 GA 保留为兼容模式。品牌表面遵循「GA 预算」与「内核 / engine」称谓规则（见 [copy-language-guidelines](./copy-language-guidelines.md)），气质定位见 [temperament](./temperament.md)。决策叙事见 2026-07-03 三篇 devlog。
 >
 > **2026-09-09 主叙事更新**：门面从「agent team 编排」切到「**轻量的本地个人全能助手，极简 harness，靠模型本身的能力，押注模型进化**」，英文 tagline「Less harness. More model.」。团队编排不删，降为第二层（一个助手不够用时它就是一支团队）；宪法、README、GitHub description 同步。决策叙事见 [2026-09-09 定位调整 devlog](./devlog/2026-09-09-positioning-less-harness-more-model.md)。
 >
@@ -15,18 +15,18 @@
 
 ## 1. 一句话定位
 
-**Less harness. More model.** Galley is a lightweight, general-purpose assistant on your own computer — a thin harness that leans on the model itself — and, when one assistant is not enough, a **local agent team orchestrator, native for both human and agent**.
+**Less harness. More model.** Sirius is a lightweight, general-purpose assistant on your own computer — a thin harness that leans on the model itself — and, when one assistant is not enough, a **local agent team orchestrator, native for both human and agent**.
 
 中文：**跑在你电脑上的全能助手。极简 harness，把舞台留给模型，在模型飞速进化的时代押注未来。** 一个助手不够用时，它就是一支 agent 团队，人和 agent 都是一等公民。
 
 它有两个对等的前端：
 
-- **Galley GUI**——给坐在桌前的 human operator 看进度、写指令
-- **Galley CLI**——给 **Supervisor Agent**（外部 agent，可能是另一个 GA、可能是 Claude，可能是用户自己写的）远程操作整个 session team
+- **Sirius GUI**——给坐在桌前的 human operator 看进度、写指令
+- **Sirius CLI**——给 **Supervisor Agent**（外部 agent，可能是另一个 GA、可能是 Claude，可能是用户自己写的）远程操作整个 session team
 
-两个前端共享同一个 **Galley Core**（Rust 端权威层），数据 / 状态 / 命令调度都从这里走。
+两个前端共享同一个 **Sirius Core**（Rust 端权威层），数据 / 状态 / 命令调度都从这里走。
 
-> *Galley started as a workbench for GenericAgent. The first two letters of our name are a quiet bow to where we came from.*
+> *Sirius started as a workbench for GenericAgent. The first two letters of our name are a quiet bow to where we came from.*
 
 ## 2. 产品摘要
 
@@ -36,13 +36,13 @@ GenericAgent (lsdefine/GenericAgent, MIT, ~10K star) 是个能力强、社区活
 2. **手机 ↔ 桌面 session 是隔离的**：外出用 IM 跟 GA 跑的事不在桌面工作台里，回到桌面看不到
 3. **手机上用户期待是"管理"而不是"工作"**：更像总监 / 管家，而不是工作台
 
-v0.1 Galley 解决了第 1 个（multi-session 桌面 GUI），第 2 / 3 个是 v0.2 通过 dual-native 架构解决：
+v0.1 Sirius 解决了第 1 个（multi-session 桌面 GUI），第 2 / 3 个是 v0.2 通过 dual-native 架构解决：
 
-- **桌面**：human operator 用 Galley GUI 像 v0.1 一样管 session team
-- **远端**：human 通过 IM 跟 Supervisor Agent 对话，Supervisor Agent 通过 localhost CLI 控制 Galley，所有 session 落到同一个 Galley 数据库
-- **回桌面**：所有外面派的任务都在 Galley GUI 里一目了然，可以手动接管继续
+- **桌面**：human operator 用 Sirius GUI 像 v0.1 一样管 session team
+- **远端**：human 通过 IM 跟 Supervisor Agent 对话，Supervisor Agent 通过 localhost CLI 控制 Sirius，所有 session 落到同一个 Sirius 数据库
+- **回桌面**：所有外面派的任务都在 Sirius GUI 里一目了然，可以手动接管继续
 
-Galley 自身永远是本地应用，远程传输不是 Galley 的责任——那部分由 Supervisor Agent 的外部传输层（如 GA 自己的 IM frontend）负责。
+Sirius 自身永远是本地应用，远程传输不是 Sirius 的责任——那部分由 Supervisor Agent 的外部传输层（如 GA 自己的 IM frontend）负责。
 
 ## 3. 产品定位
 
@@ -52,7 +52,7 @@ Galley 自身永远是本地应用，远程传输不是 Galley 的责任——�
 - **dual-native**：GUI 和 CLI 是对等消费端
 - **agent-friendly platform**：Supervisor Agent 通过公开 CLI 契约面控制整个 team
 - **Local-first**：所有数据在用户机器，远程传输由 Supervisor 在外部完成
-- **自有引擎（owns its engine）**：内置 managed runtime（上游 GA + Galley patch stack）是产品引擎与开发重心
+- **自有引擎（owns its engine）**：内置 managed runtime（上游 GA + Sirius patch stack）是产品引擎与开发重心
 - **Non-invasive to attached runtime**：attach 外部 GA 是兼容模式，严格非侵入；架构上（runner/ 目录与宪法）仍允许将来接入其他 runtime——这是架构余量，不是产品身份
 
 > 定位演化：v0.1 是 "GA 的 companion app，删除即恢复"；v0.2 升级为 "agent-runtime-agnostic orchestrator，当前 wraps GA"；2026-07-03 起是「**独立产品，基于 GenericAgent 二次开发**」——引擎是自己的（managed patch stack），不是包着别人的。
@@ -61,14 +61,14 @@ Galley 自身永远是本地应用，远程传输不是 Galley 的责任——�
 
 ### 4.1 Non-invasive to agent runtime
 
-Galley **绝对不**做：
+Sirius **绝对不**做：
 
 - 修改 agent runtime 源码（v0.2 = GA：`~/Documents/GenericAgent/` 下任何文件）
 - 修改 runtime memory / 配置文件
 - 接管 runtime 运行环境（不动 venv、不改 PATH）
 - 自动升级 runtime
 
-Galley **可以**做（即「扩展式 attach」）：
+Sirius **可以**做（即「扩展式 attach」）：
 
 - 子类化 runtime 提供的 handler 类、注入 hook
 - 启动 runtime 子进程（每个 session 一个独立子进程）
@@ -76,13 +76,13 @@ Galley **可以**做（即「扩展式 attach」）：
 - 读取 runtime 状态做持久化
 - 通过 IPC 命令注入 history 实现 session 恢复
 
-**Supervisor SOP 交付**：用户在 Galley Settings 内主动点击 "复制 SOP" 按钮，Galley 只把 SOP 文本放进剪贴板。用户自己决定发给哪个 Agent；Galley 不写 GA `memory/`。
+**Supervisor SOP 交付**：用户在 Sirius Settings 内主动点击 "复制 SOP" 按钮，Sirius 只把 SOP 文本放进剪贴板。用户自己决定发给哪个 Agent；Sirius 不写 GA `memory/`。
 
-**保证**：用户随时可以删除 Galley，GA 独立运行不受影响。
+**保证**：用户随时可以删除 Sirius，GA 独立运行不受影响。
 
 ### 4.2 Localhost only
 
-**Galley Core 永远 only listen on AF_UNIX / named pipe，不开 TCP，不持有 token。**
+**Sirius Core 永远 only listen on AF_UNIX / named pipe，不开 TCP，不持有 token。**
 
 远程访问通过 Supervisor Agent 在外部传输层（IM frontend / SSH / 其他）完成。这是责任边界，不是 v0.2 简化：
 
@@ -96,9 +96,9 @@ Galley **可以**做（即「扩展式 attach」）：
 │  桌面（同一台机器）           │
 │  Supervisor Agent            │
 │  ↓ localhost (unix socket)   │
-│  Galley CLI / GUI            │
+│  Sirius CLI / GUI            │
 │  ↓                           │
-│  Galley Core                 │   ← 本地编排：Galley 的责任
+│  Sirius Core                 │   ← 本地编排：Sirius 的责任
 └──────────────────────────────┘
 ```
 
@@ -106,11 +106,11 @@ Galley **可以**做（即「扩展式 attach」）：
 
 - 安全模型 = OS user filesystem permission，无 TLS / token / 证书
 - 复用 Supervisor 平台已有的远程传输（GA 的 IM frontends、Claude 的 web、SSH 等）
-- "Galley 是本地的、数据不离开你的机器" brand 守住
+- "Sirius 是本地的、数据不离开你的机器" brand 守住
 
 ### 4.3 CLI surface 是公开契约
 
-Galley CLI 输出的 JSON schema 是 Galley 对 agent 生态的公开承诺：
+Sirius CLI 输出的 JSON schema 是 Sirius 对 agent 生态的公开承诺：
 
 - 详细规范见 [docs/agent-api.md](./agent-api.md)（v0.2 ship 时 publish）
 - schema_version 内 additive-only（只加字段不删 / 不改语义）
@@ -121,7 +121,7 @@ Galley CLI 输出的 JSON schema 是 Galley 对 agent 生态的公开承诺：
 
 V1.0 优先服务：
 
-- 现有 GA 重度用户（v0.1 已经在用 Galley 的人，自然过渡）
+- 现有 GA 重度用户（v0.1 已经在用 Sirius 的人，自然过渡）
 - 想用 supervisor agent 远程控制 session team 的 power user
 - 能接受本地配置、关心工具执行透明度的开发者
 
@@ -138,11 +138,11 @@ V1.0 优先服务：
 
 继承 v0.1 七件事的成果，v0.2 新增 5 件：
 
-1. **Galley Core**：Rust 端权威层。bridge 管理 / SQLite 写 / 命令调度 / event broadcast 都在 Rust 完成。前端（GUI / CLI / 未来 web / mobile）是 stateless presenter
-2. **Galley CLI v1**：13+ 个子命令覆盖 inventory / 操作 / 项目 / 配置；agent-first 输出（NDJSON / JSON 默认）；schema versioned；公开 [agent-api.md](./agent-api.md) 契约
-3. **Background mode**：menubar daemon 形态。关窗 → 隐藏不退出。Galley Core 没在跑 = CLI 全部命令报错 "Open Galley first"
+1. **Sirius Core**：Rust 端权威层。bridge 管理 / SQLite 写 / 命令调度 / event broadcast 都在 Rust 完成。前端（GUI / CLI / 未来 web / mobile）是 stateless presenter
+2. **Sirius CLI v1**：13+ 个子命令覆盖 inventory / 操作 / 项目 / 配置；agent-first 输出（NDJSON / JSON 默认）；schema versioned；公开 [agent-api.md](./agent-api.md) 契约
+3. **Background mode**：menubar daemon 形态。关窗 → 隐藏不退出。Sirius Core 没在跑 = CLI 全部命令报错 "Open Sirius first"
 4. **Supervisor 行动日志 per-session**：每个 session 的 timeline 里穿插显示 human / supervisor 对此 session 的动作 + reason，回桌面一眼看懂"昨晚干了啥"
-5. **Galley Supervisor SOP for GA** + **galley-supervisor skill** for Claude：两个 adapter artifact 随 v0.2 发布，让用户能立即在 GA 或 Claude 上把 Galley 当作 tool 使用
+5. **Sirius Supervisor SOP for GA** + **sirius-supervisor skill** for Claude：两个 adapter artifact 随 v0.2 发布，让用户能立即在 GA 或 Claude 上把 Sirius 当作 tool 使用
 
 继承自 v0.1（v0.2 必须仍然成立）：
 
@@ -161,7 +161,7 @@ V1.0 优先服务：
 
 - **远程认证 / token 系统**：永远 localhost only（宪法 Rule 2）
 - **Supervisor 注册 / capability 声明 / permission system**：仍未做，留 v0.6++
-- **Galley 作 chat platform**：不存 Supervisor ↔ human 对话，只存动作 + reason
+- **Sirius 作 chat platform**：不存 Supervisor ↔ human 对话，只存动作 + reason
   （宪法 Rule 4）
 - **多 agent runtime 同时支持**：仍是 GA only。架构允许将来扩展，尚未实施
 - **Web / mobile / remote 前端**：仍未做
@@ -172,7 +172,7 @@ V1.0 优先服务：
 
 - **自动安装 / 升级 / 修复外部 attach 的 GA**——仅限 attach 模式，由宪法
   Rule 1 兜底（不碰用户自己的 GA checkout）。**managed runtime 不在此列**：
-  Galley 自 v0.2.0 起就随包发运并升级自己的内置 GA，那是产品引擎，见
+  Sirius 自 v0.2.0 起就随包发运并升级自己的内置 GA，那是产品引擎，见
   [managed GA runtime](./managed-ga-runtime/README.md)
 - 完整 IDE（文件树、编辑器、git diff）——tool call 的 `PatchView` diff 不算，
   它是工具结果的呈现，不是文件浏览 / 编辑面
@@ -222,12 +222,12 @@ Supervisor 编排。
 |---|---|---|
 | 一个会话 | **session** | 继承 v0.1 |
 | 一组 session | **session team** | tagline 一致 |
-| 外部 agent 通过 CLI 驱动 Galley | **Supervisor Agent** | 大写 S 首字母正式；小写日常 |
+| 外部 agent 通过 CLI 驱动 Sirius | **Supervisor Agent** | 大写 S 首字母正式；小写日常 |
 | 坐桌前用 GUI 的人 | **human operator** | 跟 Supervisor 配对 |
-| Supervisor 远程操作 Galley 这件事 | **agent-driven operation** | 不用 "CEO mode" / "remote control" |
-| Rust 端权威层 | **Galley Core** | 专有名词 |
-| GUI 前端 | **Galley GUI** | 桌面 React app |
-| CLI 前端 | **Galley CLI** | 命令行 binary `galley` |
+| Supervisor 远程操作 Sirius 这件事 | **agent-driven operation** | 不用 "CEO mode" / "remote control" |
+| Rust 端权威层 | **Sirius Core** | 专有名词 |
+| GUI 前端 | **Sirius GUI** | 桌面 React app |
+| CLI 前端 | **Sirius CLI** | 命令行 binary `sirius` |
 | 两个前端的合称 | **GUI surface** + **CLI surface** | 同一 core 的不同 facet |
 | Python session 容器 | **runner** | 重命名自 v0.1 的 bridge |
 | 后台常驻 | **background mode** | 用户文档；开发文档可用 daemon |
@@ -277,25 +277,25 @@ type ConversationMessage = {
 - 没有 `supervisor_registry` 表（permission system 雏形，v0.2 拒）
 - 没有 supervisor ↔ human 对话存储表（不做 chat platform）
 
-## 10. Galley Core（Rust 端权威层）
+## 10. Sirius Core（Rust 端权威层）
 
 ### 10.1 职责
 
 | 职责 | v0.1 在哪 | v0.2 在哪 |
 |---|---|---|
-| SQLite 读写 | TypeScript (`gui/src/lib/db.ts` 778 行) | Rust (Galley Core)，TypeScript 改为通过 invoke 调用 |
-| Bridge 子进程 spawn / 管理 | TypeScript (`gui/src/lib/bridge.ts` 203 行) | Rust (Galley Core) 持有 child handle |
-| IPC event 分发 | TypeScript (`gui/src/lib/ipc-handlers.ts` 1011 行) | Rust (Galley Core) emit event 到所有 subscriber |
-| 命令调度 | TypeScript (Zustand store actions, 2727 行 store 一部分) | Rust (Galley Core) 暴露 trait |
-| 状态管理 (authority) | TypeScript (Zustand store) | Rust (Galley Core) 内部 state，前端订阅 |
+| SQLite 读写 | TypeScript (`gui/src/lib/db.ts` 778 行) | Rust (Sirius Core)，TypeScript 改为通过 invoke 调用 |
+| Bridge 子进程 spawn / 管理 | TypeScript (`gui/src/lib/bridge.ts` 203 行) | Rust (Sirius Core) 持有 child handle |
+| IPC event 分发 | TypeScript (`gui/src/lib/ipc-handlers.ts` 1011 行) | Rust (Sirius Core) emit event 到所有 subscriber |
+| 命令调度 | TypeScript (Zustand store actions, 2727 行 store 一部分) | Rust (Sirius Core) 暴露 trait |
+| 状态管理 (authority) | TypeScript (Zustand store) | Rust (Sirius Core) 内部 state，前端订阅 |
 | UI state (selected session, modals open, etc.) | TypeScript (Zustand store) | TypeScript (拆 slice 后保留) |
 
 ### 10.2 Core API（trait + 多 transport）
 
-**single source of truth**：Rust 用一个 trait 定义 "Galley API surface"：
+**single source of truth**：Rust 用一个 trait 定义 "Sirius API surface"：
 
 ```rust
-trait GalleyApi {
+trait SiriusApi {
     async fn list_sessions(&self, filter: SessionFilter) -> Result<Vec<SessionBrief>>;
     async fn get_session_brief(&self, id: SessionId) -> Result<SessionBrief>;
     async fn send_message(&self, id: SessionId, msg: String, origin: Origin) -> Result<MessageId>;
@@ -330,7 +330,7 @@ struct Origin {
 
 **每阶段不能让 dogfood 体验比上一阶段差**——老路径保留 + 新路径并行 + 验证后切流，dogfood 稳定优先于代码 churn。
 
-## 11. Galley CLI 命令 surface
+## 11. Sirius CLI 命令 surface
 
 **命令表不在本节维护。** 已发布的 surface（命令、flag、JSON 字段、exit
 code）以 [docs/agent-api/](./agent-api/README.md) 为唯一来源；本节曾内嵌
@@ -344,17 +344,17 @@ code）以 [docs/agent-api/](./agent-api/README.md) 为唯一来源；本节曾�
 2. **错误是 JSON，走 stdout**：`{"error": "<code>", "message": "<human>"}`；stderr 只留 panic
 3. **Exit code 分类**：0=success / 1=internal / 2=invalid args / 3=not found / 4=db unavailable / 5=runner error
 4. **Schema versioned, additive-only**：v1 内只加不删，break = bump v2
-5. **Command grammar**：`galley <noun> <verb>`（`session new` 不是 `new-session`）；session 是 `move` 的主语，project 不 shuffle
+5. **Command grammar**：`sirius <noun> <verb>`（`session new` 不是 `new-session`）；session 是 `move` 的主语，project 不 shuffle
 
 ### 11.2 Supervisor identity 字段
 
-`--supervisor=<freeform-string>` 由 supervisor 自己定（如 `galley-im/feishu`、`claude-skill-galley-supervisor/v1`）。Galley 只记录、不校验、不注册。
+`--supervisor=<freeform-string>` 由 supervisor 自己定（如 `galley-im/feishu`、`claude-skill-sirius-supervisor/v1`）。Sirius 只记录、不校验、不注册。
 
 ### 11.3 有意不进 surface 的命令
 
-- `galley config get/set`（Settings 是 GUI 的事）
-- `galley memory ...`（GA memory 由 GA 自己管，宪法约束）
-- `galley supervisors register / list`（permission system 雏形，未立项）
+- `sirius config get/set`（Settings 是 GUI 的事）
+- `sirius memory ...`（GA memory 由 GA 自己管，宪法约束）
+- `sirius supervisors register / list`（permission system 雏形，未立项）
 - 已延后的 additive 候选（`session kill`、`project archive`、`watch --from`、`llm warmup`）见 [agent-api roadmap](./agent-api/roadmap-and-references.md)
 
 ## 12. CLI 发包
@@ -364,8 +364,8 @@ code）以 [docs/agent-api/](./agent-api/README.md) 为唯一来源；本节曾�
 CLI binary bundled 进 .app（macOS）/ Program Files（Windows）：
 
 ```
-macOS:   /Applications/Galley.app/Contents/MacOS/galley
-Windows: C:\Program Files\Galley\galley.exe
+macOS:   /Applications/Sirius.app/Contents/MacOS/galley
+Windows: C:\Program Files\Sirius\galley.exe
 ```
 
 **首启不弹 PATH install 提示**——agent 不用 PATH，认绝对路径。
@@ -383,14 +383,14 @@ Supervisor SOP 第一步读这个文件拿 CLI 路径，跨 OS 统一。
 
 ### 12.3 Human escape hatch
 
-Settings → Agent → "安装 galley 命令" 按钮：
+Settings → Agent → "安装 sirius 命令" 按钮：
 
 - macOS：弹 sudo 创建 `/usr/local/bin/galley` → CLI 绝对路径 symlink
 - Windows：写用户级 PATH（不需 admin）
 
 ### 12.4 v0.6+ 候选
 
-- Homebrew tap `brew install galley`
+- Homebrew tap `brew install sirius`
 - Linux AppImage / .deb / .rpm
 - Snap / Flatpak
 
@@ -399,8 +399,8 @@ Settings → Agent → "安装 galley 命令" 按钮：
 ### 13.1 行为
 
 - 关闭主窗口（红色按钮 / Cmd+W）→ **隐藏**，不退出。app 继续在 menubar 跑
-- Cmd+Q 或 menubar "Quit Galley" 才真退
-- Galley Core 完全退出 = CLI 全部命令报错 "Open Galley first"
+- Cmd+Q 或 menubar "Quit Sirius" 才真退
+- Sirius Core 完全退出 = CLI 全部命令报错 "Open Sirius first"
 
 ### 13.2 Menubar 图标状态
 
@@ -409,21 +409,21 @@ Settings → Agent → "安装 galley 命令" 按钮：
 
 ### 13.3 Menubar 下拉菜单
 
-- "Open Galley"
+- "Open Sirius"
 - "5 active · 12 idle" 状态行
 - "Show pending: #3 #12" 有 session 等待输入时（可选）
 - "Launch at login" toggle (default OFF for v0.2)
-- "Quit Galley"
+- "Quit Sirius"
 
 ### 13.4 首启引导
 
-第一次关窗时弹一次 "Galley 还在 menubar 跑哦，要彻底退按 Cmd+Q" 的引导（写到 `prefs.background_mode_intro_seen`），之后不打扰。
+第一次关窗时弹一次 "Sirius 还在 menubar 跑哦，要彻底退按 Cmd+Q" 的引导（写到 `prefs.background_mode_intro_seen`），之后不打扰。
 
 ## 14. Adapter artifacts（随 v0.2 发布）
 
-### 14.1 Galley Supervisor SOP for Agents
+### 14.1 Sirius Supervisor SOP for Agents
 
-文件：`docs/integrations/galley-supervisor-sop.md`（仓库内）+ 可投到 fudankw.cn/sophub
+文件：`docs/integrations/sirius-supervisor-sop.md`（仓库内）+ 可投到 fudankw.cn/sophub
 
 内容：
 
@@ -432,17 +432,17 @@ Settings → Agent → "安装 galley 命令" 按钮：
 - 强调："你是 Supervisor，远程帮 human 管理 session team。**重要决策（archive / 切 LLM）问 human 再做**"
 - 调用示例（agent 友好的 JSON 输出 + 怎么读）
 
-**交付方式**：Galley Settings 提供"复制 SOP"按钮，把 SOP 文本复制到剪贴板。用户自己决定发给哪个 Supervisor Agent。Galley 不写 GenericAgent `memory/`，避免把 Integration 入口绑定到单一 agent runtime。
+**交付方式**：Sirius Settings 提供"复制 SOP"按钮，把 SOP 文本复制到剪贴板。用户自己决定发给哪个 Supervisor Agent。Sirius 不写 GenericAgent `memory/`，避免把 Integration 入口绑定到单一 agent runtime。
 
-### 14.2 galley-supervisor skill for Claude
+### 14.2 sirius-supervisor skill for Claude
 
-文件：`.claude/skills/galley-supervisor/`（仓库内 + 可让 JC 发布到 Claude skill marketplace）
+文件：`.claude/skills/sirius-supervisor/`（仓库内 + 可让 JC 发布到 Claude skill marketplace）
 
 类似 SOP 内容，遵循 Claude skill format。
 
 ### 14.3 docs/agent-api.md
 
-Galley CLI 的公开契约：
+Sirius CLI 的公开契约：
 
 - 命令 surface 完整列表 + 参数 + 输出 schema
 - Exit code 表
@@ -456,8 +456,8 @@ Galley CLI 的公开契约：
 
 继承 v0.1 onboarding flow（welcome / attach / health check / new chat），v0.2 新增引导：
 
-1. v0.1 → v0.2 升级用户首次启动：弹"v0.2 新增 Galley CLI"提示，引导到 Settings → Agent
-2. 全新用户首次启动后：Settings 一个低调 banner "想让 supervisor agent 远程控制 Galley？看 [docs/agent-api.md]"
+1. v0.1 → v0.2 升级用户首次启动：弹"v0.2 新增 Sirius CLI"提示，引导到 Settings → Agent
+2. 全新用户首次启动后：Settings 一个低调 banner "想让 supervisor agent 远程控制 Sirius？看 [docs/agent-api.md]"
 3. 不打扰：CLI 是 power user feature，正常使用 GUI 的用户不被 push 必须用 CLI
 
 ## 16. 数据迁移（v0.1 → v0.2）
@@ -527,9 +527,9 @@ migration 失败 → app 拒绝启动 + 显示错误页面：
 - breaking change 强制 schema_version bump
 - 公开 [agent-api.md](./agent-api.md) 在 v0.2 ship 时定稿
 
-### 18.3 Galley Core ↔ Tauri WebView lifecycle
+### 18.3 Sirius Core ↔ Tauri WebView lifecycle
 
-**风险**：路径 B 下 Galley Core 是 Rust，权威跟 WebView 解耦。但 Tauri 进程 lifecycle 跟主窗口绑定——"close window 不退出 process" 是否可靠？menubar daemon mode 下 WebView 是否 destroyed？
+**风险**：路径 B 下 Sirius Core 是 Rust，权威跟 WebView 解耦。但 Tauri 进程 lifecycle 跟主窗口绑定——"close window 不退出 process" 是否可靠？menubar daemon mode 下 WebView 是否 destroyed？
 
 **缓解**：prototype 阶段 + B4 background mode 实施时专门验证 + dogfood。
 
@@ -545,7 +545,7 @@ migration 失败 → app 拒绝启动 + 显示错误页面：
 
 ### 18.5 Supervisor 误用 destructive 命令
 
-**风险**：Supervisor agent 听信 user 的"删了它"未经 confirm 就跑 `galley session archive` / `galley project archive`。
+**风险**：Supervisor agent 听信 user 的"删了它"未经 confirm 就跑 `sirius session archive` / `sirius project archive`。
 
 **缓解**：
 
@@ -561,8 +561,8 @@ migration 失败 → app 拒绝启动 + 显示错误页面：
 | 项 | 决策 |
 |---|---|
 | 产品形态 | local agent team orchestrator, dual-native |
-| 前端 | Galley GUI + Galley CLI 对等 |
-| 权威层 | Galley Core (Rust) |
+| 前端 | Sirius GUI + Sirius CLI 对等 |
+| 权威层 | Sirius Core (Rust) |
 | Agent runtime | GA only (v0.2)，架构允许将来扩展 |
 | 远程支持 | 不直接支持，由 Supervisor 在外部传输层 |
 | Auth | filesystem permission only (localhost) |
@@ -578,22 +578,22 @@ migration 失败 → app 拒绝启动 + 显示错误页面：
 继承 v0.2 PRD §22 的 future direction。新增候选：
 
 - Multi-runtime backend (Claude SDK / OpenAI Agents 作为 alternative runner)
-- Web view / mobile thin client（直接跟 Galley Core 通信，不需要 Supervisor 中转）
+- Web view / mobile thin client（直接跟 Sirius Core 通信，不需要 Supervisor 中转）
 - Supervisor capability registration / permission system
 - 远程访问层（如果证据上需要，但仍坚持 localhost only 是默认）
 - Homebrew tap / package managers
-- Galley Plugin marketplace (扩展 supervisor adapter)
+- Sirius Plugin marketplace (扩展 supervisor adapter)
 - Persistent Supervisor session（如果 dogfood 信号支持）
 
 ## 22. v1.4 增量需求（GA 能力回补，2026-11-26 立项 / 2026-12-02 定稿）
 
-> 定位：本期不改变 Galley 的产品定位（见 §1），只把通用 agent 运行时（GA）已有的能力接回 Galley 的桌面形态，并补齐成本统计与右侧工作区。
+> 定位：本期不改变 Sirius 的产品定位（见 §1），只把通用 agent 运行时（GA）已有的能力接回 Sirius 的桌面形态，并补齐成本统计与右侧工作区。
 > 依据：`docs/v1.4/v1.4_feature_list_20261126_V1.md`（79 条功能）、`docs/v1.4/v1.4_technical_design_20261126_V1.md`（技术方案 V3）、`architecture_blueprint.md`（A-01 架构蓝图）。
 > 原 6 条用户需求中的第 6 条（桌面宠物 REQ-006）已于 2026-12-01 由用户撤项，本期按 5 条执行。
 
 ### 22.1 REQ-001 成本可感知
 
-**产品描述**：用户在自己的 Galley 里能看见「这次会话花了多少」，并且能跨会话看到「这个月、这个模型一共花了多少」。
+**产品描述**：用户在自己的 Sirius 里能看见「这次会话花了多少」，并且能跨会话看到「这个月、这个模型一共花了多少」。
 
 用户能感知的结果：
 1. 右侧「成本」分区显示当前会话的总 token 与总成本，并按模型拆出小表；缺价轮次单独计数显示「N 轮缺价」，不摊进总价。
@@ -607,7 +607,7 @@ migration 失败 → app 拒绝启动 + 显示错误页面：
 
 ### 22.2 REQ-002 右侧工作区与斜杠命令
 
-**产品描述**：Galley 恢复「左对话 / 右工作区」两栏布局，并把散落在 GA 侧的斜杠命令收进同一个输入框。
+**产品描述**：Sirius 恢复「左对话 / 右工作区」两栏布局，并把散落在 GA 侧的斜杠命令收进同一个输入框。
 
 用户能感知的结果：
 1. 界面变成左边对话、右边工作区两栏；工作区默认收起，收起时对话占满宽度；开合状态与宽度被记住。
@@ -629,7 +629,7 @@ migration 失败 → app 拒绝启动 + 显示错误页面：
 2. 同一会话只能选一个模式，切换时清空上一个模式的参数。
 3. 选中模式后输入框上方出现一行「图标 + 模式名 + 参数」（Goal 是预算轮盘，蜂群是 worker 数与远端，Conductor 是任务名与剧本，Morphling 是目标，自主运行是 seed）；运行中的模式在会话里显示「模式 + 参数 + 停止」标记，点停止即结束。
 4. GA 运行时未就绪时，四个 GA 模式置灰并提示「需要 GA 运行时」，点击不报错也不改变已选状态；模式运行中打开菜单，当前项显示运行中、其余项不可切换。
-5. `/scheduler` 打开 Galley 自己的定时任务面板（每天 / 每周 / 指定日期），任务在设置「定时」里可见可编辑；不使用 GA 的任务文件机制。
+5. `/scheduler` 打开 Sirius 自己的定时任务面板（每天 / 每周 / 指定日期），任务在设置「定时」里可见可编辑；不使用 GA 的任务文件机制。
 6. agent_bbs 公告板按会话/主题分区展示，带未读标记，公告内容不进核心日志。
 7. ultraplan 生成的计划以可勾选任务列表呈现，可回灌成后续执行指令，可导出。
 
@@ -653,13 +653,13 @@ migration 失败 → app 拒绝启动 + 显示错误页面：
 
 ### 22.5 REQ-005 QQ / 钉钉 / 企业微信接入
 
-**产品描述**：用户常用的三个 IM 平台可以像现有微信/飞书一样接入 Galley。
+**产品描述**：用户常用的三个 IM 平台可以像现有微信/飞书一样接入 Sirius。
 
 用户能感知的结果：
 1. 设置里新增 QQ、钉钉、企业微信三张卡片，样式与现有平台卡片一致，每张含启用开关、凭据输入、连接状态、最近消息。
 2. 每个平台独立启停，互不影响；状态有未连接 / 连接中 / 已连接 / 重连中 / 失败，失败给一句可读原因。
 3. 凭据只存本机安全存储，设置页只显示掩码，支持替换与清空，敏感字段不进日志。
-4. 三平台消息按「平台 + 会话标识」映射到 Galley 会话，同平台同会话复用同一会话，会话标题标注来源平台，不同平台不串会话；能按会话回复。
+4. 三平台消息按「平台 + 会话标识」映射到 Sirius 会话，同平台同会话复用同一会话，会话标题标注来源平台，不同平台不串会话；能按会话回复。
 5. 运行时组件缺失或版本不符时，该平台卡片显示「运行时组件未安装」并给出安装指引链接，其他平台与主功能不受影响，且不自动静默安装。
 
 **验收**：三平台所需 SDK 进打包 Python 并通过打包校验；缺库时应用仍能正常启动。
@@ -669,8 +669,8 @@ migration 失败 → app 拒绝启动 + 显示错误页面：
 | 项 | 原因 |
 |---|---|
 | 桌面宠物（原 REQ-006） | 2026-12-01 用户拍板整条撤项；编号不重排，后续若复活另立任务卡 |
-| GA 自带的 `sche_tasks/*.json` 调度器接入 | 该机制在 Galley 内不运行，`/scheduler` 映射到 Galley 原生调度 |
-| 用 GA 原生日志作为 `/continue` 的真相来源 | 会话真相在 Galley 的 `sessions` 表，GA log 只是外部快照，仅作可选导入 |
+| GA 自带的 `sche_tasks/*.json` 调度器接入 | 该机制在 Sirius 内不运行，`/scheduler` 映射到 Sirius 原生调度 |
+| 用 GA 原生日志作为 `/continue` 的真相来源 | 会话真相在 Sirius 的 `sessions` 表，GA log 只是外部快照，仅作可选导入 |
 | 组网服务内置到 Rust core | core 无 HTTP server，组网服务留在 GA Python 侧，core 只管配置与启停 |
 | 新增颜色、字号档位、组件库、CSS 文件 | H-07 要求复用现有设计系统，构建期 lint 拦截内联色值 |
 | 成本账单与上游对账 | 本期只做会话口径统计与口径说明，不做账单核对功能 |
@@ -691,7 +691,7 @@ migration 失败 → app 拒绝启动 + 显示错误页面：
 |---|---|---|
 | 定位 | "GA 的本地桌面工作台" | "local agent team orchestrator, dual-native" |
 | 前端 | GUI only | GUI + CLI 对等 |
-| 权威层 | TypeScript (React) | Rust (Galley Core) |
+| 权威层 | TypeScript (React) | Rust (Sirius Core) |
 | Bridge ownership | TypeScript | Rust |
 | 数据持久 | 同 v0.2 | 同 + supervisor / origin_note / created_via 字段 |
 | 远程访问 | non-goal | "由 Supervisor 在外部传输层"（仍 localhost only） |

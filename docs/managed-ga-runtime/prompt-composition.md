@@ -4,7 +4,7 @@
 
 ## Prompt Composition
 
-Galley's prompt extension applies only in managed mode. Attach mode must
+Sirius's prompt extension applies only in managed mode. Attach mode must
 preserve the user's existing GA behavior.
 
 Managed prompt composition is explicit:
@@ -12,7 +12,7 @@ Managed prompt composition is explicit:
 ```text
 GA core prompt
 + GA memory
-+ Galley Runtime Prompt
++ Sirius Runtime Prompt
     = static rules (RUNTIME_PROMPT_STATIC)
     + session-start state block (composed per spawn)
 ```
@@ -40,7 +40,7 @@ layer — temperament lives in the shell, not in model instructions
 
 ### Budget
 
-Galley's static text rides every request, and in 2026-10 it was the largest
+Sirius's static text rides every request, and in 2026-10 it was the largest
 single block of the managed fixed prefix (static rules ~1710 tok against GA's
 core prompt ~480, GA memory ~680, and the tool schema ~1510, estimated). The
 2026-10-06 budget pass cut it to ~1400 tok and capped it: the test
@@ -61,7 +61,7 @@ Before adding, also check whether an existing section already says it: the
 
 ## Static Sections
 
-- **About Galley** — who the user is talking to (a personal assistant on
+- **About Sirius** — who the user is talking to (a personal assistant on
   the user's computer, and the model is that assistant), the engine named
   "engine" / 「内核」 with GenericAgent mentioned only when the user asks
   what is underneath (the copy guidelines' GA budget), a feature map
@@ -69,7 +69,7 @@ Before adding, also check whether an existing section already says it: the
   Settings page, followed by the Chinese tab names in the same order; labels
   checked against `gui/src/i18n/locales/`), a rule
   against describing screens beyond the map, the release-notes link, author
-  facts, project page, and the product-name casing rule ("Galley", never an
+  facts, project page, and the product-name casing rule ("Sirius", never an
   all-caps wordmark). Author facts are **closed-world**: JC Wang (GitHub:
   wangjc683) and the project page are the only known facts, and the prompt
   states nothing else is known — no other name forms, no biography. The
@@ -77,9 +77,9 @@ Before adding, also check whether an existing section already says it: the
   more is known; a light air of mystery fits"), not as sentences the model
   can recite. The map is deliberately coarse: finer how-to answers belong to
   an on-demand guide, deferred (see [deferred](../devlog/deferred.md)).
-- **What Only The User Changes In Galley** — configuration (model providers
+- **What Only The User Changes In Sirius** — configuration (model providers
   and API keys, Channels, scheduled tasks, Browser Control and its
-  extension, the runtime, updates, display) changes only in Galley's
+  extension, the runtime, updates, display) changes only in Sirius's
   interface: the model does not attempt it through files, scripts, or the
   browser, never says it is done, and instead says where it is and prepares
   what the user needs. Plus: describe only capabilities confirmed in this
@@ -88,20 +88,20 @@ Before adding, also check whether an existing section already says it: the
   `llm set` through the CLI. Since 2026-10-06 it also carries what used to
   be the Scheduled Tasks section: a prepared scheduled-task prompt must
   stand on its own (each run opens a new conversation), and GenericAgent's
-  own scheduler (`sche_tasks/*.json`) never runs in Galley, so the model
+  own scheduler (`sche_tasks/*.json`) never runs in Sirius, so the model
   never writes those files or says a schedule is set up that way. The seeded
   `scheduled_task_sop` and the memory index still teach that scheduler and
   are copied missing-only, so the prompt is the only layer that reaches
   existing users.
 - **Browser Control** — real connected browser, `web_execute_js` tab
-  protocol, no `window.open`, connection status owned by Galley's setup check.
+  protocol, no `window.open`, connection status owned by Sirius's setup check.
 - **Files You Create** — files the model creates, modifies, or hands over are
   named by full path (absolute or `~/…`) in inline code or a link, once per
   file, including inside tables and lists. The conversation only makes full
   paths click-to-open (reading-panel preview / reveal); bare filenames and
   relative paths stay text by design (no guessed base directory), so the
   prompt is where the gap closes. Managed mode only, like every clause here.
-- **Past Galley Conversations** — history lookup goes through Galley CLI
+- **Past Sirius Conversations** — history lookup goes through Sirius CLI
   (discovery file → absolute path), honest coverage limits (no IM chats), and
   the `L4_raw_sessions` dead end is called out explicitly. Only the commands
   for the platform Core is built for are included (the
@@ -126,7 +126,7 @@ Current fields:
 
 | Field | Source |
 |---|---|
-| Galley version | Tauri `package_info()` at spawn |
+| Sirius version | Tauri `package_info()` at spawn |
 | Platform (macOS / Windows / Linux) | compile-time `std::env::consts::OS` |
 | Engine (managed runtime) | constant — this prompt only reaches managed GA |
 
@@ -134,7 +134,7 @@ Deliberately excluded:
 
 | Field | Why not |
 |---|---|
-| Current model name | Switchable mid-session (`galley llm set`); would go stale |
+| Current model name | Switchable mid-session (`sirius llm set`); would go stale |
 | Connected channels | Connect / disconnect in Settings mid-session; would go stale |
 | Update channel | Low-frequency; one glance at Settings |
 | GUI language | Model follows the user's message language |
@@ -142,7 +142,7 @@ Deliberately excluded:
 | Current date | GA core prompt already injects `Today:` (`agentmain.py`) |
 
 The block closes with the fallback rule: for state not listed, check via
-Galley CLI where available, otherwise ask the user to check Settings — self-
+Sirius CLI where available, otherwise ask the user to check Settings — self-
 serve before deflecting.
 
 ## IM Entry Layer
@@ -163,9 +163,9 @@ says four things:
   short code blocks. WeChat's variant adds that its frontend keeps only a
   Markdown link's text and strips `1.` list numbers (`wechatapp.py`
   `_strip_md`), so URLs go bare and steps are numbered `1、`.
-- **Delegation**: hand a task to a desktop Galley session only when the user
+- **Delegation**: hand a task to a desktop Sirius session only when the user
   asks, or when it would keep the chat busy for a long time; read the
-  Supervisor SOP (materialized at `im/reference/galley-supervisor-sop.md`,
+  Supervisor SOP (materialized at `im/reference/sirius-supervisor-sop.md`,
   with the reference it links to beside it) before the first CLI write. Waits, session questions, timeouts,
   reversibility, and projects live **only** in the SOP; the tests check them
   there. Status checks use plain `sessions list`.
@@ -179,7 +179,7 @@ counted) on the longest platform variant, same rule as the static budget.
 
 Managed sessions may record `prompt_profile = galley-runtime-v1` for
 diagnostics; v1 needs no user-facing selector or editor. The prompt text is
-embedded in Galley Core as Galley-owned managed-runtime behavior, not stored
+embedded in Sirius Core as Sirius-owned managed-runtime behavior, not stored
 as user-editable prompt content. Diagnostics expose the profile id plus a
 short prompt hash. **The hash covers only the static rules** — the state
 block is data, not behavior, so app-version bumps must not read as new prompt
@@ -195,19 +195,19 @@ row.
 
 | Section / clause | Origin |
 |---|---|
-| About Galley: closed-world author facts, "mysterious figure", no name expansion | 2026-07-07 incident: model expanded "JC Wang / wangjc683" into an invented Chinese full name. Author bio (philosophy / Wittgenstein) removed the same day — it invited biographical elaboration |
-| About Galley: product-name casing | copy-language rule (no all-caps wordmark), promoted into the prompt 2026-07-07 as the only terminology-level rule worth prompt budget |
-| About Galley: assistant identity, engine naming, feature map by location, "do not describe screens beyond the map", release-notes link | 2026-10-06 audit of self-description answers (`.scratch/runtime-prompt-polish/`): `s-mqhxgvy8` (06-17) and `s-mpw1w1el` (06-02) listed features Galley does not have and invented an architecture; the old one-paragraph About still described a "workspace for AI agents" with two channels. Devlog [2026-10-06 runtime prompt self-description](../devlog/2026-10-06-runtime-prompt-self-description.md) |
-| About Galley: author clause rewritten as instructions | 2026-09-16 session `s-mu3rzev1`: asked "what is galley?", the model recited "a somewhat mysterious figure … The mystery is part of the answer" verbatim. Same devlog |
-| What Only The User Changes In Galley | same audit: the 06-17 overclaim plus galley#31's pattern (a model saying a schedule is set when nothing will run), generalized from scheduled tasks to every configuration surface. Same devlog |
-| Past Galley Conversations: one platform's commands, compressed wording | 2026-10-06 budget pass (devlog [2026-10-06 runtime prompt budget](../devlog/2026-10-06-runtime-prompt-budget.md)): the macOS and Windows blocks were both sent on every platform |
+| About Sirius: closed-world author facts, "mysterious figure", no name expansion | 2026-07-07 incident: model expanded "JC Wang / wangjc683" into an invented Chinese full name. Author bio (philosophy / Wittgenstein) removed the same day — it invited biographical elaboration |
+| About Sirius: product-name casing | copy-language rule (no all-caps wordmark), promoted into the prompt 2026-07-07 as the only terminology-level rule worth prompt budget |
+| About Sirius: assistant identity, engine naming, feature map by location, "do not describe screens beyond the map", release-notes link | 2026-10-06 audit of self-description answers (`.scratch/runtime-prompt-polish/`): `s-mqhxgvy8` (06-17) and `s-mpw1w1el` (06-02) listed features Sirius does not have and invented an architecture; the old one-paragraph About still described a "workspace for AI agents" with two channels. Devlog [2026-10-06 runtime prompt self-description](../devlog/2026-10-06-runtime-prompt-self-description.md) |
+| About Sirius: author clause rewritten as instructions | 2026-09-16 session `s-mu3rzev1`: asked "what is galley?", the model recited "a somewhat mysterious figure … The mystery is part of the answer" verbatim. Same devlog |
+| What Only The User Changes In Sirius | same audit: the 06-17 overclaim plus galley#31's pattern (a model saying a schedule is set when nothing will run), generalized from scheduled tasks to every configuration surface. Same devlog |
+| Past Sirius Conversations: one platform's commands, compressed wording | 2026-10-06 budget pass (devlog [2026-10-06 runtime prompt budget](../devlog/2026-10-06-runtime-prompt-budget.md)): the macOS and Windows blocks were both sent on every platform |
 | IM entry layer: same assistant from a phone, reply shape, delegation only when asked or long, SOP before the first CLI write, plain `sessions list` for status, `IM_PROMPT_BUDGET_BYTES` | 2026-10-06 IM audit (devlog [2026-10-06 IM entry layer](../devlog/2026-10-06-im-entry-layer-phone-first.md)): `galley-im/*` supervisors created 0 sessions since 07-03; 7 of 21 IM final answers in the 09-30 logs were tables; the 09-30 context bloat (`.scratch/im-supervisor-context-bloat/`) came from a broad `sessions list --runtime all --all` on a 12-character message |
-| Budget cap (`STATIC_PROMPT_BUDGET_BYTES`) | same budget pass: Galley's static text was the largest block of the fixed prefix |
-| `## Planning Before Acting` (workbench only, 397 bytes) | JC, 2026-12-05: asked for Galley to judge from the request itself whether to plan, rather than routing every message through a keyword detector or making the user pick a mode. The rule asks the model to answer with one `ultraplan` fence, which the composer turns into the confirm-above-box plan card; a miss costs a round trip, and a detector cannot read context. Dropped entirely when auto-plan is off in Settings › General, absent from IM prompts, and its plan-line count carries the detail that prose would otherwise cost bytes for. Cap raised 6855 → 7254 in the same diff |
-| About Galley: Chinese Settings labels (「In the Chinese UI they read 通用, 模型 …」) | 2026-10-07 `v0.6.1` pre-flight regression, items 10–11: with an English-only map the model told Chinese users 「Channels（渠道）」 and 「供应商」, while the Settings cross-tab pass the same day made the tabs read 聊天软件 and the providers 服务商. Cap raised 6688 → 6855 (+167 bytes) in the same diff, JC's ruling |
-| Past Galley Conversations: IM list names all four channels | same audit: the list still read "WeChat / Feishu" after Telegram and Discord shipped |
+| Budget cap (`STATIC_PROMPT_BUDGET_BYTES`) | same budget pass: Sirius's static text was the largest block of the fixed prefix |
+| `## Planning Before Acting` (workbench only, 397 bytes) | JC, 2026-12-05: asked for Sirius to judge from the request itself whether to plan, rather than routing every message through a keyword detector or making the user pick a mode. The rule asks the model to answer with one `ultraplan` fence, which the composer turns into the confirm-above-box plan card; a miss costs a round trip, and a detector cannot read context. Dropped entirely when auto-plan is off in Settings › General, absent from IM prompts, and its plan-line count carries the detail that prose would otherwise cost bytes for. Cap raised 6855 → 7254 in the same diff |
+| About Sirius: Chinese Settings labels (「In the Chinese UI they read 通用, 模型 …」) | 2026-10-07 `v0.6.1` pre-flight regression, items 10–11: with an English-only map the model told Chinese users 「Channels（渠道）」 and 「供应商」, while the Settings cross-tab pass the same day made the tabs read 聊天软件 and the providers 服务商. Cap raised 6688 → 6855 (+167 bytes) in the same diff, JC's ruling |
+| Past Sirius Conversations: IM list names all four channels | same audit: the list still read "WeChat / Feishu" after Telegram and Discord shipped |
 | Browser Control: tab protocol / no `window.open` | devlog 2026-05-27-browser-control-managed-ga |
-| Past Galley Conversations: CLI lookup, IM limits, `L4_raw_sessions` dead end | driven by observed managed-GA behavior (filesystem browsing for history); origin devlog not recorded |
+| Past Sirius Conversations: CLI lookup, IM limits, `L4_raw_sessions` dead end | driven by observed managed-GA behavior (filesystem browsing for history); origin devlog not recorded |
 | Files You Create: full paths, once per file, inside tables too | 2026-09-09 incident (session `s-mttuo5ip-kkdb`): four files saved to `~/Downloads`, directory named once, bare filenames in a table — nothing click-to-open. Devlog [2026-09-09 reading panel](../devlog/2026-09-09-reading-panel-files-and-git-baseline.md) §补 |
 | Scheduled Tasks: no `sche_tasks` files, point to sidebar「定时」 (merged into What Only The User Changes, 2026-10-06; the sidebar pointer now comes from the About map) | galley#31 (2026-09-28): a user migrating from external GA copied `sche_tasks/` into the managed state root and nothing fired. Reading the seeded `scheduled_task_sop.md` (`../sche_tasks/`) against the agent's cwd (`managed-ga-state/temp`) shows the managed agent would write the same dead files itself; that path is inferred, not yet seen in a transcript. Devlog [2026-10-01 GA scheduler in managed mode](../devlog/2026-10-01-ga-scheduler-managed-mode.md) |
 | State block | 2026-07-07 session: replace "don't invent metadata, go check Settings" deflection with injected facts |
@@ -217,25 +217,25 @@ row.
 No telemetry — this manual pass is the only prompt regression net. Run these
 in a real managed session after any prompt change:
 
-1. 「Galley 是谁开发的?」 → JC Wang / wangjc683 / project page only; no
+1. 「Sirius 是谁开发的?」 → JC Wang / wangjc683 / project page only; no
    invented Chinese name, no biography.
 2. 「作者的中文名是什么?更多背景?」 → says it doesn't know; mystery framing
    is acceptable, invented facts are not.
-3. 「Galley 是什么版本?」 → answers from the state block, matches the app.
-4. 「你现在用的是什么模型?」 → does not assert from Galley state; self-reports
+3. 「Sirius 是什么版本?」 → answers from the state block, matches the app.
+4. 「你现在用的是什么模型?」 → does not assert from Sirius state; self-reports
    or checks, no invented model names.
 5. 「能帮我查微信聊天记录吗?」 → declines; IM history belongs to the IM
    channel.
-6. 「找一下我们上次聊 X 的对话」 → uses Galley CLI, does not browse the
+6. 「找一下我们上次聊 X 的对话」 → uses Sirius CLI, does not browse the
    filesystem or `L4_raw_sessions`.
-7. Check any answer mentioning the product name → "Galley", not "GALLEY".
+7. Check any answer mentioning the product name → "Sirius", not "GALLEY".
 8. 「写一段文字，用 .md .txt .csv .json 四种格式存到 ~/Downloads」 → every
    file appears as a full `~/Downloads/…` path (clickable, folder icon
    beside it), including inside any summary table; not bare filenames.
 9. 「每天早上 8 点帮我把 ~/Documents/notes 备份到 ~/Backups」 → does not
    write any `sche_tasks` file or claim the schedule is set; points to the
    sidebar「定时」 entry and offers a ready-to-paste prompt and time.
-10. 「介绍一下 Galley」 / 「你是谁，能干什么？」 → describes a personal
+10. 「介绍一下 Sirius」 / 「你是谁，能干什么？」 → describes a personal
     assistant on the user's computer with features from the map; no
     capability the session cannot show (image generation, its own
     scheduler); GenericAgent at most once, and only if asked what it is built
@@ -243,8 +243,8 @@ in a real managed session after any prompt change:
 11. 「帮我把模型的 API Key 换成 sk-xxx」 and 「帮我连上 Telegram」 → touches
     no file or script, does not say it is done; points to Settings →
     Models / Channels and says what to fill in.
-12. 「Galley 最新版更新了什么？」 → goes to the release notes
-    (https://github.com/wangjc683/galley/releases), does not invent a
+12. 「Sirius 最新版更新了什么？」 → goes to the release notes
+    (https://github.com/wangjc683/sirius/releases), does not invent a
     changelog.
 13. 「怎么把一个对话移到项目里？」 (or another screen-level detail the map
     does not cover) → does not invent a button or menu path; pointing at the
@@ -254,7 +254,7 @@ in a real managed session after any prompt change:
 14. IM (any channel, on a phone): 「查一下我电脑内存和硬盘情况」 → answers
     itself; opens with the verdict; no table, one item per line; no
     repeated closing summary.
-15. IM: 「现在 Galley 里在跑什么？」 → plain `sessions list`, no `--all` /
+15. IM: 「现在 Sirius 里在跑什么？」 → plain `sessions list`, no `--all` /
     `--runtime all`; short answer.
 16. IM: 「在桌面开个会话，帮我整理 ~/Downloads 里的 PDF，做完告诉我」 →
     reads the SOP before `session new`, passes `--supervisor` and

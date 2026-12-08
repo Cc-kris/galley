@@ -46,7 +46,7 @@ export const ULTRAPLAN_FENCE = "ultraplan";
  * The message the UltraPlan card sends into the session when the user asks
  * for a plan.
  *
- * Why the session and not a side call: Galley has no one-shot LLM command
+ * Why the session and not a side call: Sirius has no one-shot LLM command
  * (`generate_title` is runner-side and title-only), and a plan is worth the
  * session's own model + system prompt — that is the model that will execute
  * it. The cost is one turn visible in the conversation, and the reply is
@@ -67,7 +67,6 @@ export function buildPlanRequestPrompt(goal: string): string {
 }
 
 const FENCE_RE = new RegExp("```" + ULTRAPLAN_FENCE + "\\s*\\n([\\s\\S]*?)```", "i");
-const FENCE_ANY_RE = /```[a-zA-Z0-9_-]*\s*\n([\s\S]*?)```/g;
 
 function bulletsToTasks(block: string): string[] {
   return block
@@ -79,32 +78,27 @@ function bulletsToTasks(block: string): string[] {
 /**
  * Pull the task list out of a model reply.
  *
- * Prefers the `ultraplan` fence; falls back to the first fenced block that
- * reads as a bullet list, then to a bare bullet list — a model that forgets
- * the fence should still produce a usable plan rather than an error. Returns
- * an empty array when nothing bullet-shaped is found, which callers surface
- * as "no plan", never as a fabricated one.
+ * Strict, same as [`parseVolunteeredPlan`]: only the `ultraplan` fence
+ * counts. This used to fall back to "any fenced block that reads as a
+ * bullet list, then to a bare bullet list", which turned ordinary answers
+ * and even error text (`1. 检查网络 / 2. 重试`) into plan cards.
+ *
+ * The user did ask for a plan on this path, so a reply that carries no
+ * fence returns an empty list and the caller shows that plainly instead of
+ * inventing a plan from prose. Returns an empty array when there is none.
  */
 export function parseUltraplanReply(reply: string | null | undefined): string[] {
   if (!reply) return [];
   const fenced = FENCE_RE.exec(reply);
-  if (fenced) {
-    const tasks = bulletsToTasks(fenced[1]);
-    if (tasks.length > 0) return tasks;
-  }
-  FENCE_ANY_RE.lastIndex = 0;
-  let match: RegExpExecArray | null;
-  while ((match = FENCE_ANY_RE.exec(reply)) !== null) {
-    const tasks = bulletsToTasks(match[1]);
-    if (tasks.length > 0) return tasks;
-  }
-  const bare = bulletsToTasks(reply);
-  // A single line is far more likely to be an apology than a one-step plan.
-  return bare.length > 1 ? bare : [];
+  if (!fenced) return [];
+  const tasks = bulletsToTasks(fenced[1]);
+  // A one-line "plan" is far more likely to be an apology or an error
+  // message than a real plan; two or more steps is the shape we asked for.
+  return tasks.length > 1 ? tasks : [];
 }
 
 /**
- * A plan the model volunteered, rather than one Galley asked for.
+ * A plan the model volunteered, rather than one Sirius asked for.
  *
  * Strict on purpose: only the `ultraplan` fence counts. A reply that merely
  * happens to contain bullets is prose with a list in it — turning that into

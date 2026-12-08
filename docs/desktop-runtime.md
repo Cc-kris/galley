@@ -8,7 +8,7 @@ identifier safety, unsigned releases, bundled Python, and Mac / Windows notes.
 
 ## Tauri Identifier
 
-Tauri `identifier` binds Galley's app directories on all supported platforms.
+Tauri `identifier` binds Sirius's app directories on all supported platforms.
 The main SQLite DB follows `tauri-plugin-sql` and lives in the app config
 directory:
 
@@ -16,7 +16,7 @@ directory:
 - Linux: `$XDG_CONFIG_HOME/{identifier}/` or `~/.config/{identifier}/`
 - Windows: `%APPDATA%/{identifier}/`
 
-Galley currently uses `app.galley`. SQLite data for sessions, projects,
+Sirius currently uses `app.galley`. SQLite data for sessions, projects,
 tool events, prefs, and migrations lives under that identifier-controlled
 directory.
 
@@ -39,7 +39,7 @@ looking at a new directory.
 
 ## Signing Strategy
 
-Pre-v1.0 Galley ships unsigned:
+Pre-v1.0 Sirius ships unsigned:
 
 - macOS `.app` / `.dmg` are not codesigned or notarized.
 - Windows `.exe` / NSIS installer is not signed with an EV certificate.
@@ -59,7 +59,7 @@ this policy and [release workflow](./release-workflow.md).
 
 ## Auto Update Runtime
 
-Galley checks for app updates on startup and exposes the current update state in
+Sirius checks for app updates on startup and exposes the current update state in
 Settings -> About / Runtime. Update delivery is enabled only for builds that
 provide both compile-time variables:
 
@@ -69,7 +69,7 @@ provide both compile-time variables:
 Current stable endpoint:
 
 ```text
-https://raw.githubusercontent.com/wangjc683/galley/galley-update-channel/updates/stable/latest.json
+https://raw.githubusercontent.com/wangjc683/sirius/galley-update-channel/updates/stable/latest.json
 ```
 
 `updates/beta/latest.json` is kept as a legacy alias for builds compiled before
@@ -78,25 +78,25 @@ the stable channel cutover.
 Without both values, the app reports that this build is not connected to an
 update channel and local development keeps working. This is intentional: Tauri
 updater package verification is mandatory and should not be bypassed just
-because Galley itself is still unsigned at the OS level.
+because Sirius itself is still unsigned at the OS level.
 
 Update installation is task-protected. If any session is actively running,
-Galley may remember that an update is available, but it will not download,
+Sirius may remember that an update is available, but it will not download,
 install, or relaunch for that update until the session is idle. This avoids
 turning a background maintenance action into a lost-task event.
 
 ## Background Mode
 
-Galley runs in Background Mode by default on macOS and Windows. Closing the
-main window hides the window; it does not quit the app or shut down Galley Core.
+Sirius runs in Background Mode by default on macOS and Windows. Closing the
+main window hides the window; it does not quit the app or shut down Sirius Core.
 This keeps local socket access alive for the CLI, Supervisor automation, and
 external IM / agent frontends while the desktop window is out of the way.
 
 The first time the user closes the window on a device (2026-07-18, replacing
-the earlier one-time native info dialog), Galley does not hide. The Rust close
+the earlier one-time native info dialog), Sirius does not hide. The Rust close
 handler keeps the window visible and emits `first-close-requested`; the GUI
 renders the in-app FirstCloseDialog asking what closing should mean — "keep
-running in background" (primary, recommended) or "quit Galley". The verdict is
+running in background" (primary, recommended) or "quit Sirius". The verdict is
 reported back via the `resolve_first_close` command, which records the choice,
 writes it into the `keep_in_background_on_close` behavior (Settings → General
 owns it from then on), and executes the hide or the true-quit path. Dismissing
@@ -117,30 +117,30 @@ and the window simply stays open; the next close attempt asks again.
 Platform behavior:
 
 - macOS: window close and `Cmd+W` hide the main window. The Dock icon remains,
-  and a right-side menu bar status item can reopen or hide Galley.
-- Windows: the window close button and `Alt+F4` hide Galley to the system tray.
-  The tray menu can reopen or hide Galley.
+  and a right-side menu bar status item can reopen or hide Sirius.
+- Windows: the window close button and `Alt+F4` hide Sirius to the system tray.
+  The tray menu can reopen or hide Sirius.
 
 True application exit is explicit:
 
-- The tray / status item exposes `Quit Galley`.
-- macOS also exposes `Quit Galley` from the app menu with `Cmd+Q`.
+- The tray / status item exposes `Quit Sirius`.
+- macOS also exposes `Quit Sirius` from the app menu with `Cmd+Q`.
 - If any Agent task is running, true quit asks for confirmation before shutting
   down the app and interrupting active work.
 
-The tray / status item provides the small set of actions useful while Galley is
+The tray / status item provides the small set of actions useful while Sirius is
 running in the background:
 
-- `Open Galley` / `Hide Galley`: mirror the current simple window state.
-- `New Chat`: reopen Galley and start a new conversation.
-- `Settings`: reopen Galley and open Settings.
-- `Check for Updates...`: reopen Galley to Settings -> About and check the
+- `Open Sirius` / `Hide Sirius`: mirror the current simple window state.
+- `New Chat`: reopen Sirius and start a new conversation.
+- `Settings`: reopen Sirius and open Settings.
+- `Check for Updates...`: reopen Sirius to Settings -> About and check the
   update channel.
-- `Report an Issue…`: reopen Galley to Settings -> 报告问题, whose bug button
+- `Report an Issue…`: reopen Sirius to Settings -> 报告问题, whose bug button
   pre-fills the environment info (since 2026-10-08; before, it opened the
   GitHub template chooser with nothing filled in). The macOS Help menu item
   of the same name does the same.
-- `Quit Galley`: explicitly exit the app.
+- `Quit Sirius`: explicitly exit the app.
 
 The first version intentionally has no running badge; task state
 remains inside the main UI.
@@ -161,14 +161,14 @@ Mechanism per platform:
 
 The OS is the single source of truth. The GUI reads the plugin's
 `isEnabled()` live on every Settings visit and after every toggle; the state
-is deliberately **not** mirrored into Galley prefs. Removing the login item
-from system settings therefore shows up in Galley as "off" without any
+is deliberately **not** mirrored into Sirius prefs. Removing the login item
+from system settings therefore shows up in Sirius as "off" without any
 reconciliation logic.
 
 Login launches are silent. The registered login item carries `--autostart`;
-the setup hook reads that flag and leaves the main window hidden, so Galley
+the setup hook reads that flag and leaves the main window hidden, so Sirius
 starts straight into Background Mode (status item / tray, toggle label
-"Open Galley") with Galley Core, the local socket, and IM autostart all
+"Open Sirius") with Sirius Core, the local socket, and IM autostart all
 live. To support this without a frame flash, the main window is created
 hidden (`visible: false` in `tauri.conf.json`) and shown by the setup hook
 on every non-`--autostart` launch — any change to that show path must keep
@@ -227,17 +227,17 @@ apps read.
 
 ## Bundled Python
 
-Since v0.1.1, Galley release builds embed CPython 3.11.15 plus GenericAgent core
+Since v0.1.1, Sirius release builds embed CPython 3.11.15 plus GenericAgent core
 dependencies. Users do not need to configure Python or a venv for normal use.
 
 Runtime policy:
 
-- Managed / bundled GA must be open-and-run from Galley's own Python and
+- Managed / bundled GA must be open-and-run from Sirius's own Python and
   packaged dependencies. A release that needs the user's Python to start the
   managed runtime is not release-ready.
-- Attach / external GA also defaults to Galley's bundled Python in release
+- Attach / external GA also defaults to Sirius's bundled Python in release
   builds. This gives user-owned GenericAgent checkouts the same baseline
-  dependencies without letting Galley modify the checkout, venv, PATH, or state.
+  dependencies without letting Sirius modify the checkout, venv, PATH, or state.
 - External Python is an explicit escape hatch (`gaConfig.useExternalPython =
   true`) for user-added dependencies, unsupported upstream frontends, or users
   who deliberately want their own interpreter.
@@ -254,7 +254,7 @@ Implementation notes:
   - `python-bundled` for macOS / Linux (`bin/python3`)
   - `python-bundled-win` for Windows (`python.exe`)
 - Release gate: `scripts/check-bundled-python-managed-ga.sh` verifies that the
-  generated bundle can import `managed-ga/code` and Galley-owned runtime deps.
+  generated bundle can import `managed-ga/code` and Sirius-owned runtime deps.
 
 Bundled GenericAgent core deps are audited during baseline upgrades. See
 [GA baseline](./ga-baseline.md).
@@ -271,7 +271,7 @@ Managed / bundled GA keeps code and state separate:
   API key payloads plus the local encryption key. Generated runtime config stores
   only `apiKeyRef`, never plaintext API keys.
 
-Galley may replace the managed code payload during an app update, but it must
+Sirius may replace the managed code payload during an app update, but it must
 not overwrite managed state. Startup may create missing state directories only.
 Advanced diagnostics can show managed runtime paths, baseline commit, patch
 stack status, and generated config presence; diagnostics must never display API
@@ -281,10 +281,10 @@ Backups of Application Support are expected to restore sessions, managed GA
 state, non-secret model metadata, and encrypted managed model credentials for
 unsigned release builds.
 
-Galley's own pre-migration backup (`app.galley.backup.<utc-timestamp>/`, up to
+Sirius's own pre-migration backup (`app.galley.backup.<utc-timestamp>/`, up to
 three retained) copies the data directory except `managed-ga-state/temp/`, the
 bundled engine's scratch space. That subtree is also the only user-state
-directory Galley prunes: `temp/model_responses/model_responses_*.txt` logs are
+directory Sirius prunes: `temp/model_responses/model_responses_*.txt` logs are
 deleted at startup once older than 30 days or beyond a 500 MB total (see
 [code, state, and patches](./managed-ga-runtime/code-state-and-patches.md)).
 On Windows all of this lives under `%APPDATA%\app.galley`; the install
@@ -316,4 +316,4 @@ Windows manual smoke lives in [windows build checklist](./windows-build-checklis
 - `macOS` means the operating system. Use for platform names, system
   requirements, and release titles.
 - `Mac` means the hardware family or user device.
-- Release title example: `Galley v0.2.0`.
+- Release title example: `Sirius v0.2.0`.

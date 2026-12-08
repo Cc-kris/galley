@@ -3,7 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type { AppCopy } from "@/lib/i18n";
 
 /**
- * Thin GUI wrappers over Galley Core's scheduled-task commands
+ * Thin GUI wrappers over Sirius Core's scheduled-task commands
  * (core/src/commands/schedule.rs). Rust owns persistence and the
  * scheduler loop; the GUI is a presenter — it refetches on the
  * `scheduled-tasks:changed` event rather than mirroring state.

@@ -141,7 +141,7 @@ describe("export payloads", () => {
     const md = turnsToMarkdown(conv, meta);
     expect(md.startsWith("# 迁移报错排查")).toBe(true);
     expect(md).toContain("## 你");
-    expect(md).toContain("## Galley");
+    expect(md).toContain("## Sirius");
     expect(md).toContain("## 系统");
     expect(md).toContain("file_read");
     expect(md).toContain("原因是迁移文件没加进 db_migrations。");
@@ -290,7 +290,7 @@ describe("acceptance 2: markdown structure", () => {
     expect(md.startsWith("# 迁移报错排查")).toBe(true);
     // 正文
     expect(md).toContain("帮我看下这段代码");
-    expect(md).toContain("## Galley");
+    expect(md).toContain("## Sirius");
     // 代码块
     expect(md).toContain("```ts");
     expect(md).toContain("const x = 1;");
@@ -406,7 +406,7 @@ describe("acceptance 5: the export flow", () => {
   });
 });
 
-describe("auto plan: the model decides, Galley only relays", () => {
+describe("auto plan: the model decides, Sirius only relays", () => {
   // A request that chains several steps together. The user never says
   // "plan". The judgement moved to the model (it answers with an `ultraplan`
   // fence the composer turns into a card), so nothing here may intercept the
@@ -433,7 +433,7 @@ describe("auto plan: the model decides, Galley only relays", () => {
   });
 
   it("still honours an explicit request, switch or not", () => {
-    // The switch governs Galley's own initiative, never the user's.
+    // The switch governs Sirius's own initiative, never the user's.
     for (const autoPlanEnabled of [true, false]) {
       const h = handlers({ autoPlanEnabled });
       dispatchLocalCommand("帮我规划一下把图片上传改成拖拽", h);

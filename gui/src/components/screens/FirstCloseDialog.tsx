@@ -27,7 +27,7 @@ interface FirstCloseDialogProps {
  * explaining after the fact. This turns the one-time interruption
  * into the moment the `keep_in_background_on_close` preference gets
  * its value: teaching (what Background Mode does for you) and
- * decision (keep it?) in a single surface, in Galley's own visual
+ * decision (keep it?) in a single surface, in Sirius's own visual
  * language.
  *
  * Unlike a forced-choice dialog this one is dismissable: Esc / overlay

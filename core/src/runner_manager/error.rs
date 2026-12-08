@@ -31,7 +31,7 @@ pub enum RunnerSpawnError {
     /// validate exhaustively here — Python `import agentmain` will be the
     /// authoritative check — but the path itself has to be a directory.
     GaPathInvalid { detail: String },
-    /// Galley's managed GA code/state layout is incomplete or inconsistent.
+    /// Sirius's managed GA code/state layout is incomplete or inconsistent.
     ManagedRuntimeInvalid { detail: String },
     /// Managed runtime was selected but no model credential can be used.
     ManagedModelNotConfigured { detail: String },

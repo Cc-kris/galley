@@ -1,6 +1,6 @@
-# Galley 文案与语言规范
+# Sirius 文案与语言规范
 
-> 这是 Galley 本地化与 UI 文案的工作草案。目标不是机械翻译，而是让中文和英文各自都像原生产品文案。
+> 这是 Sirius 本地化与 UI 文案的工作草案。目标不是机械翻译，而是让中文和英文各自都像原生产品文案。
 
 ## 状态
 
@@ -11,7 +11,7 @@
 
 ## 核心原则
 
-Galley 应该有两套原生文案系统，而不是一套 source string 加一层机械翻译。
+Sirius 应该有两套原生文案系统，而不是一套 source string 加一层机械翻译。
 
 - 中文版要像中文产品，不要像英文逐字翻译。
 - 英文版要像英文产品，不要像中文版逐字翻译。
@@ -152,7 +152,7 @@ About
 页头与跨页引用（2026-10-07 JC 裁）：
 
 - 中文版页头标题用中文 tab 名，与侧栏主标签同字：通用、运行环境、模型、
-  智能体接入、聊天软件、浏览器控制、快捷键、报告问题。关于页保留 `Galley`
+  智能体接入、聊天软件、浏览器控制、快捷键、报告问题。关于页保留 `Sirius`
   字标。英文版页头不变，仍是英文 tab 名（报告问题页是 `Report an Issue`）。
 - 页头标题取 locale 的 `settings.tabs.*.title`（报告问题页取
   `settings.feedback.title`），不在各页按语言分支。
@@ -179,7 +179,7 @@ Section 标签（2026-10-07 JC 裁）：
 
 | 词 | 规则 |
 |---|---|
-| `Galley` | 品牌名，永远保留 |
+| `Sirius` | 品牌名，永远保留 |
 | `GenericAgent` | 正式说明、首次接触、Onboarding、About、Runtime 中保留全称 |
 | `GA` | 紧凑状态、重复标签、路径、短 UI 中使用缩写 |
 | `Agent` | 外部操作者 / 生态角色，保留英文；不要翻成「代理」 |
@@ -193,7 +193,7 @@ Section 标签（2026-10-07 JC 裁）：
 | `API Key` | 字段名保留（「API Key」「获取 API Key」「401 未授权：API Key 不正确」）；正文、提示、按钮一律说「密钥」，同一句里不混用「Key」（2026-10-08 起）。「凭证」只用于 ChatGPT / Codex 登录这类没有密钥的鉴权，徽标写「需要登录」 |
 | `LLM` | 界面一律说「模型」，紧凑控件也不例外（2026-10-03 JC 裁，此前「紧凑控件可保留」）；只在外置 GA 的技术语境保留，如 Health Check「mykey.py 存在」的副标签「LLM 配置文件」 |
 | 模型 / 服务品牌 | OpenAI、Anthropic、Claude、GPT、DeepSeek、Kimi、GLM、MiniMax、OpenRouter、SiliconFlow、Xiaomi MiMo 等保留 |
-| `galley` | 命令名，保留并用 inline code |
+| `sirius` | 命令名，保留并用 inline code |
 | 文件 / 目录名 | `agentmain.py`、`mykey.py`、`.venv`、`memory/`、`assets/` 等保留 |
 | Tool id | `file_patch`、`code_run`、`start_long_term_update` 等保留，但旁边要有中文解释 |
 
@@ -217,7 +217,7 @@ Section 标签（2026-10-07 JC 裁）：
 
 ## 内核 / Engine（managed 引擎的用户可见称谓）
 
-2026-07-03 定位决策（Galley = 独立产品，基于 GenericAgent 二次开发）后的
+2026-07-03 定位决策（Sirius = 独立产品，基于 GenericAgent 二次开发）后的
 术语规则：
 
 - **managed（内置运行时）语境**的用户可见文案，指到引擎组件时用
@@ -226,7 +226,7 @@ Section 标签（2026-10-07 JC 裁）：
   `内核 b1e173dc · 2026-06-29`。中文用户对「XX 基于 Chromium 内核」有
   现成心智——独立产品 + 诚实交代引擎。
 - **attach 语境**（接入 / 检查用户自己的 GA）保留 `GA` / `GenericAgent`
-  ——那条流程的主题就是用户的 GA，改名反而不诚实。「Galley 不修改你的
+  ——那条流程的主题就是用户的 GA，改名反而不诚实。「Sirius 不修改你的
   GA」承诺留在 attach 流程内。
 - **上游 credit**（About origin story、GenericAgent 上游链接）与教程 /
   技术文档保留 `GenericAgent` 全称。
@@ -238,14 +238,14 @@ Section 标签（2026-10-07 JC 裁）：
 
 `Agent` 和 `AI` 不等价。
 
-当文案指向一个能通过 SOP / CLI / API 检查、创建、管理、自动化 Galley 的外部操作者时，用 `Agent`。
+当文案指向一个能通过 SOP / CLI / API 检查、创建、管理、自动化 Sirius 的外部操作者时，用 `Agent`。
 
 示例：
 
 - `Agent`
 - `Agent SOP`
 - `Agent API`
-- `让 Agent 接管和操作 Galley`
+- `让 Agent 接管和操作 Sirius`
 
 当文案指向用户日常感知里的回复方、被通知方、对话对象时，用 `AI`。
 
@@ -282,27 +282,27 @@ Section 标签（2026-10-07 JC 裁）：
 | 区域 | 方向 |
 |---|---|
 | 左侧 tab | 中文主标签 + 小号英文副标签（2026-09-16 起） |
-| 页头标题 | 中文 tab 名，与侧栏主标签同字（2026-10-07 起）；关于页保留 `Galley` 字标 |
+| 页头标题 | 中文 tab 名，与侧栏主标签同字（2026-10-07 起）；关于页保留 `Sirius` 字标 |
 | 页头副标题 | 句末不加句号 |
 | Section 标签 | 中文，不强制大写、不加字距（2026-10-07 起） |
 | 通用 subtitle | `外观、语言与应用行为` |
-| 运行环境 subtitle | `选择用哪个内核运行，排查运行问题`（2026-10-08 起，此前 `Galley 的运行环境` 与标题同义；仍守 2026-07-03 内核规则：managed 语境不出现 GA） |
+| 运行环境 subtitle | `选择用哪个内核运行，排查运行问题`（2026-10-08 起，此前 `Sirius 的运行环境` 与标题同义；仍守 2026-07-03 内核规则：managed 语境不出现 GA） |
 | 运行环境 section | `运行模式`（此前 `Runtime Mode`） |
 | Health Check 字段标签 | 保留 `Health Check` |
 | Health Check button | `跑一次 Health Check` |
-| 模型 subtitle | `为 Galley 配置模型服务商和模型` |
-| 智能体接入 subtitle | `把 Galley 交给本地 Agent 调度` |
-| 智能体接入 section | `Supervisor SOP`（此前 `Galley Supervisor SOP`）；2026-10-08 起中文 UI 正文、提示也一律写 `Supervisor SOP`（05-27「只用一个名字」在中文里落成短名），英文 UI 保留 `Galley Supervisor SOP`，被复制的文档本身不改名 |
+| 模型 subtitle | `为 Sirius 配置模型服务商和模型` |
+| 智能体接入 subtitle | `把 Sirius 交给本地 Agent 调度` |
+| 智能体接入 section | `Supervisor SOP`（此前 `Sirius Supervisor SOP`）；2026-10-08 起中文 UI 正文、提示也一律写 `Supervisor SOP`（05-27「只用一个名字」在中文里落成短名），英文 UI 保留 `Sirius Supervisor SOP`，被复制的文档本身不改名 |
 | 智能体接入正文 | session / sessions / Project / repo 在中文 UI 写「对话 / 项目 / 仓库」，例句也不例外（Agent 拿到 SOP 后能对上）；`Goal` 保留；`Discovery file` 写「CLI 路径文件」（2026-10-08 起） |
-| 聊天软件 subtitle | `在聊天软件里和 Galley 对话` |
+| 聊天软件 subtitle | `在聊天软件里和 Sirius 对话` |
 | 聊天软件正文 | 四个渠道同一套词与句式（2026-10-08 起）：运行中且已绑定「已接入」，飞书运行中未绑定「服务已启动」；配好后暂停「已暂停 / 已暂停接收{平台}消息。/ 恢复接收」；保存按钮只写「保存」，不说「凭证」；安全说明一个模板 +「其他人（{平台场景}）」插槽；解除接入确认写全删什么（凭据、绑定、接回的对话） |
-| 浏览器控制 subtitle | `让 Galley 读取和操作你的浏览器，并沿用你的登录态` |
-| 浏览器控制正文 | Galley 自己的东西叫「插件」（Galley 插件、还没检测到插件）；「扩展页」「扩展管理页」「加载已解压的扩展程序」「开发者模式」是浏览器自己的页面与按钮名，照浏览器写。探测动作只叫「测试连接」（2026-10-08 起，此前还有「重新测试」「重新检测」） |
+| 浏览器控制 subtitle | `让 Sirius 读取和操作你的浏览器，并沿用你的登录态` |
+| 浏览器控制正文 | Sirius 自己的东西叫「插件」（Sirius 插件、还没检测到插件）；「扩展页」「扩展管理页」「加载已解压的扩展程序」「开发者模式」是浏览器自己的页面与按钮名，照浏览器写。探测动作只叫「测试连接」（2026-10-08 起，此前还有「重新测试」「重新检测」） |
 | 快捷键 subtitle | `目前只能查看，暂不支持自定义`（2026-10-08 起，此前 `键盘快捷键` 与标题同义） |
 | 快捷键 section | `导航`、`输入框`、`对话`、`浮层`（此前英文 `Navigation` / `Conversation` / `Overlays`） |
 | 快捷键正文 | 行文案与全局同名：`⌘K` 写「搜索 / 命令面板」（侧栏叫「搜索」），`⌘N` 写「新对话」（此前「新建对话」）（2026-10-08 起） |
 | 报告问题 subtitle | `把 Bug 或建议提交到 GitHub` |
-| 更新状态 | 版本号写进说明行：`发现新版本 vX`、`vX 已下载，重启 Galley 后生效`；动作词统一「下载更新」，不写「准备更新」；dev 构建写「开发版」（此前 `Dev 构建`）（2026-10-08 起） |
+| 更新状态 | 版本号写进说明行：`发现新版本 vX`、`vX 已下载，重启 Sirius 后生效`；动作词统一「下载更新」，不写「准备更新」；dev 构建写「开发版」（此前 `Dev 构建`）（2026-10-08 起） |
 | 关于 subtitle | `极简 harness 的本地全能 AI 助手`（2026-10-07 起与 GitHub 仓库 About 的中文句同字，此前 `开源的本地 Agent 工作台`；`harness` 是品牌 tagline 用语，保留英文）；section `链接`（此前 `Links`） |
 
 ### 命令面板
@@ -323,7 +323,7 @@ Section 标签（2026-10-07 JC 裁）：
 
 1. 按 UI 区域出英文稿，不按代码字符串顺序。
 2. 英文版按英文产品语气重写，不逐字翻译中文。
-3. Galley 英文语气：local-first、准确、克制、偏操作型。
+3. Sirius 英文语气：local-first、准确、克制、偏操作型。
 4. 避免 SaaS marketing 腔。
 5. 英文 copy review 通过后，再进入 i18n dictionary 实现。
 

@@ -1,9 +1,9 @@
-//! Galley Core's local socket transport (Unix domain socket on macOS/Linux,
+//! Sirius Core's local socket transport (Unix domain socket on macOS/Linux,
 //! Windows named pipe on Windows).
 //!
 //! ## Purpose
 //!
-//! The transport that lets CLI clients talk to a running Galley Core process.
+//! The transport that lets CLI clients talk to a running Sirius Core process.
 //! From B2 M4 onward, `galley session send <id> "..."` opens this socket and
 //! sends a typed command; Rust dispatches via [`crate::api::GalleyApi`]
 //! (same trait Tauri commands use, per [invariants.md §I5]).
@@ -13,12 +13,12 @@
 //!
 //! ## Localhost only
 //!
-//! Per [AGENTS.md § Localhost Only](../../AGENTS.md), Galley Core never
+//! Per [AGENTS.md § Localhost Only](../../AGENTS.md), Sirius Core never
 //! binds TCP. Filesystem permissions on the socket file (0600 on Unix,
 //! user-scoped pipe namespace on Windows) are the only access control —
 //! no tokens, no TLS, no auth layer. Remote access (e.g. supervisor agents
 //! on the same machine) goes through this localhost socket; cross-machine
-//! access goes through GA's IM frontends + Galley CLI on the host machine.
+//! access goes through GA's IM frontends + Sirius CLI on the host machine.
 //!
 //! ## Protocol
 //!
@@ -41,7 +41,7 @@
 //! ## Race detection at startup
 //!
 //! Two cases:
-//!   - **another Galley instance running**: try-connect succeeds → log a
+//!   - **another Sirius instance running**: try-connect succeeds → log a
 //!     diagnostic, ask it to show its main window, then return a guard
 //!     that lets the duplicate startup exit before it creates background
 //!     work. The other instance owns the socket; we don't fight it.
@@ -173,7 +173,7 @@ extern "C" {
 }
 
 /// Start the listener. Spawns a tokio task that owns the listener for the
-/// app's lifetime. Idempotent at startup boundary — if another Galley
+/// app's lifetime. Idempotent at startup boundary — if another Sirius
 /// instance is already bound, logs + returns without crashing.
 ///
 /// `manager`: shared reference to the RunnerManager. Cloned into the
@@ -200,7 +200,7 @@ pub async fn start(
             match timeout(Duration::from_millis(200), UnixStream::connect(&path)).await {
                 Ok(Ok(mut stream)) => {
                     eprintln!(
-                        "[socket] another Galley instance is bound to {} — \
+                        "[socket] another Sirius instance is bound to {} — \
                          not starting a second listener",
                         path.display()
                     );
@@ -224,7 +224,7 @@ pub async fn start(
                 Err(_) => {
                     eprintln!(
                         "[socket] probing {} timed out — assuming another \
-                         Galley instance is busy and not starting a duplicate listener",
+                         Sirius instance is busy and not starting a duplicate listener",
                         path.display()
                     );
                     return Ok(SocketGuard::another_instance());
@@ -240,14 +240,14 @@ pub async fn start(
             .ok_or_else(|| std::io::Error::other("named pipe path not UTF-8"))?;
         // ERROR_PIPE_BUSY means every server instance is momentarily
         // taken — an owner EXISTS. Treating it as "no instance" (the
-        // old behavior for any open error) let a second full Galley run
+        // old behavior for any open error) let a second full Sirius run
         // against the same DB. Retry briefly to deliver the activation
         // request; if it stays busy, still yield to the owner.
         for attempt in 0..5 {
             match ClientOptions::new().open(path_str) {
                 Ok(mut stream) => {
                     eprintln!(
-                        "[socket] another Galley instance is bound to {} — \
+                        "[socket] another Sirius instance is bound to {} — \
                          not starting a second listener",
                         path.display()
                     );
@@ -257,7 +257,7 @@ pub async fn start(
                 Err(e) if e.raw_os_error() == Some(WIN_ERROR_PIPE_BUSY) => {
                     if attempt == 4 {
                         eprintln!(
-                            "[socket] {} stayed busy — another Galley instance \
+                            "[socket] {} stayed busy — another Sirius instance \
                              owns it; yielding without activation",
                             path.display()
                         );
@@ -292,11 +292,11 @@ pub async fn start(
             // Windows: first_pipe_instance(true) fails with ACCESS_DENIED
             // when the pipe already exists — another instance raced past
             // the probe above. Yield (the duplicate app exits) instead of
-            // running a second full Galley against the same DB.
+            // running a second full Sirius against the same DB.
             #[cfg(windows)]
             if e.raw_os_error() == Some(WIN_ERROR_ACCESS_DENIED) {
                 eprintln!(
-                    "[socket] {} is already owned by another Galley instance \
+                    "[socket] {} is already owned by another Sirius instance \
                      (bind: {e}) — yielding",
                     path.display()
                 );
@@ -307,9 +307,9 @@ pub async fn start(
                 path.display(),
                 e
             );
-            // We don't error here — bind failure shouldn't kill Galley
+            // We don't error here — bind failure shouldn't kill Sirius
             // Core. The CLI will just see a connection refusal and
-            // report exit 4 (db_unavailable / "Galley Core not running").
+            // report exit 4 (db_unavailable / "Sirius Core not running").
             Ok(SocketGuard::unavailable())
         }
     }
@@ -775,7 +775,7 @@ impl SocketGuard {
     }
 
     /// True when startup found or conservatively assumed an already-running
-    /// Galley instance. When possible, the existing instance has also been
+    /// Sirius instance. When possible, the existing instance has also been
     /// sent an activation request. The duplicate app should exit before
     /// starting background services.
     pub fn another_instance_is_active(&self) -> bool {

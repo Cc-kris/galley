@@ -2,6 +2,7 @@ import {
   ArrowClockwise,
   DotsThree,
   FolderOpen,
+  PencilSimple,
   X,
 } from "@phosphor-icons/react";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -32,6 +33,7 @@ import { HtmlPreview } from "@/components/conversation/reading/HtmlPreview";
 import { ImagePreview } from "@/components/conversation/reading/ImagePreview";
 import { PanelNotice } from "@/components/conversation/reading/PanelNotice";
 import { ReadingPanelHeader } from "@/components/conversation/reading/ReadingPanelHeader";
+import { SourceEditor } from "@/components/conversation/reading/SourceEditor";
 import { TextPreview } from "@/components/conversation/reading/TextPreview";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import {
@@ -48,6 +50,11 @@ import {
 } from "@/lib/local-file-path";
 import { GitReviewContext } from "@/lib/git-review";
 import { HiveBoardContext, listHiveInstances } from "@/lib/hive-board";
+import {
+  countRunningBound,
+  readBindings,
+} from "@/lib/hive-binding";
+import { ReadingPanelContext } from "@/lib/reading-panel-control";
 import {
   LocalFilesContext,
   accessLocalFile,
@@ -126,6 +133,9 @@ export function LocalFileWorkspace({
   // mostly code); their panel offers a source ⇄ display toggle. Reset on
   // every fresh open so a file always starts readable as code.
   const [htmlDisplay, setHtmlDisplay] = useState(false);
+  // Source view doubles as an editor when the user asks for it. Off by
+  // default: opening a file to read it should not put a caret in it.
+  const [editing, setEditing] = useState(false);
   const [review, setReview] = useState<{
     path?: string;
     id: number;
@@ -157,9 +167,38 @@ export function LocalFileWorkspace({
     );
   }, []);
   const [wide, setWide] = useState(false);
-  const [hiveOpen, setHiveOpen] = useState(false);
+  // The group chat is per conversation, not per window: A and B each keep
+  // their own board, and switching from one to the other must not carry the
+  // board across (nor its history — the pane is re-keyed by session). The
+  // map is the record, `hiveOpen` the value for the session on screen now.
+  const [hiveOpenBySession, setHiveOpenBySession] = useState<
+    Record<string, boolean>
+  >({});
+  const hiveScope = sessionId ?? "";
+  const hiveOpen = hiveOpenBySession[hiveScope] ?? false;
+  const setHiveOpen = useCallback(
+    (open: boolean) => {
+      setHiveOpenBySession((current) =>
+        current[hiveScope] === open ? current : { ...current, [hiveScope]: open },
+      );
+    },
+    [hiveScope],
+  );
   const [hiveActiveCount, setHiveActiveCount] = useState(0);
-  const panelOpen = preview !== null || review !== null || hiveOpen;
+  // The top bar's "浏览器" entry reopens whatever this conversation last had
+  // in the panel. Kept per session for the same reason the group chat is:
+  // switching conversations must not point the entry at another file.
+  const sessionScope = sessionId ?? "";
+  const [lastPathBySession, setLastPathBySession] = useState<
+    Record<string, string>
+  >({});
+  const lastPath = lastPathBySession[sessionScope] ?? null;
+  // The bar's "浏览器" entry has no availability gate any more: pressing it
+  // in a conversation that never showed a file opens the pane on its empty
+  // state (which says exactly that) instead of doing nothing.
+  const [emptyReading, setEmptyReading] = useState(false);
+  const panelOpen =
+    preview !== null || review !== null || hiveOpen || emptyReading;
   const split = wide && panelOpen;
   const groupRef = useGroupRef();
   const { defaultLayout, onLayoutChanged } = useDefaultLayout({
@@ -210,12 +249,13 @@ export function LocalFileWorkspace({
     setPreview(null);
     setReview(null);
     setHiveOpen(false);
+    setEmptyReading(false);
     const source = origin.current;
     requestAnimationFrame(() => {
       if (generation.current === ticket && source?.isConnected)
         source.focus({ preventScroll: true });
     });
-  }, []);
+  }, [setHiveOpen]);
 
   // Escape closes the wide pane from anywhere that is not a text field
   // — the pane only had it while focused, so Esc from the Composer did
@@ -247,13 +287,14 @@ export function LocalFileWorkspace({
       if (source && !pane.current?.contains(source)) origin.current = source;
       setPreview(null);
       setHiveOpen(false);
+      setEmptyReading(false);
       setReview({
         path: path ?? repository ?? repositoryHint,
         id: generation.current,
         split: false,
       });
     },
-    [repository, repositoryHint],
+    [repository, repositoryHint, setHiveOpen],
   );
 
   const openHive = useCallback((source?: HTMLElement) => {
@@ -262,17 +303,20 @@ export function LocalFileWorkspace({
     if (source && !pane.current?.contains(source)) origin.current = source;
     setPreview(null);
     setReview(null);
+    setEmptyReading(false);
     setHiveOpen(true);
-  }, []);
+  }, [setHiveOpen]);
 
   useEffect(() => {
     let cancelled = false;
     const poll = async () => {
       try {
         const list = await listHiveInstances();
-        if (!cancelled) {
-          setHiveActiveCount(list.filter((item) => item.running).length);
-        }
+        if (cancelled) return;
+        // The badge is per conversation: a chat that never bound an instance
+        // shows no dot, whatever else this machine happens to be running.
+        const bindings = readBindings(window.localStorage);
+        setHiveActiveCount(countRunningBound(list, bindings, sessionId));
       } catch {
         // Best-effort badge polling; keep previous count on transient error.
       }
@@ -283,7 +327,7 @@ export function LocalFileWorkspace({
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, []);
+  }, [sessionId]);
 
   const hiveControl = useMemo(
     () => ({
@@ -365,8 +409,12 @@ export function LocalFileWorkspace({
       const ticket = ++generation.current;
       if (source && !pane.current?.contains(source)) origin.current = source;
       currentPath.current = path;
+      setLastPathBySession((current) =>
+        current[sessionScope] === path ? current : { ...current, [sessionScope]: path },
+      );
       setReview(null);
       setHiveOpen(false);
+      setEmptyReading(false);
       if (!refresh) scroll.current = 0;
       if (!refresh) setHtmlDisplay(false);
       setPreview({ sessionId, path, kind: expected, content: null, error: null });
@@ -396,8 +444,25 @@ export function LocalFileWorkspace({
         setPreview({ sessionId, path, kind: expected, content: null, error });
       }
     },
-    [close, copy, sessionId],
+    [close, copy, sessionId, sessionScope, setHiveOpen],
   );
+  const readingControl = useMemo(
+    () => ({
+      isOpen: panelOpen,
+      lastPath,
+      toggle: (source: HTMLElement) => {
+        if (panelOpen) {
+          close();
+        } else if (lastPath) {
+          void load(lastPath, source);
+        } else {
+          setEmptyReading(true);
+        }
+      },
+    }),
+    [panelOpen, lastPath, close, load],
+  );
+
   const activate = useCallback(
     (path: string, source: HTMLElement) => {
       void load(path, source);
@@ -429,6 +494,16 @@ export function LocalFileWorkspace({
                 ]}
                 onValueChange={(mode) => setHtmlDisplay(mode === "display")}
               />
+            )}
+            {preview.kind === "text" && !(isHtmlPath(preview.path) && htmlDisplay) && (
+              <IconButton
+                ariaLabel={copy.localFiles.edit}
+                aria-pressed={editing}
+                className={editing ? "text-brand" : undefined}
+                onClick={() => setEditing((current) => !current)}
+              >
+                <PencilSimple size={16} weight="thin" />
+              </IconButton>
             )}
             <IconButton
               ariaLabel={copy.localFiles.locate}
@@ -499,7 +574,12 @@ export function LocalFileWorkspace({
           <PanelNotice kind="loading">{copy.hiveBoard.loading}</PanelNotice>
         }
       >
-        <HiveBoardPane close={close} onInstancesChange={setHiveActiveCount} />
+        <HiveBoardPane
+          key={hiveScope}
+          sessionId={sessionId}
+          close={close}
+          onInstancesChange={setHiveActiveCount}
+        />
       </Suspense>
     ) : review ? (
       <Suspense
@@ -520,6 +600,8 @@ export function LocalFileWorkspace({
           close={close}
         />
       </Suspense>
+    ) : emptyReading && preview === null && review === null ? (
+      <PanelNotice kind="empty">{copy.localFiles.noFileOpen}</PanelNotice>
     ) : (
       preview && (
         <>
@@ -547,6 +629,19 @@ export function LocalFileWorkspace({
               <PanelNotice kind="info">{copy.localFiles.empty}</PanelNotice>
             ) : preview.kind === "text" && isHtmlPath(preview.path) && htmlDisplay ? (
               <HtmlPreview source={preview.content} />
+            ) : preview.kind === "text" && editing ? (
+              <SourceEditor
+                key={`${preview.path}\u0000${preview.content.length}`}
+                path={preview.path}
+                content={preview.content}
+                onSaved={(next) =>
+                  setPreview((current: Preview | null) =>
+                    current && current.path === preview.path
+                      ? { ...current, content: next }
+                      : current,
+                  )
+                }
+              />
             ) : preview.kind === "text" ? (
               <TextPreview path={preview.path} content={preview.content} />
             ) : (
@@ -568,6 +663,7 @@ export function LocalFileWorkspace({
     <LocalFilesContext.Provider value={activate}>
       <GitReviewContext.Provider value={reviewControl}>
         <HiveBoardContext.Provider value={hiveControl}>
+          <ReadingPanelContext.Provider value={readingControl}>
           {mainHeader}
         <div
           ref={container}
@@ -648,7 +744,9 @@ export function LocalFileWorkspace({
                           ? copy.hiveBoard.title
                           : review
                             ? copy.gitReview.title
-                            : `${copy.localFiles.previewTitle}: ${fileName(preview!.path)}`}
+                            : preview
+                              ? `${copy.localFiles.previewTitle}: ${fileName(preview.path)}`
+                              : copy.localFiles.previewTitle}
                       </Dialog.Title>
                       {body(<DialogCloseButton />)}
                     </Dialog.Content>
@@ -657,6 +755,7 @@ export function LocalFileWorkspace({
               ))}
           </Group>
         </div>
+          </ReadingPanelContext.Provider>
         </HiveBoardContext.Provider>
       </GitReviewContext.Provider>
     </LocalFilesContext.Provider>

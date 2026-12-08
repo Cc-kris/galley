@@ -540,7 +540,7 @@ function AdvancedNumberField({
     const clamped = Math.max(min, next);
     if (clamped !== value) onChange(clamped);
   };
-  // Galley's Buttons keep focus where it is on mouse press
+  // Sirius's Buttons keep focus where it is on mouse press
   // (`preventMouseFocus`), so pressing 「保存模型」 or 「恢复推荐值」
   // right after typing never blurs this input — the save would read
   // the old value and the stale draft would land on a later blur.

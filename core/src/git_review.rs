@@ -636,7 +636,7 @@ mod tests {
         fn new() -> Self {
             let repo = Self(tempfile::tempdir().unwrap());
             repo.run(&["init", "-b", "main"]);
-            repo.run(&["config", "user.name", "Galley Test"]);
+            repo.run(&["config", "user.name", "Sirius Test"]);
             repo.run(&["config", "user.email", "test@example.invalid"]);
             repo.run(&["config", "commit.gpgsign", "false"]);
             repo
@@ -703,7 +703,7 @@ mod tests {
         .unwrap();
         assert_eq!(commits.len(), 2);
         assert_eq!(commits[0].subject, "fixture");
-        assert_eq!(commits[0].author, "Galley Test");
+        assert_eq!(commits[0].author, "Sirius Test");
         assert!(commits[0].authored_at.contains('T'));
         let first = &commits[1].id;
 

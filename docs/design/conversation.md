@@ -1,6 +1,6 @@
 # Conversation 主区与 Composer
 
-> Galley 设计系统 · 原 DESIGN.md §4.3–§4.4 与 §7（2026-07-04 拆分）：turn 结构、Goal 章节框、Markdown / 代码块渲染、滚动与流式行为、Composer、Empty State。
+> Sirius 设计系统 · 原 DESIGN.md §4.3–§4.4 与 §7（2026-07-04 拆分）：turn 结构、Goal 章节框、Markdown / 代码块渲染、滚动与流式行为、Composer、Empty State。
 
 ### 4.3 Conversation 主区
 
@@ -31,7 +31,7 @@
 
 **用户在容器里、助手是散文**（2026-09-17 起）。这是用户在 Claude.ai / ChatGPT / Codex 里早已习得的心智，也是我们两个设计源头之一（Claude.ai）自己的形态。它不是 IM：IM 是**双侧**气泡加右对齐，我们只借单侧容器，助手回复保持纯散文无底色，"提问（色块锚）→ AI 回复（要读的内容）" 的层次不变。
 
-**不要 right-align**——右对齐是 IM 里唯一会破坏「一份文档一个阅读左缘」的零件：760px 栏里用户的话靠右、Composer 满宽左起、agent 散文左起，眼睛要两边跳，且气泡右缘会与 Question Rail 的点挤在一起。**不要边框、不要投影**——content 是纸、chrome 是材质（2026-08-21），投影在 Galley 是控件语汇，平涂是气泡不滑向卡片的那道线。**不要小尾巴**——纯 IM 装饰。
+**不要 right-align**——右对齐是 IM 里唯一会破坏「一份文档一个阅读左缘」的零件：760px 栏里用户的话靠右、Composer 满宽左起、agent 散文左起，眼睛要两边跳，且气泡右缘会与 Question Rail 的点挤在一起。**不要边框、不要投影**——content 是纸、chrome 是材质（2026-08-21），投影在 Sirius 是控件语汇，平涂是气泡不滑向卡片的那道线。**不要小尾巴**——纯 IM 装饰。
 
 长对话里气泡是用户**回找自己提问**的主视觉锚（08-06 A/B 证明色彩面积是滚动扫视真正依赖的信号，容器的色域比逐行笔触只多不少），也是 submit 置顶、Question Rail、`data-role` 的锚对象。
 
@@ -114,7 +114,7 @@
 
 #### Goal 叙述 callout（SystemMessageBubble `variant="goal"`，legacy）
 
-Goal v1 时 Galley 在 master 线程里讲述 run 进展的旁白（system row）。**goal v2（2026-09-16）不再写叙述行**——续跑提示是 internal 行，线程里只有目标行、普通 agent 步和两端的标记；此变体只为渲染升级前的历史线程保留。当年的降权决策仍是它的形态：一条细 brand 左规线（`border-l-[3px] border-brand-strong/30` + `pl-4`，无底色）+ 一个无字的小 `Target` 图标（thin 11px），正文 `[&_p]/[&_li]` 降到 `text-ink-soft`；「Galley」不逐条显示，归属挂在图标的 `aria-label`；连续叙述簇只在首条显示图标（`annotateGoalThread` 的 `narrationLeading`）。
+Goal v1 时 Sirius 在 master 线程里讲述 run 进展的旁白（system row）。**goal v2（2026-09-16）不再写叙述行**——续跑提示是 internal 行，线程里只有目标行、普通 agent 步和两端的标记；此变体只为渲染升级前的历史线程保留。当年的降权决策仍是它的形态：一条细 brand 左规线（`border-l-[3px] border-brand-strong/30` + `pl-4`，无底色）+ 一个无字的小 `Target` 图标（thin 11px），正文 `[&_p]/[&_li]` 降到 `text-ink-soft`；「Sirius」不逐条显示，归属挂在图标的 `aria-label`；连续叙述簇只在首条显示图标（`annotateGoalThread` 的 `narrationLeading`）。
 
 #### Goal run = 线程内插曲（章节框）
 
@@ -123,7 +123,7 @@ Goal v1 时 Galley 在 master 线程里讲述 run 进展的旁白（system row�
 - **委派标记（`GoalCommissionMarker`）= objective user message 的加冠版**：它本就是用户在 Goal 模式下发送的第一条消息，穿着**加冠正装**（4px brand 竖条 + `bg-brand-tint` 色板 + 硬右边 + Inter medium——2026-08-06 前的 user register，普通消息先改高亮笔触、2026-09-17 再改圆角气泡后，被委派标记专属保留），头上加一行 eyebrow：`Target + Goal`（brand 大写字距）+ 右侧直立 tabular 参数（v2：`上限 N 分钟` 或 `无上限`）+ 一个粗粒度状态徽标。这同时解决了"objective 被当普通气泡"和"Composer 两种寄存器结果不可辨"——普通发送=圆角气泡，Goal 发送=委派标记的竖条硬角正装。
 - **收口标记（`GoalTerminalMarker`）= run 终态留痕**：`✓ 已完成 / ⏱ 到达上限 / ⏸ 已停止 / ✕ 失败` + `用时 Xm · 续跑 N 轮` + 一条 hairline；`失败` 与 `到达上限` 下方带 `latestSummary`。`到达上限` 用中性墨（与已停止同），它是上限不是失败。让结果沉淀在对话里，而非划过即逝的 toast；goal 即使已 `result_seen` 从活跃列表移除，回看仍在。
 - **可恢复态不出收口标记**：goal `paused` / `blocked` 时线程尾挂 `GoalPausedTail`（「Goal 已暂停 · 发消息继续」/「Goal 受阻」+ `latestSummary` + 停止），用户发一条消息即恢复；它只在会话空闲时出现。
-- **普通运行停在步数上限，同样按可恢复态处理**（2026-10-01，[galley#29](https://github.com/wangjc683/galley/issues/29)）：一次运行跑满 GA 的单次步数上限（180，计划模式 100）时，引擎停在半途。线程尾挂 `StepLimitTail`（「已达步数上限 · 回复「继续」接着跑」），视觉照抄 `GoalPausedTail`（12px `ink-muted` + 粗体 12px `Pause`）；不带停止按钮，因为没有在跑的东西。同样只在会话空闲时出现，会话有 open Goal 时让给 Goal 的界面。配套三处：输入框灰字预填「继续」；侧栏写「已暂停 · {摘要}」，不说「已完成」，与中止会话写「已中止」同理；系统通知标题用同一句「已达步数上限」。状态只存在内存里，重启后消失。撞上限的运行最后一步不是收口答案，按 run-groups 规则不折叠、整段平铺，与中止一致。
+- **普通运行停在步数上限，同样按可恢复态处理**（2026-10-01，[galley#29](https://github.com/wangjc683/sirius/issues/29)）：一次运行跑满 GA 的单次步数上限（180，计划模式 100）时，引擎停在半途。线程尾挂 `StepLimitTail`（「已达步数上限 · 回复「继续」接着跑」），视觉照抄 `GoalPausedTail`（12px `ink-muted` + 粗体 12px `Pause`）；不带停止按钮，因为没有在跑的东西。同样只在会话空闲时出现，会话有 open Goal 时让给 Goal 的界面。配套三处：输入框灰字预填「继续」；侧栏写「已暂停 · {摘要}」，不说「已完成」，与中止会话写「已中止」同理；系统通知标题用同一句「已达步数上限」。状态只存在内存里，重启后消失。撞上限的运行最后一步不是收口答案，按 run-groups 规则不折叠、整段平铺，与中止一致。
 - **live 归外围**：状态、耗时、停止在 TopBar pill；章节框只在粗粒度状态转变时变，不做每秒 ticker（与 §2.7、sidebar/epigraph 的"live 归外围 chrome"一致）。
 - **数据与关联**：标记数据来自只读命令 `list_goals_for_session(sessionId)`（全状态，含已读终态）。`annotateGoalThread`（`lib/goal-thread.ts`）按目标行的 `goalId`（`messages.goal_id`，迁移 031）精确匹配，无 id 的老行退回 objective 文本 + `startedAt ≈ createdAt` 启发式。**goal 段的结束**（2026-09-16 修正）：到下一个委派、或 `createdAt` 晚于 `goal.endedAt` 的非回复 user turn 之前——run 中用户发的引导消息留在括号内；v1 的「第一条非叙述 turn 即结束」在单线程 run 里会把收口标记插到工作之前，是本次修掉的 bug。
 
@@ -182,7 +182,7 @@ px 值是三档字号系统的 **standard 档**——所有阅读面尺寸都由
 字符消失、字体切换，**已经排好的文字被改写 → 段落在光标后面重排**。
 `mendStreamingMarkdown` 只对**流式 partial**（`MainView` 那一条路径）补合成
 闭合符；落定的 turn 渲染原文，所以真的永不闭合的标记在结束时诚实地翻一次，
-而不是全程抖。这个「显示态 / 落定态」的分离在 Galley 是白得的——两者本来就是
+而不是全程抖。这个「显示态 / 落定态」的分离在 Sirius 是白得的——两者本来就是
 两条渲染路径。
 
 只补**代码 span 和链接目标**，实测这两类占位移的 94%。强调（`**`）只占 6%
@@ -247,7 +247,7 @@ markdown 的每一个块间距都是 `--conversation-block-gap` 的倍数，该�
 **Shiki 高亮**：
 
 - 引擎：[Shiki](https://shiki.style) v1+，TextMate grammar，跟 VS Code / Claude.ai web 同款
-- 主题：跟随 Galley 当前主题，light 用 `github-light`，dark 用 `github-dark`。09-18 曾做纸墨调「双墨」主题（ink / 暖褐 / ink-muted 注释）进真机 A/B，输给 github：JC 要全调色板给出的结构感。
+- 主题：跟随 Sirius 当前主题，light 用 `github-light`，dark 用 `github-dark`。09-18 曾做纸墨调「双墨」主题（ink / 暖褐 / ink-muted 注释）进真机 A/B，输给 github：JC 要全调色板给出的结构感。
 - 注册语言（hand-picked）：`bash` / `css` / `diff` / `html` / `javascript` / `json` / `markdown` / `python` / `rust` / `shell` / `sql` / `tsx` / `typescript` / `yaml` —— 14 种 coding agent 用户高频
 - 别名：`js → javascript` / `ts → typescript` / `py → python` / `rs → rust` / `sh → bash` / `yml → yaml` / `md → markdown`
 - 未注册的语言：fallback 到无色 mono code block（同样的 chrome，仅没 token color），不报错
@@ -452,7 +452,7 @@ Composer 状态同步：`agentRunning = true` 时 Submit 按钮切到 Stop 模�
   - **锚点靠对齐，不靠墨量，层级为 头 → summary → 序号**：summary 是这一行的句子，序号是页边序号栏，是这一步里最轻的元素（第一轮曾保留 medium 以保 Windows 可扫性，真机看后层级比可扫性重要，改 regular 并降 1px）。RunFoldHeader 的「N 步」是计数、sidebar 的「第 N 步 · summary」是独立语境需要单位，均不跟随；「第 N 步」文案（`copy.conversation.step`）保留为序号旁的 sr-only 文本，屏幕阅读器仍念完整语义。序号栏在 `index` 未知的 pre-turn_start 窗口也占位（`··`），步落地时状态文字不右跳。
   - **真机 A/B 裁决（2026-09-16，临时切换器已拆）**：序号字体 **mono 胜** Inter tabular——行的左右两端都是机器元数据说得通，mono 序号读作页边序号而非数量；折叠头计数段**保持 ink-muted regular**，ink-soft medium 的「把手比列表深」方案被否，08-06「安静眉头」定案维持。
   - **折叠头行内分层（2026-09-23，[devlog](../devlog/2026-09-23-run-fold-header-hierarchy.md)）**：整行不加深，只让**数字**（步数、用时的 9 / 2 / 27）走 ink-soft，「步」「用时」「分」「秒」仍 muted regular——与 09-16 被否的整段加深加粗是两回事，行仍是安静眉头，视线在数字上有落点；数字 span 自带墨色，靠具名 `group/fold` 跟随整行悬停提墨。气味段、提问数、拒绝徽标降到 `--conversation-tool-label-size`（与它们概括的 pill 标签同档），`×N` 等宽；竖线两侧各 12px，行按基线对齐，读作「结构 | 气味」两组。气味段里 `file_write` / `file_patch` 排最前，其余仍按次数降序，省略号只吃泛泛的尾巴。live 变体同样适用。
-  - **before/after 一致的新口径**（2026-09-16 二改）：thinking 态是「`··` 思考中 · 12.3 秒」，落定后是「03 summary」——同一组件、同一位置、同一寄存器，序号是落定时才出现的唯一差异（盖章）。这与外部 ReasoningTrace 参考组件（thinking 态无号、只给 settled 列表编号）同构；第一版曾让 thinking 态也带号，真机看 in-flight 的「01 正在处理」像提前盖章而改。**序号位的 `··`**（2026-09-16 三改，`PENDING_STEP_NUMERAL`）：同列同 mono 同 muted、两个中点正好两位序号宽，读作「下一项待落定」的空章。参考组件那一格放的是 Sparkles 脉冲，Galley 按 §2.7 不加动效源；空 gutter 曾是第一版答案，真机看是一段洞（刚提交、尚无落定步时最明显），三态真机 A/B（空档 / `··` / 无 gutter 齐序号列起笔）JC 明确选 `··`——守住网格，而无 gutter 的「状态行不是步」叙事要靠寄存器差异撑一整行。
+  - **before/after 一致的新口径**（2026-09-16 二改）：thinking 态是「`··` 思考中 · 12.3 秒」，落定后是「03 summary」——同一组件、同一位置、同一寄存器，序号是落定时才出现的唯一差异（盖章）。这与外部 ReasoningTrace 参考组件（thinking 态无号、只给 settled 列表编号）同构；第一版曾让 thinking 态也带号，真机看 in-flight 的「01 正在处理」像提前盖章而改。**序号位的 `··`**（2026-09-16 三改，`PENDING_STEP_NUMERAL`）：同列同 mono 同 muted、两个中点正好两位序号宽，读作「下一项待落定」的空章。参考组件那一格放的是 Sparkles 脉冲，Sirius 按 §2.7 不加动效源；空 gutter 曾是第一版答案，真机看是一段洞（刚提交、尚无落定步时最明显），三态真机 A/B（空档 / `··` / 无 gutter 齐序号列起笔）JC 明确选 `··`——守住网格，而无 gutter 的「状态行不是步」叙事要靠寄存器差异撑一整行。
   - **裁决史**：2026-06-09 瑞士化定「第 N 步 │ summary」（hairline 取代中点）；2026-08-23 裁「裸数字永久否决」；2026-09-16 JC 真机看过淡一档版本仍嫌繁琐，翻案为补零序号 + 去 hairline + gutter 对齐（见 [devlog](../devlog/2026-09-16-step-marker-recede-and-reference-audit.md)：08-23 的「读者只扫数字」论据其实在替裸数字辩护；「3 │ 思考中 · 12.3s 两个数字打架」由补零 + 计数器带单位化解）。明知代价：run 边界处第 1 步的 chapter-break 分隔力略弱，靠 `mt-6` 与 settled run 折叠兜住；ink-muted 约 3.4:1 低于 AA，是既有的元数据档位。
 - 上方间距**两档**（2026-08-23 密度 pass）：run 边界（第 1 步）`mt-6`（24px）承担章节分隔；run 内第 2 步起 `mt-2.5`（10px；2026-09-16 前是 `mt-3` 12px）。判据直接用 `index === 1`——序号按 run 内位置连续编号（2026-09-18 起 ask_user 回复后的第一步不再是 1），步号即 run 边界，无需穿 run-group 数据。**marker 下方 0、pill 无外边距**（2026-09-16 节奏 pass）：真机量得步内 marker→pill 行心距 25.5、步间 34，比例 1.3 分组不成立，四步七行看着像七行；步内收到 0 后步内约 22、步间约 34，比例 1.5+，每步净减 6px。**同日第二刀（数值微调）**：JC 看十步 run 截图仍嫌占地，量得一步行心距 55（summary 19 + pill 24 + 步间 12），留白约 58%，与 08-23 改前几乎持平——结构没动所以天花板还在。试了两刀都撤回：数值刀（pill `py-0.5` + 步间 `mt-2`，55→47）「太密集不舒服」；结构刀（pill 上 summary 行、放不下才折，一行步 31）「单个步骤的阅读体验变差」。结论：密度与阅读体验在同一套静态排版里无解，**按状态分**——两行 55px 附近是「阅读形态」，给 live 与主动展开排查的人；空间问题靠折叠解决（完成即折，见 [run fold PRD](../../.scratch/conversation-run-fold/PRD.md) §2 修订），不靠挤压。最终数值：pill `py-1`、步间 `mt-2.5`，一步 53px。**折叠头→第一步 12px**（原 24）：头是列表的把手要贴住列表，24px 属于头上方的 run 边界（RunFoldSection `-mt-5.5` 编排）。
 - **裸步合并**（同一 pass）：GA 未产出 summary 的步，marker 行只剩纯数字——此时若该步恰好只有一个 settled-success 的 inline 工具、且无 DetailPanel 内容 / 无 narration，则 marker 整行取消，由 InlineToolPill 自渲染序号 gutter 前缀（`Conversation.tsx` `mergedStepTool` → `ToolCallout` `stepIndex`）。前缀在 button 之外，保住序号栏对齐、hover 目标仍是工具区。任一条件不满足（有 summary / 有 detail / 多工具 / block 态）都维持两行——两行形态仍是常态
@@ -506,7 +506,7 @@ eyebrow，与 `GoalCommissionMarker` 的 eyebrow 同构——左 `Target + GOAL`
   压过了主动作（真机截图实测）。规则：**Composer 里凸起的键只留给发送位**
   （发送 / 停止 / 去配置模型），凸起即「这会把东西发出去」；armed 的 × 是唯一
   例外，保持 `bg-elevated` 圆（09-17：放在 tint 色板上要有自己的底）。
-  tooltip 用「名称 · 结果」句式，与上限 pill 同腔：「Goal · 让 Galley 自己
+  tooltip 用「名称 · 结果」句式，与上限 pill 同腔：「Goal · 让 Sirius 自己
   一直做到完成」。Rejected：**G2 带字开关**「◎ Goal」（armed 时按下锁住）——
   能顺带解决图标难认，JC 取更安静的 G1。
 - **无确认框**：armed + Enter 直接启动，footer hint「Enter 启动 Goal · Esc
@@ -530,7 +530,7 @@ eyebrow，与 `GoalCommissionMarker` 的 eyebrow 同构——左 `Target + GOAL`
   自定义分钟框的动机——问题在形式不在需求。popover **不放任何说明行**——
   任何一句话都会把它撑宽（先放两句 43 字撑到 260px，缩成一句 16 字仍要
   200px，JC 两次嫌宽）；上限语义放 pill 的 tooltip「时间上限 · 到上限前
-  Galley 会一直自己推进」，点之前必经悬停。**不记忆**：每次 armed 回到 60，
+  Sirius 会一直自己推进」，点之前必经悬停。**不记忆**：每次 armed 回到 60，
   「无上限」永远是当次手选。
   原确认框那段两句话的新用户说明**不再有家**：「随时可发消息引导或停止」是
   运行态知识，顶栏停止钮与暂停 / 受阻尾标已在教，启动前预告是重复；曾考虑
@@ -594,9 +594,9 @@ Claude.ai 的 ＋ 同位，借用户已有的肌肉记忆。
   用户为加文件打开 ＋ 时会顺路看到这一行——借高频入口给能力发现。
 - 点菜单行直接打开提示词库 dialog；没有 hover 预览（quick-fill popover 早已
   移除，避免鼠标擦过 Composer 工具区时误弹大浮层）。
-- 内置预设共 9 个，固定目录、只读、不可置顶排序。**这一板块同时是 Galley
+- 内置预设共 9 个，固定目录、只读、不可置顶排序。**这一板块同时是 Sirius
   的能力发现 / 教学面**（2026-07-04 重构）：不再是「教用户把 prompt 写规整」
-  的填空模板，而是「让用户一眼看到 Galley 能替他做什么」的能力菜单。因此
+  的填空模板，而是「让用户一眼看到 Sirius 能替他做什么」的能力菜单。因此
   每条预设写法上从「能替你做什么」切入，其中三条是**差异化能力展演**——
   整理本地文件（读本地文件夹 + 系统级、plan-first）、网页信息抓取（真实
   浏览器 + 登录态）、多源调研对比（多步 agentic 调研）。顺序：
@@ -605,7 +605,7 @@ Claude.ai 的 ＋ 同位，借用户已有的肌肉记忆。
   交错在 3 / 5 / 7 位，而非按频率堆在末尾（改了此前「严格按频率排序」的
   约定；理由：920 dialog 一屏看全 9 张，交错让惊喜卡片在动线里更显眼）。
   刻意不含 Goal——重武器，避免新用户初期心智负荷。
-- 每条预设带一个面向用户的 `description`（一句话，「Galley 用这条能替你做
+- 每条预设带一个面向用户的 `description`（一句话，「Sirius 用这条能替你做
   什么」），随 UI 语言本地化；数据模型上 `description` 是 `PromptPreset` /
   `ResolvedSavedPrompt` 的可选字段，只有预设携带，自定义不带。
 - 入口的 pointer-first 规则随 ＋ 按钮（不进 Tab 顺序、不显示 focus ring，
@@ -667,7 +667,7 @@ quick prompt 建议**——能力发现靠"用户主动打开库时看到能力�
   「运行中无法切换」永远弹不出来；这条规则适用于所有带解释 tooltip
   的禁用控件，Radix `TooltipLabel`，禁原生 `title`）
 - 长列表在 popover 内滚动（`max-h min(60vh,360px)`）
-- displayName 由 bridge 按 runtime 边界生成：external GA 显示完整 raw name；managed GA 显示 Galley Models 里的显示名或原始 model id（详见 IPC 协议）
+- displayName 由 bridge 按 runtime 边界生成：external GA 显示完整 raw name；managed GA 显示 Sirius Models 里的显示名或原始 model id（详见 IPC 协议）
 
 #### Trigger 与弹层（2026-07-20 定稿；2026-10-05 移出审批模式）
 
@@ -779,7 +779,7 @@ Context Window / 价格 / token estimate（V0.1 拿不到 + 信息噪音）
             └─────────────────────────────┘
 ```
 
-- Composer 居中（含 LLM 切换器，跟 in-session 对称），placeholder 是 "交代什么？"（commissioning 语气；en "What should Galley do?"）。与项目内变体 "在 {Project} 里交代什么？" 同构。2026-07-04 收口：此前实现漂移成 21 字的本地文件功能问句，按 austerity 回归纯 affordance；本地文件能力的教学由 saved prompts 预置模板承担（「本地文件整理」等四条含路径提示），不占空状态。
+- Composer 居中（含 LLM 切换器，跟 in-session 对称），placeholder 是 "交代什么？"（commissioning 语气；en "What should Sirius do?"）。与项目内变体 "在 {Project} 里交代什么？" 同构。2026-07-04 收口：此前实现漂移成 21 字的本地文件功能问句，按 austerity 回归纯 affordance；本地文件能力的教学由 saved prompts 预置模板承担（「本地文件整理」等四条含路径提示），不占空状态。
 - **Composer hint 槽统一语法**（2026-07-04）：composer 下方的小字提示全应用只有一种长相——会话内「Enter 发送」hint 的 footer 槽（`mt-1.5 text-[11px] text-ink-muted`，左对齐卡片内容边缘），Composer 以 `staticHint`（ReactNode）对外开放。每条 hint 自带一个**内容级体裁记号**，形式自我说明、不加「tip:」类元标签：键盘 hint 用 mono 键位词，项目态「将创建到 {Project}」用 11px 文件夹小图标（提交后果陈述）；项目绑了文件夹时后面接 ` · ~/…/文件夹名`（2026-10-09，挤压时路径先缩，项目名与 × 不让位）。
 - **全局空状态卡片下方刻意全空**：能力 tip 不放这里——2026-06-03「新人能力发现留给非空状态机制」的决策仍然生效。2026-07-04 曾试放一行本地文件 tip，三轮打磨（居中独立行 → 统一 hint 槽 → 拟加体裁记号）仍破坏构图协调，当日删除。与 quick prompt 建议、快捷键 chrome 并列为勿回退项。
 - **题词（epigraph）浮在 Composer 正上方**：一行状态绑定的维特根斯坦句（译文跟随软件语言）+ 德文原句常驻副行（更轻一档）。`font-serif italic text-[12.5px] text-ink-muted`，视觉明显次于 Composer——读作安静题铭，不是 header / banner；入场即冻结，不随状态实时变、不轮播（live pulse 归 sidebar status spine）。状态绑定：`silent`（无 session）→ Tractatus 7「凡不可说的，应当沉默」；`quiet`（有 session 但无运行）→ PI §19；`working`（≥1 运行）→ PI §43（也是 Composer 运行态声音所依的同一命题 *meaning is use*）。策展集与逐条理由在 `gui/src/lib/epigraphs.ts` 注释 + 2026-06-03 devlog。
@@ -913,7 +913,7 @@ Git 工作区审阅。比较对象默认是整个仓库当前内容相对最近�
   预览同一个 `ReadingPanelHeader` 外壳（2026-09-08 合并，原来「工作区改动」
   标题行 + 仓库行 + 文件带三层叠在内容之前）。HEAD 在读取期间或文件选择前
   改变时要求刷新，不能静默混用比较基准。
-- 文件选择器是 Galley 自己的列表（`GitFileList`），不是浏览器原生 `select`：
+- 文件选择器是 Sirius 自己的列表（`GitFileList`），不是浏览器原生 `select`：
   「已跟踪文件的改动」「未跟踪文件」两组 eyebrow 组头带计数，一行一个文件，
   状态 chip（新增 / 未跟踪偏 success，删除偏 error，冲突 warning，其余灰）+
   等宽相对路径，当前行 `bg-selected`，上下方向键切换，列表高度封顶 38vh 内

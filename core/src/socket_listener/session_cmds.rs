@@ -276,7 +276,7 @@ pub(super) async fn dispatch_session_checkpoint(
     };
     let origin = origin_from_args(parsed.supervisor.clone(), parsed.reason.clone());
     let session_id = SessionId(parsed.session_id.clone());
-    // Checkpoints are Galley-authored narration, not the human
+    // Checkpoints are Sirius-authored narration, not the human
     // operator's input — persist them as a `system` row so the GUI
     // renders neutral narration instead of a user bubble. Still
     // `persisted_only`: never dispatched to the runner.

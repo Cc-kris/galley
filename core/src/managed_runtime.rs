@@ -1,6 +1,6 @@
 //! Managed / bundled GenericAgent runtime layout.
 //!
-//! This module owns paths and diagnostics for Galley's managed runtime. It
+//! This module owns paths and diagnostics for Sirius's managed runtime. It
 //! never reads or writes a user-owned external GenericAgent checkout.
 
 use std::fs;
@@ -347,7 +347,7 @@ fn layout_paths(resource_root: PathBuf, app_data_dir: PathBuf) -> ManagedLayoutP
     let code_root = resource_root.join("code");
     let state_root = app_data_dir.join("managed-ga-state");
     // Upstream GA writes its LLM logs under `temp/` (`state_path('temp',
-    // 'model_responses', ...)` in agentmain.py); until 2026-09-22 Galley
+    // 'model_responses', ...)` in agentmain.py); until 2026-09-22 Sirius
     // created and reported a sibling `managed-ga-state/model_responses/`
     // that nothing wrote to.
     let model_config_dir = app_data_dir.join("managed-model-config");

@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-/// Errors surfaced from the Galley Core API. Mapped 1-1 to the CLI exit
+/// Errors surfaced from the Sirius Core API. Mapped 1-1 to the CLI exit
 /// code categories per playbook T4.11 / agent-api.md (B1 M5).
 ///
 /// Wire shape (B4 M6 freeze): `{"error": "<tag>", "message": "..."}` —

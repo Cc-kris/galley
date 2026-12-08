@@ -3,6 +3,7 @@ import type { RuntimeIndicator } from "@/components/layout/header/runtime-indica
 import { useContext } from "react";
 import { GitReviewContext } from "@/lib/git-review";
 import { HiveBoardContext } from "@/lib/hive-board";
+import { ReadingPanelContext } from "@/lib/reading-panel-control";
 import { useActiveRuntime } from "@/hooks/useActiveSession";
 import type { SettingsTab } from "@/components/screens/settings/settings-types";
 import type { ImSupervisorStatus } from "@/lib/im-supervisor";
@@ -69,6 +70,7 @@ export function MainHeaderHost({
   const browserControlError = useBrowserControlStore((s) => s.error);
   const gitReview = useContext(GitReviewContext);
   const hiveBoard = useContext(HiveBoardContext);
+  const readingPanel = useContext(ReadingPanelContext);
   const activeRuntimeKind = usePrefsStore((s) => s.activeRuntimeKind);
   const conversationWidth = usePrefsStore((s) => s.conversationWidth);
   const setConversationWidth = usePrefsStore((s) => s.setConversationWidth);
@@ -90,20 +92,15 @@ export function MainHeaderHost({
   const restartAppUpdate = useAppUpdateStore((s) => s.restart);
   const appUpdateStatus = useAppUpdateStore((s) => s.status);
 
-  // Changes shows only while there is a repository to open (project
-  // root or the one last reviewed) — without one the button only led to
-  // an empty "choose a repository" panel. It stays while the review is
-  // open so it can close it. The palette's 查看仓库改动 is always there.
-  const showChanges =
-    gitReview !== null && (gitReview.isOpen || gitReview.repositoryKnown);
-
   return (
     <MainHeader
-      onToggleChanges={showChanges ? gitReview.toggle : undefined}
+      onToggleChanges={gitReview ? gitReview.toggle : undefined}
       changesOpen={gitReview?.isOpen}
       onToggleHive={hiveBoard?.toggle}
       hiveOpen={hiveBoard?.isOpen}
       hiveActiveCount={hiveBoard?.activeCount}
+      browserOpen={readingPanel?.isOpen}
+      onToggleBrowser={readingPanel?.toggle}
       sessionTitle={sessionTitle}
       browserControl={
         activeRuntimeKind === "managed"

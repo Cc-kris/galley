@@ -55,7 +55,7 @@ describe("classifyChannelError", () => {
     expect(classifyChannelError("telegram", "code 4014")).toBeNull();
   });
 
-  it("recognizes a missing runtime component and a second Galley", () => {
+  it("recognizes a missing runtime component and a second Sirius", () => {
     expect(
       classifyChannelError(
         "telegram",
@@ -71,7 +71,7 @@ describe("classifyChannelError", () => {
     expect(
       classifyChannelError(
         "telegram",
-        "Another Galley telegram supervisor is already running for state directory: /x",
+        "Another Sirius telegram supervisor is already running for state directory: /x",
       ),
     ).toBe("already_running");
   });

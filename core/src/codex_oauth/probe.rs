@@ -23,7 +23,7 @@ pub(super) async fn probe_with_access_token(
         .post(&endpoint)
         .bearer_auth(access_token)
         .header("Accept", "application/json")
-        .header("User-Agent", "codex_cli_rs/0.0.0 (Galley)")
+        .header("User-Agent", "codex_cli_rs/0.0.0 (Sirius)")
         .header("originator", "codex_cli_rs")
         .json(&codex_probe_payload(model, reasoning_effort));
     let account_id = account_id_from_jwt(access_token);

@@ -2,6 +2,7 @@ import { Gear, PlugsConnected } from "@phosphor-icons/react";
 
 import { TooltipLabel } from "@/components/ui/tooltip";
 import { HiveToggleButton } from "./HiveToggleButton";
+import { BrowserToggleButton } from "./BrowserToggleButton";
 import { useCopy } from "@/lib/i18n";
 import { formatShortcutReadable } from "@/lib/shortcuts";
 import type { ResolvedTheme, ThemePreference } from "@/lib/theme";
@@ -21,10 +22,13 @@ import { DisplayMenu } from "./DisplayMenu";
  */
 export function TopBarUtilityCluster({
   changesOpen = false,
+
   onToggleChanges,
   hiveOpen = false,
   hiveActiveCount = 0,
   onToggleHive,
+  browserOpen = false,
+  onToggleBrowser,
   conversationWidth,
   onChangeConversationWidth,
   conversationFontSize,
@@ -40,6 +44,8 @@ export function TopBarUtilityCluster({
   hiveOpen?: boolean;
   hiveActiveCount?: number;
   onToggleHive?: (source: HTMLElement) => void;
+  browserOpen?: boolean;
+  onToggleBrowser?: (source: HTMLElement) => void;
   conversationWidth: "compact" | "wide";
   onChangeConversationWidth?: (width: "compact" | "wide") => void;
   conversationFontSize: ConversationFontSize;
@@ -63,16 +69,24 @@ export function TopBarUtilityCluster({
           icon, and ⌘K opens the palette from anywhere. Two click
           affordances for the same thing was chrome clutter without
           payoff. */}
-      {onToggleHive && (
-        <HiveToggleButton
-          open={hiveOpen}
-          activeCount={hiveActiveCount}
-          onToggle={onToggleHive}
-        />
-      )}
-      {onToggleChanges && (
-        <ChangesToggleButton open={changesOpen} onToggle={onToggleChanges} />
-      )}
+      {/* All four entries are permanent top-bar vocabulary: they render
+          whether or not this conversation has something to show, and the
+          click always lands somewhere (empty reading panel / repository
+          prompt). Never `{onToggleX && ...}` — a missing callback used to
+          delete the entry from the bar entirely. */}
+      <BrowserToggleButton
+        open={browserOpen}
+        onToggle={onToggleBrowser ?? (() => {})}
+      />
+      <HiveToggleButton
+        open={hiveOpen}
+        activeCount={hiveActiveCount}
+        onToggle={onToggleHive ?? (() => {})}
+      />
+      <ChangesToggleButton
+        open={changesOpen}
+        onToggle={onToggleChanges ?? (() => {})}
+      />
       <DisplayMenu
         conversationWidth={conversationWidth}
         onChangeConversationWidth={onChangeConversationWidth}

@@ -33,7 +33,7 @@ pub(crate) async fn access_local_file(
 /// as "path does not exist", which is technically wrong and
 /// operationally a dead-end (no app-visible way to widen the scope).
 ///
-/// Galley is a trusted desktop tool: the dist is statically bundled,
+/// Sirius is a trusted desktop tool: the dist is statically bundled,
 /// loads no remote content, and the only paths it ever inspects come
 /// from a user-driven OS picker or input box. The web-sandbox threat
 /// model doesn't apply. Rather than widening `fs:scope` to `**` (and
@@ -48,7 +48,7 @@ pub(crate) fn path_exists(path: String) -> bool {
     std::path::Path::new(&path).exists()
 }
 
-/// Return the bundled Galley Supervisor SOP for copy / preview surfaces.
+/// Return the bundled Sirius Supervisor SOP for copy / preview surfaces.
 /// The GUI deliberately copies this text to the clipboard instead of
 /// writing into GenericAgent `memory/`; the user decides which agent
 /// receives the SOP.

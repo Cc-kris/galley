@@ -1,7 +1,7 @@
 # Release / Update SOP
 
 > The release-day runbook. This is the authoritative checklist for shipping a
-> Galley release and promoting the app update channel. For background, edge
+> Sirius release and promoting the app update channel. For background, edge
 > cases, troubleshooting, and history, read
 > [release workflow](./release-workflow.md).
 
@@ -34,7 +34,7 @@ The default finish line is:
 Only skip promotion when the release owner explicitly marks the release as
 `manual-download only` or `hold updater`. If either exception is used, record it
 in the GitHub Release notes and [project status](./project-status.md), because
-installed users will not see that version through Galley's update UI.
+installed users will not see that version through Sirius's update UI.
 
 Do not point the update channel at a draft, untested, or failed build. The
 draft Release `latest.json` is a review artifact, not the live user channel.
@@ -99,13 +99,13 @@ the Windows smoke path all support `aarch64-pc-windows-msvc`.
 Expected default endpoint:
 
 ```text
-https://raw.githubusercontent.com/wangjc683/galley/galley-update-channel/updates/stable/latest.json
+https://raw.githubusercontent.com/wangjc683/sirius/galley-update-channel/updates/stable/latest.json
 ```
 
 Legacy endpoint kept for older builds:
 
 ```text
-https://raw.githubusercontent.com/wangjc683/galley/galley-update-channel/updates/beta/latest.json
+https://raw.githubusercontent.com/wangjc683/sirius/galley-update-channel/updates/beta/latest.json
 ```
 
 ## Dry Run
@@ -115,7 +115,7 @@ It builds the release artifacts without creating a GitHub Release.
 
 ```bash
 gh workflow run release.yml --ref main
-gh run watch --repo wangjc683/galley --exit-status
+gh run watch --repo wangjc683/sirius --exit-status
 ```
 
 Pass criteria:
@@ -148,8 +148,8 @@ git push origin main "${RELEASE_TAG}"
 ### 3. Wait For Release Workflow
 
 ```bash
-gh run list --repo wangjc683/galley --workflow release.yml --limit 5
-gh run watch --repo wangjc683/galley --exit-status
+gh run list --repo wangjc683/sirius --workflow release.yml --limit 5
+gh run watch --repo wangjc683/sirius --exit-status
 ```
 
 Pass criteria:
@@ -238,12 +238,12 @@ Also skip only when the release is explicitly marked `manual-download only` or
 
 ```bash
 gh workflow run promote-update-channel.yml \
-  --repo wangjc683/galley \
+  --repo wangjc683/sirius \
   --ref main \
   -f tag="${RELEASE_TAG}" \
   -f channel=stable
 
-gh run watch --repo wangjc683/galley --exit-status
+gh run watch --repo wangjc683/sirius --exit-status
 ```
 
 The workflow refuses draft releases. It regenerates `latest.json` from the
@@ -258,7 +258,7 @@ Run the live channel verifier:
 
 ```bash
 node scripts/check-update-channel.mjs \
-  --repo wangjc683/galley \
+  --repo wangjc683/sirius \
   --tag "${RELEASE_TAG}" \
   --channel stable \
   --cache-bust
@@ -278,7 +278,7 @@ but valid old manifest. If this step fails, treat the update channel as not
 promoted even if the workflow generated a local `latest.json`.
 
 After verification passes, edit the GitHub Release notes if needed so installed
-users are told they can update in Galley, not that they should wait for the
+users are told they can update in Sirius, not that they should wait for the
 update channel.
 
 ### 9. Sync Project Status Docs
@@ -316,18 +316,18 @@ minutes after promote reported "up to date").
 
 Expected path:
 
-1. Launch older Galley.
+1. Launch older Sirius.
 2. Settings -> About shows update status (the TopBar indicator surfaces
    available / downloading / ready states; Runtime only shows the version
    as plain text).
-3. With auto-download on, Galley downloads the update in the background,
+3. With auto-download on, Sirius downloads the update in the background,
    even while a session is running (since 2026-10-08 the download no
    longer touches channels, the browser bridge, or runners). With it off,
    Settings -> About and the TopBar popover offer "Download update".
-4. Settings -> About reads "vX downloaded, restart Galley to apply"; the
+4. Settings -> About reads "vX downloaded, restart Sirius to apply"; the
    channels keep running while the update waits. Restart is disabled while
    a session is running.
-5. Click restart: Galley stops its child processes, installs, and
+5. Click restart: Sirius stops its child processes, installs, and
    relaunches (on Windows the installer takes over and relaunches).
 6. Relaunched app shows the new version.
 
@@ -342,7 +342,7 @@ If the promoted version is bad but an older release is still safe:
 
 ```bash
 gh workflow run promote-update-channel.yml \
-  --repo wangjc683/galley \
+  --repo wangjc683/sirius \
   --ref main \
   -f tag=<last-good-tag> \
   -f channel=stable

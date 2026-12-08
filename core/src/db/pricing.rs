@@ -33,7 +33,7 @@ pub struct PriceRow {
 }
 
 /// Baseline prices seeded once. `(pattern, input, output, cached_input)`.
-/// Kept deliberately small: only models Galley ships defaults for, so a missing
+/// Kept deliberately small: only models Sirius ships defaults for, so a missing
 /// price is visible instead of silently wrong.
 pub const BUILTIN_PRICES: &[(&str, f64, f64, Option<f64>)] = &[
     ("claude-opus-4-*", 15.0, 75.0, Some(1.5)),

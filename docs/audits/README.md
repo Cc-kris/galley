@@ -1,4 +1,4 @@
-# Galley Audits
+# Sirius Audits
 
 This folder keeps product, UX, accessibility, and workflow audits that are
 evidence-backed but not themselves product specs. Treat these reports as

@@ -742,7 +742,7 @@ impl SqliteGalley {
     /// upgrade it later; every other rename is `User` and locks the title
     /// for good. An empty title falls back to the seed default AND resets
     /// the source to 'seed' — clearing the field means "give it back to
-    /// Galley".
+    /// Sirius".
     pub async fn rename_session_with_source(
         &self,
         id: SessionId,

@@ -7,7 +7,7 @@
 
 ## Writing Rules
 
-- **The release title is exactly the tag** (`v0.4.10`, no `Galley` prefix —
+- **The release title is exactly the tag** (`v0.4.10`, no `Sirius` prefix —
   JC ruling, 2026-08-24). The repo is single-product, so every GitHub surface
   that shows the title already names the product, and a prefix repeats the
   container's name on every Release-list row; title == tag also leaves no
@@ -70,13 +70,13 @@
   and more exact. (`v0.4.8`: the Channels auto-expand predicate and the
   sidebar's Archived count were briefly merged as "quieter navigation chrome",
   then split back.)
-- Keep established product terms such as `Galley`, `GA`, `GenericAgent`,
+- Keep established product terms such as `Sirius`, `GA`, `GenericAgent`,
   `Agent / CLI`, `Browser Control`, `Channels`, and `ChatGPT / Codex`.
 - Use `内置 GA` in Chinese and `Bundled GA` in English. Do not expose
   `managed GA` in user-facing release notes.
 - Installation links must point directly to GitHub Release assets.
 - Always include the macOS quarantine command and Windows SmartScreen note while
-  Galley is unsigned.
+  Sirius is unsigned.
 - Omit general compatibility / non-change statements ("no Agent API / DB / GA
   baseline changes", "reduce heat and resource usage") unless they change what
   a user does next. The release notes describe changes, not reassurances.
@@ -107,22 +107,22 @@ the package version (for example `0.2.5`).
 
 ### macOS
 
-- [Download for Apple Silicon](https://github.com/wangjc683/galley/releases/download/<TAG>/Galley_<VERSION>_macOS_aarch64.dmg)
-- [Download for Intel](https://github.com/wangjc683/galley/releases/download/<TAG>/Galley_<VERSION>_macOS_x64.dmg)
+- [Download for Apple Silicon](https://github.com/wangjc683/sirius/releases/download/<TAG>/Sirius_<VERSION>_macOS_aarch64.dmg)
+- [Download for Intel](https://github.com/wangjc683/sirius/releases/download/<TAG>/Sirius_<VERSION>_macOS_x64.dmg)
 
-If macOS says Galley cannot be opened, run this in Terminal:
+If macOS says Sirius cannot be opened, run this in Terminal:
 
 ```bash
-xattr -dr com.apple.quarantine /Applications/Galley.app
+xattr -dr com.apple.quarantine /Applications/Sirius.app
 ```
 
 ### Windows
 
-- [Download for Windows](https://github.com/wangjc683/galley/releases/download/<TAG>/Galley_<VERSION>_Windows_x64-setup.exe)
+- [Download for Windows](https://github.com/wangjc683/sirius/releases/download/<TAG>/Sirius_<VERSION>_Windows_x64-setup.exe)
 
 If Windows SmartScreen shows a warning, click "More info" -> "Run anyway".
 
-**Full Changelog**: https://github.com/wangjc683/galley/compare/<PREVIOUS_TAG>...<TAG>
+**Full Changelog**: https://github.com/wangjc683/sirius/compare/<PREVIOUS_TAG>...<TAG>
 
 ---
 
@@ -140,18 +140,18 @@ If Windows SmartScreen shows a warning, click "More info" -> "Run anyway".
 
 ### macOS
 
-- [下载 Apple Silicon 版](https://github.com/wangjc683/galley/releases/download/<TAG>/Galley_<VERSION>_macOS_aarch64.dmg)
-- [下载 Intel 版](https://github.com/wangjc683/galley/releases/download/<TAG>/Galley_<VERSION>_macOS_x64.dmg)
+- [下载 Apple Silicon 版](https://github.com/wangjc683/sirius/releases/download/<TAG>/Sirius_<VERSION>_macOS_aarch64.dmg)
+- [下载 Intel 版](https://github.com/wangjc683/sirius/releases/download/<TAG>/Sirius_<VERSION>_macOS_x64.dmg)
 
-如果 macOS 提示无法打开 Galley，可以在终端执行：
+如果 macOS 提示无法打开 Sirius，可以在终端执行：
 
 ```bash
-xattr -dr com.apple.quarantine /Applications/Galley.app
+xattr -dr com.apple.quarantine /Applications/Sirius.app
 ```
 
 ### Windows
 
-- [下载 Windows 版](https://github.com/wangjc683/galley/releases/download/<TAG>/Galley_<VERSION>_Windows_x64-setup.exe)
+- [下载 Windows 版](https://github.com/wangjc683/sirius/releases/download/<TAG>/Sirius_<VERSION>_Windows_x64-setup.exe)
 
 如果 Windows SmartScreen 提示风险，点击「更多信息」->「仍要运行」。
 ````
@@ -168,17 +168,17 @@ For testers and early adopters. This alpha build is still evolving quickly and m
 ## Please Test
 
 - Complete Onboarding after a fresh install, configure a model, and enter the main screen.
-- Start a new conversation and confirm Galley replies normally.
-- Connect WeChat in Settings -> IM, then send a message to Galley from WeChat.
+- Start a new conversation and confirm Sirius replies normally.
+- Connect WeChat in Settings -> IM, then send a message to Sirius from WeChat.
 - Install the Browser Control extension, test the connection, and run a simple browser task.
-- Quit and relaunch Galley, then confirm model settings, conversation history, and WeChat connection state still look correct.
+- Quit and relaunch Sirius, then confirm model settings, conversation history, and WeChat connection state still look correct.
 
 ## macOS Install Note
 
-If macOS says Galley cannot be opened, run this in Terminal:
+If macOS says Sirius cannot be opened, run this in Terminal:
 
 ```bash
-xattr -dr com.apple.quarantine /Applications/Galley.app
+xattr -dr com.apple.quarantine /Applications/Sirius.app
 ```
 
 ---
@@ -188,16 +188,16 @@ xattr -dr com.apple.quarantine /Applications/Galley.app
 ## 请重点测试
 
 - 全新安装后完成 Onboarding，配置模型并进入主界面。
-- 新建对话，确认 Galley 能正常回复。
-- Settings -> IM 接入微信，扫码后从微信给 Galley 发消息。
+- 新建对话，确认 Sirius 能正常回复。
+- Settings -> IM 接入微信，扫码后从微信给 Sirius 发消息。
 - 浏览器控制扩展安装、连接测试和简单浏览器任务。
-- 退出并重启 Galley，确认模型配置、历史对话和微信接入状态符合预期。
+- 退出并重启 Sirius，确认模型配置、历史对话和微信接入状态符合预期。
 
 ## macOS 安装提示
 
 如果 macOS 提示无法打开，可以在终端执行：
 
 ```bash
-xattr -dr com.apple.quarantine /Applications/Galley.app
+xattr -dr com.apple.quarantine /Applications/Sirius.app
 ```
 ````

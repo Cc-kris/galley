@@ -409,7 +409,7 @@ pub(super) async fn insert_user_message_inner(
 }
 
 /// Shared writer for standalone (sequence=0) conversation messages.
-/// `role` selects user vs Galley system narration; both occupy their
+/// `role` selects user vs Sirius system narration; both occupy their
 /// own `turn_index` so the `(turn_index, sequence)` ordering and the
 /// `msg_{session}_{turn}_{role}` id stay collision-free. Assistant
 /// rows are written by a different path (they hang off a user turn at

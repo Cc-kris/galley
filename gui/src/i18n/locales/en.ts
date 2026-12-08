@@ -78,6 +78,7 @@ export const enCopy: AppCopy = {
   },
   gitReview: {
     openChanges: "View worktree changes",
+    noRepository: "No Git repository in this session yet",
     closeChanges: "Close worktree changes",
     title: "Worktree changes",
     repository: "Git repository",
@@ -153,6 +154,11 @@ export const enCopy: AppCopy = {
     renderFailed:
       "Unable to display this diff. Use an external tool to review it.",
   },
+  browserPanel: {
+    open: "Browser: source and rendered page",
+    close: "Close the browser panel",
+    noFile: "No file opened in this conversation yet",
+  },
   hiveBoard: {
     openBoard: "View group chat board",
     closeBoard: "Close group chat board",
@@ -164,6 +170,9 @@ export const enCopy: AppCopy = {
       "Once Hive mode starts, you can follow Master and Worker posts here and stop individual workers or end the group chat.",
     instanceLabel: "Instance",
     filterAll: "All agents",
+    /** Empty state: this conversation has bound no instance yet. */
+    joinHint: "This conversation has no group chat yet. Pick one below to join it — the badge only counts group chats this conversation joined.",
+    joinPick: "Join group chat…",
     masterBadge: "Master",
     workerBadge: "Worker",
     userBadge: "You",
@@ -194,6 +203,9 @@ export const enCopy: AppCopy = {
     clickToMention: (name) => `Click to @${name}`,
     clearMention: "Clear @mention",
     chatPlaceholder: "Use @ to assign tasks to a specific worker… (Enter to send, Shift+Enter for newline)",
+    history: "Group chat history",
+    historyEmpty: "No group chat has been archived for this conversation yet. Open the board and messages are saved here automatically.",
+    historyDayCount: (count: number) => `${count}`,
     chatPlaceholderTarget: (name) => `Send instruction to @${name}… (Enter to send)`,
     send: "Send",
     sending: "Sending…",
@@ -206,9 +218,16 @@ export const enCopy: AppCopy = {
     preview: "Preview Markdown",
     previewText: "Preview file",
     previewImage: "Preview image",
+    noFileOpen: "No file opened in this conversation yet. Click one in the chat, or pick one in the workspace.",
     previewTitle: "File preview",
     viewMode: "View mode",
     viewSource: "Source",
+    edit: "Edit source",
+    save: "Save",
+    saving: "Saving…",
+    revert: "Revert",
+    unsaved: "Unsaved",
+    editLabel: "Source editor",
     viewDisplay: "Preview",
     locate: "Show in folder",
     copyPath: "Copy path",
@@ -267,24 +286,24 @@ export const enCopy: AppCopy = {
   app: {
     unconfiguredModel: "No model configured",
     managedModelHint: "Configure models",
-    externalModelHint: "Restart Galley after editing mykey.py",
+    externalModelHint: "Restart Sirius after editing mykey.py",
     chooseGAFolderTitle: "Choose GenericAgent repository folder",
     restoreTimeout: "Restoring the conversation timed out",
     bridgeStartupTimeout:
-      "Galley runtime did not finish starting. Try again; if it keeps happening, restart Galley.",
+      "Sirius runtime did not finish starting. Try again; if it keeps happening, restart Sirius.",
     minimize: "Minimize",
     maximize: "Maximize",
     restoreWindow: "Restore down",
     separatorResetHint: "Double-click to reset layout",
   },
   firstClose: {
-    title: "Galley can keep working in the background",
+    title: "Sirius can keep working in the background",
     bodyMac:
-      "Tucked into the menu bar, connected channels stay online and background tasks keep running — Galley notifies you when something needs you. To quit completely, choose Quit Galley from the menu bar icon anytime.",
+      "Tucked into the menu bar, connected channels stay online and background tasks keep running — Sirius notifies you when something needs you. To quit completely, choose Quit Sirius from the menu bar icon anytime.",
     bodyWindows:
-      "Tucked into the system tray, connected channels stay online and background tasks keep running — Galley notifies you when something needs you. To quit completely, choose Quit Galley from the tray icon anytime.",
+      "Tucked into the system tray, connected channels stay online and background tasks keep running — Sirius notifies you when something needs you. To quit completely, choose Quit Sirius from the tray icon anytime.",
     keep: "Keep running in background (recommended)",
-    quit: "Quit Galley",
+    quit: "Quit Sirius",
     footnote: "You can change this anytime in Settings → General.",
   },
   sidebar: {
@@ -462,7 +481,7 @@ export const enCopy: AppCopy = {
     updateNewVersionTitle: (version: string) => `New version v${version}`,
     updateDownloadingTitle: "Downloading the new version",
     updateCurrentVersion: (version: string) => `Current version v${version}`,
-    goalTooltip: "Galley Goal",
+    goalTooltip: "Sirius Goal",
     goalStageRunning: "Running",
     goalStagePaused: "Paused",
     goalStageBlocked: "Blocked",
@@ -496,7 +515,7 @@ export const enCopy: AppCopy = {
   },
   browserControlAttention: {
     message:
-      "Let Galley use your signed-in browser: look things up, fill in forms, work in web dashboards.",
+      "Let Sirius use your signed-in browser: look things up, fill in forms, work in web dashboards.",
     action: "Unlock Browser Control",
   },
   browserControl: {
@@ -517,29 +536,29 @@ export const enCopy: AppCopy = {
     extensionsAddress: "chrome://extensions",
     copyAddress: "Copy address",
     openExtensions: "Open extensions page",
-    stepDrag: "Drag in the Galley extension",
+    stepDrag: "Drag in the Sirius extension",
     stepDragHintPrefix: "Click Reveal folder, then drag ",
     stepDragWholePrefix: "the whole ",
     stepDragWholeSuffix: " folder",
     stepDragHintSuffix: " into the extensions page to install it.",
     stepDragReloadHint:
-      "Already installed? After a Galley update, find Galley Browser Bridge on the extensions page and click ↻ to reload it.",
+      "Already installed? After a Sirius update, find Sirius Browser Bridge on the extensions page and click ↻ to reload it.",
     showFolder: "Reveal folder",
     copyPath: "Copy path",
     copied: "Copied",
     preparingPath: "Preparing the extension…",
     retryPrepare: "Prepare again",
     stepPrepareFailed:
-      "Galley could not prepare the extension folder. Try again, or reinstall Galley.",
+      "Sirius could not prepare the extension folder. Try again, or reinstall Sirius.",
     stepTest: "Test the connection",
     stepTestHint:
-      "Once the extension is installed, Galley detects the connection on its own. If nothing happens, open any webpage in that browser (or click Open test page), then click Test connection.",
+      "Once the extension is installed, Sirius detects the connection on its own. If nothing happens, open any webpage in that browser (or click Open test page), then click Test connection.",
     stepTestHintRepair:
-      "Once the extension is installed, Galley detects the connection on its own. If nothing happens, open any webpage in that browser (or click Open test page).",
+      "Once the extension is installed, Sirius detects the connection on its own. If nothing happens, open any webpage in that browser (or click Open test page).",
     stepTestHintRepairOther:
-      "Once the extension is installed, Galley detects the connection on its own. If nothing happens, open any webpage in that browser.",
+      "Once the extension is installed, Sirius detects the connection on its own. If nothing happens, open any webpage in that browser.",
     stepTestHintOther:
-      "Once the extension is installed, Galley detects the connection on its own. If nothing happens, open any webpage in that browser, then click Test connection.",
+      "Once the extension is installed, Sirius detects the connection on its own. If nothing happens, open any webpage in that browser, then click Test connection.",
     openTestPage: "Open test page",
     troubleShow: "Having trouble?",
     troubleDragFailsPrefix: "If dragging does not work, click ",
@@ -571,7 +590,7 @@ export const enCopy: AppCopy = {
           ? `${tabCount} operable tabs detected`
           : "",
     connectedScope:
-      "Galley reads and operates this browser only for tasks you give it, using your signed-in sessions. When it reads a page, it can see the titles and URLs of all your open tabs.",
+      "Sirius reads and operates this browser only for tasks you give it, using your signed-in sessions. When it reads a page, it can see the titles and URLs of all your open tabs.",
     reinstallOrRepair: "Reinstall or repair extension",
     test: "Test connection",
     testing: "Testing…",
@@ -581,11 +600,11 @@ export const enCopy: AppCopy = {
     testException: "The browser control test hit an error",
     runDemo: "New test chat",
     runDemoTitle:
-      "Create a chat that asks Galley to open the browser and search for weather",
+      "Create a chat that asks Sirius to open the browser and search for weather",
     demoPrompt:
       "Open Bing, search for today's weather, and tell me the result. Do not use code or external APIs.",
     tabSubtitle:
-      "Let Galley read and operate your browser, using your existing login state",
+      "Let Sirius read and operate your browser, using your existing login state",
   },
   continuePrompt: {
     bar: "Unfinished work: {summary}",
@@ -619,7 +638,7 @@ export const enCopy: AppCopy = {
     descModel: "Switch model for this turn",
     descExport: "Export this session",
     descWorkspace: "Manage workspace folders",
-    descScheduler: "Create or edit native Galley scheduled tasks",
+    descScheduler: "Create or edit native Sirius scheduled tasks",
     descUltraplan: "Create a checkable, reusable, exportable execution plan",
     descAgentBbs: "Open the shared agent bulletin board",
     ultraplanTitle: "UltraPlan",
@@ -642,7 +661,7 @@ export const enCopy: AppCopy = {
     ultraplanArmed: "Plan mode on: your next message becomes the plan",
     autoPlanTitle: "Planned first, since this spans several steps",
     autoPlanMessage:
-      "Galley opened the plan instead of executing straight away. Turn off “Plan automatically” in Settings › General to stop this.",
+      "Sirius opened the plan instead of executing straight away. Turn off “Plan automatically” in Settings › General to stop this.",
     agentBbsTitle: "Agent bulletin board",
     agentBbsDescription: "Share messages by session and topic, separate from core logs",
     agentBbsSession: "Session",
@@ -743,7 +762,7 @@ export const enCopy: AppCopy = {
     dropToAttach: "Drop to add images or files",
     dropFilesOnly: "Drop to add files (images aren't supported on this runtime)",
     goalButton: "Goal",
-    goalTooltip: "Goal · Galley keeps going on its own until it's done",
+    goalTooltip: "Goal · Sirius keeps going on its own until it's done",
     goalBlockedByRunning:
       "Wait for the current reply to finish, then start the Goal.",
     goalBlockedByActive:
@@ -757,7 +776,7 @@ export const enCopy: AppCopy = {
     goalStarting: "Starting…",
     goalCeilingLabel: "Time ceiling",
     goalCeilingTooltip:
-      "Time ceiling · Galley keeps going on its own until it arrives",
+      "Time ceiling · Sirius keeps going on its own until it arrives",
     goalDurationOption: (minutes) => `${minutes} minutes`,
     goalDurationRecommended: "Recommended",
     goalDurationNoCeiling: "No ceiling",
@@ -860,9 +879,9 @@ export const enCopy: AppCopy = {
       `${cite}: "${quote}" (original: ${original})\n\nIn plain language: what is this line saying? What problem or position is it responding to? And how does it relate to today's AI / large language models?`,
   },
   empty: {
-    globalPlaceholder: "What should Galley do?",
+    globalPlaceholder: "What should Sirius do?",
     projectPlaceholder: (projectName) =>
-      `What should Galley do in ${projectName}?`,
+      `What should Sirius do in ${projectName}?`,
   },
   command: {
     label: "Command palette",
@@ -922,7 +941,7 @@ export const enCopy: AppCopy = {
       launchSectionTitle: "Startup",
       launchAtLogin: "Launch at login",
       launchAtLoginDescription:
-        "Galley starts in the background (menu bar / tray) when you sign in — no window pops up. Connected channels and remote supervision are ready from boot.",
+        "Sirius starts in the background (menu bar / tray) when you sign in — no window pops up. Connected channels and remote supervision are ready from boot.",
       launchAtLoginError: (detail) => `Could not update launch at login: ${detail}`,
       launchAtLoginUnavailable:
         "Couldn't read the launch-at-login state, so it can't be changed here for now.",
@@ -937,20 +956,20 @@ export const enCopy: AppCopy = {
       notifySoundDescription:
         "Play a sound with system notifications — completion, waiting-for-you, and failure each use a distinct tone",
       notificationsPermissionHint:
-        "Notifications are not enabled for Galley. Allow them in system settings to receive these alerts.",
+        "Notifications are not enabled for Sirius. Allow them in system settings to receive these alerts.",
       behaviorSectionTitle: "App behavior",
       keepInBackgroundTitle: "Keep running when the window closes",
       keepInBackgroundDescription:
-        "Closing the window keeps Galley in the menu bar / tray, so channels and background tasks stay alive. Turn off to quit when the window closes.",
+        "Closing the window keeps Sirius in the menu bar / tray, so channels and background tasks stay alive. Turn off to quit when the window closes.",
       autoDownloadUpdatesTitle: "Download updates automatically",
       autoDownloadUpdatesDescription:
         "New versions download in the background when found. Turn off to be notified only — nothing downloads until you ask.",
       autoPlanTitle: "Plan automatically",
       autoPlanDescription:
-        "When a request spans several steps — multiple actions, more than one area, or a list you already wrote — Galley shows a task plan for your OK before executing. Off: it plans only when you ask.",
+        "When a request spans several steps — multiple actions, more than one area, or a list you already wrote — Sirius shows a task plan for your OK before executing. Off: it plans only when you ask.",
     },
     runtime: {
-      subtitle: "Choose the engine that runs Galley, and troubleshoot it",
+      subtitle: "Choose the engine that runs Sirius, and troubleshoot it",
       runtimeMode: "Runtime Mode",
       bundledGA: "Bundled engine",
       recommended: "Recommended",
@@ -966,16 +985,29 @@ export const enCopy: AppCopy = {
       healthDescription:
         "Run a full Health Check: re-detect Python, verify the runtime, and check required files.",
       runHealthCheck: "Run Health Check",
+      legacyMigration: {
+        title: "Import from Sirius",
+        foundHint: (size: string) =>
+          `Found data from a previous Sirius install (${size}). The import copies conversations, attachments and settings in full; the old folder is left untouched.`,
+        incompleteHint:
+          "A legacy data folder exists but holds no workbench.db — it looks like a leftover, with nothing worth importing.",
+        occupiedHint:
+          "The current data folder already exists and is not empty. The import will not run, to avoid overwriting it.",
+        action: "Start import",
+        running: "Importing…",
+        doneHint: "Import complete. Restart to use the previous data.",
+        failed: (reason: string) => `Import failed: ${reason}`,
+      },
       setupAssistant: "Setup Assistant",
       setupAssistantDescription:
         "Run first-time setup again · conversations stay in place",
       setupAssistantRunningBlock:
         "Setup Assistant is unavailable while a conversation is running",
-      bundledPythonDetail: "Bundled with Galley · all dependencies included",
+      bundledPythonDetail: "Bundled with Sirius · all dependencies included",
       useExternalPython: "Use external Python…",
       externalPythonHint:
         "External Python · Run Health Check below after changing it",
-      useBundledPython: "Use Galley's bundled Python",
+      useBundledPython: "Use Sirius's bundled Python",
       advancedDiagnostics: "Advanced diagnostics",
       kernelVersion: "Engine version",
       models: "Models",
@@ -1010,7 +1042,7 @@ export const enCopy: AppCopy = {
       validPath: "Path is valid",
       agentmainVisible: "agentmain.py visible",
       pathMissingAgentmain:
-        "The path exists, but agentmain.py was not found. Galley will save it; confirm this is the GA folder.",
+        "The path exists, but agentmain.py was not found. Sirius will save it; confirm this is the GA folder.",
       pathNotFound: "Path not found · Not saved",
       checking: "Checking…",
       genericAgentVersion: "GenericAgent version",
@@ -1058,7 +1090,7 @@ export const enCopy: AppCopy = {
         `Delete the user price for “${pattern}”. Existing message amounts stay unchanged; new messages without a matching price will be unpriced.`,
     },
     models: {
-      subtitle: "Configure model providers and models for Galley",
+      subtitle: "Configure model providers and models for Sirius",
       externalNotice:
         "External GA is active. Models here are only used by the bundled engine; external GA is unaffected.",
       noProviders: "No model providers yet.",
@@ -1086,7 +1118,7 @@ export const enCopy: AppCopy = {
       codexWaitingForLogin: "Waiting for sign-in to finish…",
       chatgptCodexBadge: "ChatGPT sign-in",
       chatgptCodexReadyBody:
-        "Connect your ChatGPT account so Galley can use your Codex quota.",
+        "Connect your ChatGPT account so Sirius can use your Codex quota.",
       chatgptCodexWebLogin: "ChatGPT web sign-in",
       chatgptCodexDeviceCode: "Device code",
       copyDeviceCode: "Copy",
@@ -1110,7 +1142,7 @@ export const enCopy: AppCopy = {
       modelListManualFallback:
         "You can keep going without a returned model list: enter the model name manually and save.",
       selectedModelOutsideList: (model) =>
-        `Galley will save ${model}. It was not in the returned list, but you can keep it as a manual model.`,
+        `Sirius will save ${model}. It was not in the returned list, but you can keep it as a manual model.`,
       providerName: "Provider display name",
       providerNamePlaceholder:
         "Optional custom name; helps identify it in the list.",
@@ -1124,7 +1156,7 @@ export const enCopy: AppCopy = {
       noAuthBadge: "No auth",
       noAuthConfirmTitle: "Confirm no authentication?",
       noAuthConfirmBody:
-        "No API key was entered. After saving, Galley will call this endpoint without authentication (for local services such as Ollama). If the provider needs a key, go back and enter it.",
+        "No API key was entered. After saving, Sirius will call this endpoint without authentication (for local services such as Ollama). If the provider needs a key, go back and enter it.",
       noAuthConfirmAction: "Save anyway",
       clearApiKey: "Clear key",
       clearKeyDialogTitle: "Clear the saved key?",
@@ -1180,7 +1212,7 @@ export const enCopy: AppCopy = {
       noEnabledModels: "No models added yet",
       sessionModelScopeTitle: "Scope",
       sessionModelScopeHint:
-        "New models apply to new conversations immediately; already-started conversations update after a Galley restart.",
+        "New models apply to new conversations immediately; already-started conversations update after a Sirius restart.",
       defaultModel: "Default",
       defaultModelStatus: "Default model",
       moveUp: (name) => `Move ${name} up`,
@@ -1269,8 +1301,8 @@ export const enCopy: AppCopy = {
       deleteProviderDialogTitle: "Delete model provider?",
       deleteProviderDialogBody: (name, modelCount) =>
         modelCount > 0
-          ? `This will delete ${name}, remove ${modelCount} added model${modelCount === 1 ? "" : "s"}, and delete the API Key saved locally by Galley.`
-          : `This will delete ${name} and delete the API Key saved locally by Galley.`,
+          ? `This will delete ${name}, remove ${modelCount} added model${modelCount === 1 ? "" : "s"}, and delete the API Key saved locally by Sirius.`
+          : `This will delete ${name} and delete the API Key saved locally by Sirius.`,
       deleteProviderDialogAction: "Delete provider",
       cannotUndo: "This cannot be undone.",
     },
@@ -1318,7 +1350,7 @@ export const enCopy: AppCopy = {
       version: "Version",
       links: "Links",
       origin:
-        "Galley started as a workbench for GenericAgent. The first two letters of our name are a quiet bow to where we came from.",
+        "Sirius started as a workbench for GenericAgent, built on top of the open-source GenericAgent engine. The credit stays with where it came from.",
       gaKernelDetail: (commit: string, date?: string) =>
         date ? `Engine ${commit} · ${date}` : `Engine ${commit}`,
       typesetting: "Typesetting",
@@ -1331,24 +1363,24 @@ export const enCopy: AppCopy = {
       madeBy: "Built by JC Wang · MIT License",
     },
     agent: {
-      subtitle: "Let a local Agent coordinate Galley",
+      subtitle: "Let a local Agent coordinate Sirius",
       discoveryFile: "Discovery file",
       discoveryDescription:
-        "Galley writes the absolute CLI path here on startup. Galley Supervisor SOP reads it first to locate `galley`.",
-      agentSop: "Galley Supervisor SOP",
+        "Sirius writes the absolute CLI path here on startup. Sirius Supervisor SOP reads it first to locate `galley`.",
+      agentSop: "Sirius Supervisor SOP",
       sopDescription:
-        "Copy it to your Agent so it learns to drive Galley sessions.",
+        "Copy it to your Agent so it learns to drive Sirius sessions.",
       sopCapabilities: [
         "Continue an existing session",
         "Start one focused session",
         "Run a Project-backed group of sessions, then synthesize the results",
-        "Start a Goal so Galley keeps working toward the objective",
+        "Start a Goal so Sirius keeps working toward the objective",
       ],
       tryPrompts: "Try Saying",
       promptExamples: [
-        "Show me which Galley sessions are running and where each one stands.",
+        "Show me which Sirius sessions are running and where each one stands.",
         "Continue the recent client-visit planning session. Add this requirement: also prepare the meeting agenda and follow-up checklist.",
-        "Start a Galley session to investigate why this repo's tests are failing. Do not change files yet; report conclusions only.",
+        "Start a Sirius session to investigate why this repo's tests are failing. Do not change files yet; report conclusions only.",
         "Plan a two-day weekend trip from Shanghai to Hangzhou. Start with the plan and open questions, then organize transportation, lodging, itinerary options, and a final recommendation.",
       ],
       copyExample: "Copy this prompt",
@@ -1361,12 +1393,12 @@ export const enCopy: AppCopy = {
       advanced: "Advanced options",
       cliShortcut: "CLI shortcut",
       cliDescription:
-        "Optional. Once installed, you and your scripts can run `galley` from the terminal. Galley Supervisor SOP does not depend on it.",
+        "Optional. Once installed, you and your scripts can run `galley` from the terminal. Sirius Supervisor SOP does not depend on it.",
       pathInstallHintMac: "macOS will ask for system permission once.",
       pathUnsupportedWindows:
         "One-click install is not available on Windows. To run `galley` from a terminal, add this folder to PATH:",
       pathUnsupportedGeneric:
-        "One-click command installation is not supported on this platform. Galley Supervisor SOP does not depend on it.",
+        "One-click command installation is not supported on this platform. Sirius Supervisor SOP does not depend on it.",
       pathInstalled: "Installed: ",
       pathBusy: "Waiting for authorization…",
       pathRemove: "Remove command",
@@ -1384,18 +1416,18 @@ export const enCopy: AppCopy = {
       readyForAgent: "Ready to send to an Agent",
       openFailed: (reason) => `Open failed: ${reason}`,
       cliBinaryNotFoundPackaged:
-        "The galley command is not in this install. Reinstall Galley or report an issue.",
+        "The galley command is not in this install. Reinstall Sirius or report an issue.",
       cliBinaryNotFound: (searched) =>
         `Could not find the galley binary (${searched}). In dev mode, restart pnpm tauri dev, or run cd core && cargo build -p galley-cli.`,
     },
     im: {
-      subtitle: "Talk with Galley from your messaging apps",
+      subtitle: "Talk with Sirius from your messaging apps",
       wechatTitle: "WeChat",
       feishuTitle: "Feishu",
       setupSteps: [
         "Scan the QR code with WeChat on your phone.",
-        "After connecting, send Galley a message directly in WeChat.",
-        "Keep Galley running to keep the WeChat entry available.",
+        "After connecting, send Sirius a message directly in WeChat.",
+        "Keep Sirius running to keep the WeChat entry available.",
       ],
       textCommands: [
         { command: "/new", description: "Start a new chat" },
@@ -1446,7 +1478,7 @@ export const enCopy: AppCopy = {
           ],
         },
         {
-          title: "Galley Settings · Enter App ID and App Secret",
+          title: "Sirius Settings · Enter App ID and App Secret",
           steps: [
             {
               parts: [
@@ -1461,13 +1493,13 @@ export const enCopy: AppCopy = {
               parts: [
                 { text: "Click " },
                 { text: "Save", emphasis: true },
-                { text: ", then start the Galley Feishu service." },
+                { text: ", then start the Sirius Feishu service." },
               ],
             },
           ],
         },
         {
-          title: "Galley Settings · Start service",
+          title: "Sirius Settings · Start service",
           steps: [
             {
               parts: [
@@ -1610,11 +1642,11 @@ export const enCopy: AppCopy = {
       error: "Issue",
       stopped: "Paused",
       notStarted: "Not started",
-      notConnectedHint: "After setup, WeChat becomes a chat entry for Galley.",
-      startingHint: "Galley is preparing the WeChat entry.",
+      notConnectedHint: "After setup, WeChat becomes a chat entry for Sirius.",
+      startingHint: "Sirius is preparing the WeChat entry.",
       waitingScanHint: "Scan the QR code with WeChat on your phone to connect.",
       runningHint:
-        "WeChat is connected. Message Galley from WeChat while Galley is running.",
+        "WeChat is connected. Message Sirius from WeChat while Sirius is running.",
       expiredHint: "The WeChat connection expired. Scan again to reconnect.",
       errorHint: "The WeChat connection has an issue. You can retry.",
       stoppedHint: "Receiving WeChat messages is paused.",
@@ -1623,7 +1655,7 @@ export const enCopy: AppCopy = {
       feishuStartingHint: "Starting the Feishu service.",
       feishuReconnectingHint: "The Feishu connection is retrying.",
       feishuRunningHint:
-        "Feishu is connected. Message Galley directly in Feishu.",
+        "Feishu is connected. Message Sirius directly in Feishu.",
       feishuRunningUnboundHint:
         "Service running. Return to Feishu Open Platform to finish sections 4–6, then DM the bot the pairing code in Feishu.",
       feishuErrorHint:
@@ -1669,8 +1701,8 @@ export const enCopy: AppCopy = {
           `Can't reach ${platform} — check your network or proxy`,
         qrExpired: "The QR code expired — generate a new one and scan again",
         runtimeMissing:
-          "The bundled engine is missing a component — reinstalling Galley fixes it",
-        alreadyRunning: "Another Galley is already running this channel",
+          "The bundled engine is missing a component — reinstalling Sirius fixes it",
+        alreadyRunning: "Another Sirius is already running this channel",
       },
       disconnectDialogTitle: "Disconnect WeChat?",
       disconnectDialogBody:
@@ -1686,13 +1718,13 @@ export const enCopy: AppCopy = {
         "The model config changed. Restart so new replies use the latest config.",
       openModels: "Configure models first",
       modelRequired:
-        "Channels use Galley's configured models. Add a usable model in Models before connecting.",
+        "Channels use Sirius's configured models. Add a usable model in Models before connecting.",
       ownerBindWaitingTitle: "Waiting for owner pairing",
       ownerBoundLabel: "Paired owner",
       ownerBoundAt: "Paired at",
       ownerUnbind: "Unpair",
       ownerSecurityNote: (others) =>
-        `Galley is a personal assistant: for security, the bot only responds to its paired owner. Messages from anyone else (${others}) are ignored without a reply.`,
+        `Sirius is a personal assistant: for security, the bot only responds to its paired owner. Messages from anyone else (${others}) are ignored without a reply.`,
       feishuBindWaitingLead: "DM the bot this pairing code in Feishu:",
       feishuBindWaitingAfterCode:
         "Whoever sends the code becomes the only user the bot responds to.",
@@ -1713,7 +1745,7 @@ export const enCopy: AppCopy = {
       telegramStartingHint: "Starting the Telegram service.",
       telegramReconnectingHint: "Telegram connection is retrying.",
       telegramRunningHint:
-        "Telegram is connected. Message Galley directly in Telegram.",
+        "Telegram is connected. Message Sirius directly in Telegram.",
       telegramErrorHint:
         "Connection problem. Check the Bot Token and your network (Telegram must be reachable), then retry.",
       telegramStoppedHint:
@@ -1747,8 +1779,8 @@ export const enCopy: AppCopy = {
       ],
       discordConnectedSteps: [
         "@-mention the bot to activate a channel; every channel/thread is its own conversation context.",
-        "Once activated, everything you say in that channel goes to Galley, and replies come back in the same channel.",
-        "Keep Galley running to keep the Discord entry available.",
+        "Once activated, everything you say in that channel goes to Sirius, and replies come back in the same channel.",
+        "Keep Sirius running to keep the Discord entry available.",
       ],
       discordNotConnectedHint:
         "Create an app in the Developer Portal to get a Bot Token first, save it, then start the service.",
@@ -1782,7 +1814,7 @@ export const enCopy: AppCopy = {
       discordChannelVisibilityNote:
         "In a channel, the bot's replies, generated files and completion reports are visible to every member who can see that channel — keep private work in a channel only you can see.",
       discordChannelScopeNote:
-        "Once a channel is activated, everything you say there goes to Galley, across restarts too; send 退出频道 to leave (it works in threads as well).",
+        "Once a channel is activated, everything you say there goes to Sirius, across restarts too; send 退出频道 to leave (it works in threads as well).",
       discordUnbindDialogTitle: "Unpair the Discord owner?",
       discordUnbindDialogBody:
         "The bot immediately stops responding to the current owner. If the service is running, it restarts with a fresh pairing code — DM the new code to pair again.",
@@ -1795,11 +1827,11 @@ export const enCopy: AppCopy = {
     modelWelcome: "Set up a model and you're ready — about a minute.",
     advanced: "Advanced",
     connectExistingButton: "Connect existing GenericAgent",
-    testAndStart: "Test and start using Galley",
-    startUsingGalley: "Start using Galley",
+    testAndStart: "Test and start using Sirius",
+    startUsingGalley: "Start using Sirius",
     attachTitle: "Connect an existing GenericAgent",
     attachSubtitle:
-      "Point Galley to your local GA folder · Galley starts GA from it.",
+      "Point Sirius to your local GA folder · Sirius starts GA from it.",
     gaPathLabel: "GA Folder",
     foundGA: "Found GA installation",
     agentmainVisible: "agentmain.py visible",
@@ -1811,9 +1843,9 @@ export const enCopy: AppCopy = {
     folderGuide: "Open guide: choose the GA folder",
     healthTitle: "Check GA runtime",
     healthSubtitle:
-      "All checks must pass first · Galley does not modify your GA.",
+      "All checks must pass first · Sirius does not modify your GA.",
     rerunChecks: "Re-run checks",
-    enterGalley: "Enter Galley",
+    enterGalley: "Enter Sirius",
     backToSettings: "Back to Settings",
     continueWithCurrentModel: "Continue with current model",
     useGAVenv: "Use GA venv and re-check",
@@ -1840,7 +1872,7 @@ export const enCopy: AppCopy = {
     memoryVisible: "memory/ folder visible",
     assetsVisible: "assets/ folder visible",
     pythonInterpreter: "Python interpreter",
-    bundledPython: "Galley bundled Python",
+    bundledPython: "Sirius bundled Python",
     loadablePython: "Find Python that can load GA",
     llmConnection: "Model connection test",
     llmConnectionDetail: "Real test, max 1 output token",
@@ -1860,7 +1892,7 @@ export const enCopy: AppCopy = {
   conversation: {
     system: "System",
     sideQuestion: "Side question",
-    goalNarration: "Galley",
+    goalNarration: "Sirius",
     goalEyebrow: "Goal",
     goalBudgetCeiling: (minutes) => `${minutes}m ceiling`,
     goalNoBudget: "No ceiling",
@@ -1971,7 +2003,7 @@ export const enCopy: AppCopy = {
   },
   errors: {
     runtimeTitle: "Tool execution failed",
-    bridgeTitle: "Galley error",
+    bridgeTitle: "Sirius error",
     businessTitle: "Action could not be completed",
     sendFailed: "Send failed",
     stopFailed: "Stop didn't reach the agent — please try again",
@@ -2006,7 +2038,7 @@ export const enCopy: AppCopy = {
     managedModelUnavailable:
       "The bundled engine has no usable model. Add a model in Models or re-enter the API Key.",
     managedRuntimeInvalid:
-      "Galley's bundled runtime is incomplete. Reinstall or update Galley.",
+      "Sirius's bundled runtime is incomplete. Reinstall or update Sirius.",
     gaPathInvalid:
       "The connected GenericAgent folder is unavailable. Choose the GA folder again in Settings > Runtime.",
   },
@@ -2025,12 +2057,12 @@ export const enCopy: AppCopy = {
       "Existing conversations are kept; switch back anytime to view them.",
     savedPath: "Path settings saved",
     restartForExisting:
-      "Restart Galley to apply this to existing conversations",
+      "Restart Sirius to apply this to existing conversations",
     savedPythonSetting: "Python setting saved",
     savedForExternal: "Takes effect after switching to external GA",
     modelConfigSaved: "Model config saved",
     modelConfigSavedMessage:
-      "New conversations apply it immediately; running ones update after a Galley restart.",
+      "New conversations apply it immediately; running ones update after a Sirius restart.",
     modelConfigSavedExternalMessage:
       "Saved. Takes effect after switching back to the bundled engine.",
     modelConfigSavedChannelsMessage:
@@ -2049,17 +2081,17 @@ export const enCopy: AppCopy = {
     channelsRestartFailureSeparator: "; ",
     browserControlReady: "Browser Control connected",
     browserControlReadyMessage:
-      "Start a chat where Galley checks the weather in your browser.",
+      "Start a chat where Sirius checks the weather in your browser.",
     tryBrowserControl: "Try it",
     goalStarted: "Goal started",
     goalStartedMessage: (minutes: number) =>
-      `Galley will push this goal forward on its own, for up to ${minutes} minutes.`,
+      `Sirius will push this goal forward on its own, for up to ${minutes} minutes.`,
     goalStartedMessageNoBudget:
-      "Galley will push this goal forward on its own until it judges it done.",
+      "Sirius will push this goal forward on its own until it judges it done.",
     goalStartFailed: "Could not start Goal",
     goalExtended: "Goal has more time",
     goalExtendedMessage: (minutes) =>
-      `${minutes} more minutes — Galley picks the goal back up.`,
+      `${minutes} more minutes — Sirius picks the goal back up.`,
     goalExtendFailed: "Could not extend the Goal",
     goalCompleted: "Goal done",
     goalBudgetLimited: "Goal hit its time ceiling",
@@ -2069,15 +2101,15 @@ export const enCopy: AppCopy = {
     viewGoalDetails: "View details",
     modelSelectionChanged: "Switched to the default model",
     modelSelectionChangedMessage:
-      "The model this conversation used is no longer available; Galley will switch to the default.",
-    appUpdated: "Galley updated",
-    appUpdatedMessage: "Galley is now on the latest version.",
+      "The model this conversation used is no longer available; Sirius will switch to the default.",
+    appUpdated: "Sirius updated",
+    appUpdatedMessage: "Sirius is now on the latest version.",
     imageSaved: "Image saved",
     imageSavedMessage: "Saved locally.",
     imageSaveFailed: "Save failed",
-    imageSaveFailedMessage: "Galley could not save this image.",
+    imageSaveFailedMessage: "Sirius could not save this image.",
     imageOpenFailed: "Open failed",
-    imageOpenFailedMessage: "Galley could not open this image.",
+    imageOpenFailedMessage: "Sirius could not open this image.",
     imageBlocked: "Images are not available here",
     imageBlockedGoal:
       "Goal, /btw, and replies to Agent questions do not support images yet. Send a normal message first.",
@@ -2103,7 +2135,7 @@ export const enCopy: AppCopy = {
     archivedCount: (count) => `Archived ${count} conversations`,
     deleteFailed: "Delete failed",
     deleteFailedMessage:
-      "Galley could not delete the conversation from the local database. Try again in a moment.",
+      "Sirius could not delete the conversation from the local database. Try again in a moment.",
   },
   projects: {
     fallbackProject: "Project",
@@ -2201,9 +2233,9 @@ export const enCopy: AppCopy = {
     exampleArchivePrompt:
       "Move last month's new screenshots and documents into a month-named folder like “2026-06”, and produce an archive list.",
     runsOnlyWhileRunning:
-      "Fires only while Galley is running; a missed time is caught up once within the same day.",
+      "Fires only while Sirius is running; a missed time is caught up once within the same day.",
     autostartHint:
-      "Galley doesn't launch at login — after a restart, scheduled tasks won't fire.",
+      "Sirius doesn't launch at login — after a restart, scheduled tasks won't fire.",
     autostartEnable: "Turn on launch at login",
     newTask: "New scheduled task",
     editTask: "Edit scheduled task",
@@ -2234,7 +2266,7 @@ export const enCopy: AppCopy = {
       `Fires once right after saving · next fire ${time}`,
     fireFailedNotifyTitle: "Scheduled task failed to fire",
     fireFailedNotifyBody: (prompt: string) =>
-      `“${prompt}” could not start a session — open Galley to check.`,
+      `“${prompt}” could not start a session — open Sirius to check.`,
     lastRunNone: "Not run yet",
     lastRunFailed: "Last fire failed",
     lastRun: (time: string) => `Last ${time}`,
@@ -2262,7 +2294,7 @@ export const enCopy: AppCopy = {
     foundVersion: (version: string) => `New version v${version} available`,
     downloadingVersion: (version: string) => `New version v${version}`,
     readyVersion: (version: string) =>
-      `v${version} downloaded — restart Galley to apply it`,
+      `v${version} downloaded — restart Sirius to apply it`,
     readyVersionAfterTasks: (version: string) =>
       `v${version} downloaded — restart after the current task finishes`,
     preparedUpdateMissing:
@@ -2277,11 +2309,11 @@ export const enCopy: AppCopy = {
     platformUnavailable:
       "No update package is currently available for this platform.",
     networkUnavailable:
-      "Galley cannot reach the update channel right now. Try again later.",
-    downloadFailed: "Galley could not download the update. Try again later.",
+      "Sirius cannot reach the update channel right now. Try again later.",
+    downloadFailed: "Sirius could not download the update. Try again later.",
     signatureInvalid:
-      "Galley could not verify the update package, so installation stopped.",
-    installFailed: "Galley could not install the update. Check again first.",
+      "Sirius could not verify the update package, so installation stopped.",
+    installFailed: "Sirius could not install the update. Check again first.",
     checkFailed: "Update check failed.",
   },
 };

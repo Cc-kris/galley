@@ -15,10 +15,10 @@ galley/
 ├── README.zh-CN.md
 ├── AGENTS.md
 ├── runner/                  # Python bridge into GenericAgent
-├── core/                    # Rust Galley Core + Tauri backend
-├── cli/                     # Rust `galley` CLI
+├── core/                    # Rust Sirius Core + Tauri backend
+├── cli/                     # Rust `sirius` CLI
 ├── gui/                     # React / Tauri frontend
-├── managed-ga/              # Galley-managed GenericAgent runtime (code, patches, manifest)
+├── managed-ga/              # Sirius-managed GenericAgent runtime (code, patches, manifest)
 ├── scripts/                 # Build, bundle, and release / update-channel scripts
 ├── docs/                    # Product, architecture, workflow, devlog
 └── .github/workflows/       # CI and release workflows
@@ -30,9 +30,9 @@ Key directories:
   runner tests.
 - `core/`: Rust authoritative layer, SQLite migrations, Tauri commands,
   socket / named pipe listener, bundled resources.
-- `cli/`: Agent-facing `galley` command.
+- `cli/`: Agent-facing `sirius` command.
 - `gui/`: React 19 + Tauri frontend, Zustand domain stores, visual components.
-- `managed-ga/`: Galley-managed GenericAgent runtime — vendored code, Galley
+- `managed-ga/`: Sirius-managed GenericAgent runtime — vendored code, Sirius
   patches, and the runtime manifest.
 - `scripts/`: build, bundle, and release / update-channel automation.
 - `docs/devlog/`: decision provenance and historical narrative.
@@ -130,7 +130,7 @@ refactor-execution rules (I1, I2, I4, I7, I8, I10) live in the
   way). Test fixtures keep their own per-file migration lists
   (`core/tests/*.rs`, `cli/tests/*.rs`) — extend the ones whose tables you
   touched.
-- **I5 — API surface single source of truth.** The Rust `GalleyApi` trait is
+- **I5 — API surface single source of truth.** The Rust `SiriusApi` trait is
   the only definition of commands. Both transports (Tauri command, socket)
   thin-wrap it. No command may exist on only one transport, and no business
   logic may live in a transport layer — protocol adaptation (framing, event
@@ -171,7 +171,7 @@ Protocol is a contract. Change docs first, then code.
    affected.
 3. Update TypeScript mirror types in `gui/src/types/ipc.ts` when GUI protocol is
    affected.
-4. Update Rust command / event types when Galley Core protocol is affected.
+4. Update Rust command / event types when Sirius Core protocol is affected.
 5. Add or adjust tests in the same change.
 
 For Agent-facing CLI JSON, read [agent-api](./agent-api.md). That surface is

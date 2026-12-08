@@ -21,7 +21,7 @@ pub(super) async fn fetch_codex_usage_limit_message(
         .get(CODEX_WHAM_USAGE_URL)
         .bearer_auth(access_token)
         .header("Accept", "application/json")
-        .header("User-Agent", "codex_cli_rs/0.0.0 (Galley)")
+        .header("User-Agent", "codex_cli_rs/0.0.0 (Sirius)")
         .header("originator", "codex_cli_rs");
     if let Some(account_id) = account_id {
         req = req.header("ChatGPT-Account-ID", account_id);

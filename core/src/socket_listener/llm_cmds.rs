@@ -132,7 +132,7 @@ impl LlmListEntry {
     }
 }
 
-/// Resolve a managed `--llm=<name>` against the Galley model store. The
+/// Resolve a managed `--llm=<name>` against the Sirius model store. The
 /// candidate set, order, index and display names come from
 /// `SqliteGalley::list_managed_llm_choices` — the same enumeration
 /// `galley llm list --runtime=managed` prints — so every listed name

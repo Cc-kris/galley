@@ -31,7 +31,7 @@ import { isTerminalGoalStatus, type GoalBrief } from "@/types/goal";
  * `createdAt` is closest to the goal's `startedAt`. Either way an
  * unmatched goal degrades gracefully: it simply renders no markers.
  *
- * `narrationLeading` lets the renderer show the Galley register glyph
+ * `narrationLeading` lets the renderer show the Sirius register glyph
  * only on the first of a consecutive narration cluster (legacy goal v1
  * threads still hold those rows), so a run with many beats doesn't
  * repeat the marker on every line.

@@ -10,8 +10,8 @@ use crate::db::SqliteGalley;
 use crate::{im_supervisor, runner_manager, MAIN_WINDOW_LABEL};
 use std::sync::atomic::{AtomicBool, Ordering};
 
-pub(crate) const TRAY_SHOW_GALLEY_LABEL: &str = "Open Galley";
-pub(crate) const TRAY_HIDE_GALLEY_LABEL: &str = "Hide Galley";
+pub(crate) const TRAY_SHOW_GALLEY_LABEL: &str = "Open Sirius";
+pub(crate) const TRAY_HIDE_GALLEY_LABEL: &str = "Hide Sirius";
 
 static QUIT_REQUEST_IN_FLIGHT: AtomicBool = AtomicBool::new(false);
 pub(crate) static ALLOW_APP_EXIT: AtomicBool = AtomicBool::new(false);
@@ -159,12 +159,12 @@ pub(crate) fn request_true_quit<R: tauri::Runtime>(
             dialog_app
                 .dialog()
                 .message(
-                    "Galley has a task still running. Quit Galley will stop the app and interrupt any active Agent work.",
+                    "Sirius has a task still running. Quit Sirius will stop the app and interrupt any active Agent work.",
                 )
-                .title("Quit Galley?")
+                .title("Quit Sirius?")
                 .kind(MessageDialogKind::Warning)
                 .buttons(MessageDialogButtons::OkCancelCustom(
-                    "Quit Galley".to_string(),
+                    "Quit Sirius".to_string(),
                     "Cancel".to_string(),
                 ))
                 .show(move |confirmed| {
@@ -204,10 +204,10 @@ pub(crate) fn set_keep_in_background(app: tauri::AppHandle<tauri::Wry>, enabled:
     mark_first_close_choice(&app);
 }
 
-/// Background Mode. macOS shows the Galley status item in
+/// Background Mode. macOS shows the Sirius status item in
 /// the right-side menu bar; Windows shows the same menu in
 /// the system tray. Closing the window hides it instead of
-/// tearing down Galley Core, so CLI / Supervisor / IM
+/// tearing down Sirius Core, so CLI / Supervisor / IM
 /// actions keep reaching the local socket. Also installs the
 /// shared `on_menu_event` router (tray menu + macOS menu bar)
 /// and shows the config-hidden main window for non-autostart
@@ -222,7 +222,7 @@ pub(crate) fn setup_background_mode(app: &tauri::App, autostart_launch: bool) ->
         app,
         "tray_toggle_window",
         // Silent autostart launches begin hidden, so the
-        // toggle must read "Open Galley" from the start.
+        // toggle must read "Open Sirius" from the start.
         if autostart_launch {
             TRAY_SHOW_GALLEY_LABEL
         } else {
@@ -253,7 +253,7 @@ pub(crate) fn setup_background_mode(app: &tauri::App, autostart_launch: bool) ->
         true,
         None::<&str>,
     )?;
-    let tray_quit = MenuItem::with_id(app, "tray_quit", "Quit Galley", true, None::<&str>)?;
+    let tray_quit = MenuItem::with_id(app, "tray_quit", "Quit Sirius", true, None::<&str>)?;
     let tray_primary_separator = PredefinedMenuItem::separator(app)?;
     let tray_quit_separator = PredefinedMenuItem::separator(app)?;
     let tray_menu = Menu::with_items(
@@ -282,7 +282,7 @@ pub(crate) fn setup_background_mode(app: &tauri::App, autostart_launch: bool) ->
     let mut tray_builder = TrayIconBuilder::new()
         .icon(tray_icon)
         .menu(&tray_menu)
-        .tooltip("Galley")
+        .tooltip("Sirius")
         .on_tray_icon_event(|tray, event| {
             if let TrayIconEvent::Click {
                 button,

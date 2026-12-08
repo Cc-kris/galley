@@ -58,7 +58,7 @@ export interface ScheduledTasksDialogProps {
  * First-touch teaching surface: three clickable examples covering
  * daily / weekly / monthly and three capability categories a desktop
  * agent excels at — information gathering, local tidying, periodic
- * maintenance. Deliberately NOT coding-agent examples (Galley is a
+ * maintenance. Deliberately NOT coding-agent examples (Sirius is a
  * general agent workbench, not a CI timer). Clicking prefills the
  * create form — never creates directly, the user still owns the
  * confirm. Shown only while the task list is empty.
@@ -161,7 +161,7 @@ export function ScheduledTasksDialog({
   }, [open, reload, startInCreate]);
 
   // Reliability-precondition hint (issue 14): scheduled fires need a
-  // living Galley, and the common silent gap is launch-at-login being
+  // living Sirius, and the common silent gap is launch-at-login being
   // off — after a reboot the whole day's fires are dropped without a
   // trace. Contextual, not a Settings relocation: the footer warns
   // only while autostart is off AND an enabled task exists, with a

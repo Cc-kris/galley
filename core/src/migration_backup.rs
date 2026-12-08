@@ -1,9 +1,9 @@
-//! Pre-migration backup of the Galley data directory (B4 M8).
+//! Pre-migration backup of the Sirius data directory (B4 M8).
 //!
 //! When the on-disk SQLite schema version is older than the highest
-//! version Galley Core knows about, the Rust-side `tauri-plugin-sql`
+//! version Sirius Core knows about, the Rust-side `tauri-plugin-sql`
 //! preload will run pending migrations. Per
-//! [B4-I6](../../docs/refactor/B4-cli-bg-artifact.md), Galley must
+//! [B4-I6](../../docs/refactor/B4-cli-bg-artifact.md), Sirius must
 //! snapshot the entire data directory **before** that happens so a
 //! botched migration is recoverable.
 //!
@@ -22,7 +22,7 @@
 //!
 //! Backup failures are surfaced as [`BackupError`]. The Tauri setup
 //! hook in [`crate::run`](crate) turns those into a blocking error
-//! dialog + `std::process::exit(2)` — Galley refuses to open the DB
+//! dialog + `std::process::exit(2)` — Sirius refuses to open the DB
 //! when its safety net broke.
 //!
 //! Schema version is **derived from the migrations vec** in
@@ -43,9 +43,22 @@ use sqlx::{
 
 use crate::app_paths::{self, DB_FILENAME};
 
-/// Sibling directory name prefix (e.g. `app.galley.backup.20260520T140530Z/`
-/// next to `app.galley/`).
-const BACKUP_DIR_PREFIX: &str = "app.galley.backup.";
+/// Sibling directory name prefix (e.g. `app.sirius.backup.20260520T140530Z/`
+/// next to `app.sirius/`).
+const BACKUP_DIR_PREFIX: &str = "app.sirius.backup.";
+/// Prefixes written by earlier builds under the product's former name.
+/// Recovery and pruning still have to see those: a user who upgraded
+/// from Galley carries `app.galley.backup.*` siblings, and losing sight
+/// of them would both strand their rows and let retention grow forever.
+const LEGACY_BACKUP_DIR_PREFIXES: &[&str] = &["app.galley.backup."];
+
+/// True for a backup directory name from any generation of the product.
+fn is_backup_dir_name(name: &str) -> bool {
+    name.starts_with(BACKUP_DIR_PREFIX)
+        || LEGACY_BACKUP_DIR_PREFIXES
+            .iter()
+            .any(|prefix| name.starts_with(prefix))
+}
 /// Newest migration backups kept after a successful new backup. Each is
 /// a data-dir copy (attachments included, [`BACKUP_EXCLUDED_DIRS`]
 /// skipped); unbounded retention grows by the whole data dir on every
@@ -57,7 +70,7 @@ const BACKUP_RETENTION_COUNT: usize = 3;
 /// (every call appends the full prompt, so long sessions grow it
 /// quadratically), code_run cwd, reflect logs. Nothing in it is read or
 /// written by a schema migration, and on a Windows user's C: drive three
-/// retained copies of it were the largest Galley-owned footprint
+/// retained copies of it were the largest Sirius-owned footprint
 /// (2026-09-22 community report).
 const BACKUP_EXCLUDED_DIRS: &[&[&str]] = &[&["managed-ga-state", "temp"]];
 /// Marker in the data dir recording that the one-shot v0.2.9 cascade
@@ -147,7 +160,7 @@ const SAFE_PREFLIGHT_MIGRATIONS: &[MigrationSpec] = &[
     },
     MigrationSpec {
         version: 15,
-        description: "add Galley Goal V1 state",
+        description: "add Sirius Goal V1 state",
         sql: include_str!("../migrations/015_goal_v1.sql"),
     },
     MigrationSpec {
@@ -177,17 +190,17 @@ const SAFE_PREFLIGHT_MIGRATIONS: &[MigrationSpec] = &[
     },
     MigrationSpec {
         version: 21,
-        description: "allow Galley Native session runtime",
+        description: "allow Sirius Native session runtime",
         sql: include_str!("../migrations/021_native_session_runtime.sql"),
     },
     MigrationSpec {
         version: 22,
-        description: "add Galley Native memory substrate",
+        description: "add Sirius Native memory substrate",
         sql: include_str!("../migrations/022_native_memory_substrate.sql"),
     },
     MigrationSpec {
         version: 23,
-        description: "allow Galley Native Goal runtime",
+        description: "allow Sirius Native Goal runtime",
         sql: include_str!("../migrations/023_native_goal_runtime.sql"),
     },
     // 024–032 are additive (no table rebuild) and would be safe under SQLx,
@@ -196,7 +209,7 @@ const SAFE_PREFLIGHT_MIGRATIONS: &[MigrationSpec] = &[
     // `mode` column), so everything up to the newest rebuild runs here.
     MigrationSpec {
         version: 24,
-        description: "make Galley Native the default built-in runtime",
+        description: "make Sirius Native the default built-in runtime",
         sql: include_str!("../migrations/024_native_default_runtime.sql"),
     },
     MigrationSpec {
@@ -257,11 +270,11 @@ pub enum BackupOutcome {
     /// Data directory / DB file does not exist. Nothing to back up;
     /// `tauri-plugin-sql` will create a fresh schema.
     FreshInstall,
-    /// On-disk migration version equals the latest Galley Core ships.
+    /// On-disk migration version equals the latest Sirius Core ships.
     /// No migration will run, no backup needed.
     UpToDate { version: i64 },
-    /// On-disk version is **higher** than the latest Galley knows about.
-    /// User likely ran a newer Galley and downgraded — neither migration
+    /// On-disk version is **higher** than the latest Sirius knows about.
+    /// User likely ran a newer Sirius and downgraded — neither migration
     /// nor backup makes sense. The plugin will no-op.
     NotApplicable { on_disk: i64, code_max: i64 },
     /// Migration pending and backup completed successfully.
@@ -280,7 +293,7 @@ pub enum BackupOutcome {
 #[derive(Debug)]
 pub enum BackupError {
     /// The platform app config directory could not be resolved.
-    /// Extremely unusual; Galley can't proceed safely.
+    /// Extremely unusual; Sirius can't proceed safely.
     DataDirUnavailable,
     /// `sqlx` open / probe query failed against the existing DB file.
     /// Likely a corrupted DB; user should restore from a Time Machine
@@ -569,7 +582,7 @@ pub fn ensure_backup_before_migrate_in(
     }
 
     // 2. DB file doesn't exist → also fresh install (data dir is
-    //    empty or holds non-DB Galley state we don't track).
+    //    empty or holds non-DB Sirius state we don't track).
     let db_path = data_dir.join(DB_FILENAME);
     if !db_path.exists() {
         return Ok(BackupOutcome::FreshInstall);
@@ -622,10 +635,7 @@ fn prune_old_backups(parent: &Path, keep: usize) {
     let mut backups: Vec<PathBuf> = entries
         .flatten()
         .filter(|entry| {
-            entry
-                .file_name()
-                .to_string_lossy()
-                .starts_with(BACKUP_DIR_PREFIX)
+            is_backup_dir_name(&entry.file_name().to_string_lossy())
         })
         .map(|entry| entry.path())
         .filter(|path| path.is_dir())
@@ -644,7 +654,7 @@ fn prune_old_backups(parent: &Path, keep: usize) {
 
 /// Probe `_sqlx_migrations` for the highest successfully-applied
 /// version. Returns 0 when the table doesn't exist (e.g. extremely
-/// old Galley pre-init state, or an empty DB) so the caller treats
+/// old Sirius pre-init state, or an empty DB) so the caller treats
 /// it as "everything pending".
 fn probe_on_disk_version(db_path: &Path) -> Result<i64, BackupError> {
     let opts = SqliteConnectOptions::new()
@@ -662,7 +672,7 @@ fn probe_on_disk_version(db_path: &Path) -> Result<i64, BackupError> {
 
         // `_sqlx_migrations` is the table `sqlx` (and therefore
         // `tauri-plugin-sql`) writes per its standard migrator. If
-        // the user is on a DB that pre-dates Galley's own
+        // the user is on a DB that pre-dates Sirius's own
         // migrations (shouldn't happen since 001_init.sql creates
         // the schema), the table is missing — we treat that as
         // version 0 to fall through to the backup branch.
@@ -791,7 +801,7 @@ fn backup_db_candidates(data_dir: &Path) -> Result<Vec<PathBuf>, CascadedRowReco
             message: format!("reading backup entry: {e}"),
         })?;
         let name = entry.file_name().to_string_lossy().into_owned();
-        if !name.starts_with(BACKUP_DIR_PREFIX) {
+        if !is_backup_dir_name(&name) {
             continue;
         }
         let db = entry.path().join(DB_FILENAME);
@@ -1031,7 +1041,7 @@ async fn import_goal_rows(conn: &mut sqlx::SqliteConnection) -> Result<u64, sqlx
 /// Recursive directory copy. `std::fs` has no `copy_dir_all`, so we
 /// roll our own — no extra deps (B4 M8 sub-plan §1.8).
 ///
-/// Returns the number of symlinks / special files skipped. Galley's
+/// Returns the number of symlinks / special files skipped. Sirius's
 /// data dir never creates any; if a user manually drops one in, we'd
 /// rather leave it than follow into untrusted territory — but the skip
 /// is counted and logged so a "backup succeeded" report stays honest.
@@ -1040,7 +1050,7 @@ async fn import_goal_rows(conn: &mut sqlx::SqliteConnection) -> Result<u64, sqlx
 /// first: MAX_PATH (260) only applies to non-verbatim paths, and the
 /// backup dir name is longer than the data dir's, so deep attachment
 /// paths that fit fine in the data dir would otherwise fail to copy —
-/// and the backup gate then refuses to start Galley (exit 2).
+/// and the backup gate then refuses to start Sirius (exit 2).
 /// `excluded` names subtrees to leave out, as path components relative
 /// to `src`. An excluded directory is not created on the destination
 /// side either, so a restore from the backup starts with a clean scratch
@@ -1434,7 +1444,7 @@ mod tests {
                 assert_eq!(nested, b"hello nested");
                 // DB file also copied
                 assert!(backup_path.join(DB_FILENAME).is_file());
-                // Managed GA state is Galley-owned user state and must travel
+                // Managed GA state is Sirius-owned user state and must travel
                 // with ordinary app-data backup.
                 assert_eq!(
                     fs::read(
@@ -1942,7 +1952,7 @@ mod tests {
         let tmp = TempDir::new().unwrap();
         let data = make_parent_with_data_dir(&tmp);
         // DB claims version 99 (e.g. user downgraded after running a
-        // future Galley).
+        // future Sirius).
         init_db_with_version(&data.join(DB_FILENAME), 99);
         let out = ensure_backup_before_migrate_in(&data, 7).unwrap();
         match out {

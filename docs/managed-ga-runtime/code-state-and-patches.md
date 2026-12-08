@@ -9,11 +9,11 @@ The managed runtime follows one central rule:
 Code is replaceable. State is user-owned.
 ```
 
-Managed GA code is part of Galley's shipped product runtime. It may be replaced
-when Galley updates to a newer upstream GenericAgent baseline plus the Galley
+Managed GA code is part of Sirius's shipped product runtime. It may be replaced
+when Sirius updates to a newer upstream GenericAgent baseline plus the Sirius
 managed patch stack.
 
-Managed GA state is user-owned Galley state. Runtime upgrades must not
+Managed GA state is user-owned Sirius state. Runtime upgrades must not
 overwrite it.
 
 Normal managed GA upgrades are code-only. They should feel like a user-owned GA
@@ -27,7 +27,7 @@ a high-risk migration: back up first, document the upstream reason, and dogfood
 with real managed-runtime state.
 
 Compatibility note: migrations `021`-`024` are retained byte-for-byte from the
-abandoned Galley Native experiment so dogfood databases that already applied
+abandoned Sirius Native experiment so dogfood databases that already applied
 them can still pass SQLx migration validation after returning to main. Migration
 `025` restores persisted `galley_native` runtime values back to `managed`.
 Keeping these migration records does not re-enable the Rust native runtime on
@@ -60,17 +60,17 @@ Application Support/app.galley/
 > **SOP home is `memory/`, not `sop/` or `skills/`.** GenericAgent discovers and
 > reads SOPs via `file_read ../memory/*.md` and the L1 index
 > `global_mem_insight.txt`; there is no loader for a sibling `sop/` or `skills/`
-> directory. A separate Galley-owned SOP directory was considered and rejected
+> directory. A separate Sirius-owned SOP directory was considered and rejected
 > (see devlog 2026-06-03) because it changes upstream GenericAgent semantics and
 > creates a second source of truth. New tooling that installs SOPs must write
 > into `managed-ga-state/memory/`. The empty `sop/` and `skills/` entries above
 > are vestigial layout shells and may be removed; do not treat them as a target
 > for SOP content.
 
-> **`temp/` is not backed up and is the only state Galley deletes.** Upstream
+> **`temp/` is not backed up and is the only state Sirius deletes.** Upstream
 > `llmcore._write_llm_log` appends the full prompt and raw response of every
 > LLM call to `temp/model_responses/model_responses_<pid>.txt`, and upstream
-> never deletes those files. Galley Core's startup step
+> never deletes those files. Sirius Core's startup step
 > `model_responses_prune` removes logs older than 30 days, then the oldest
 > until the rest fit in 500 MB (`model_responses_*.txt` only; the
 > `session_names.json` sidecar and anything else in the dir stay). The
@@ -89,11 +89,11 @@ if exists: leave it alone
 The default GA memory/SOP seed lives under app resources, but runtime reads and
 writes still go through `managed-ga-state/memory/`. The seed is copied
 missing-only so existing `global_mem.txt`, `global_mem_insight.txt`, custom SOPs,
-skills, and edited memory files survive normal Galley updates.
+skills, and edited memory files survive normal Sirius updates.
 
 ## Patch Discipline
 
-Managed GA can be patched, but Galley must not become a divergent GA fork.
+Managed GA can be patched, but Sirius must not become a divergent GA fork.
 
 Recommended source strategy:
 
@@ -116,7 +116,7 @@ Rules:
 - Document every patch with reason, touched upstream files, rebase risk, and
   removal condition.
 - Patches must be replayable on top of a newer upstream baseline.
-- If upstream provides the same capability, delete the Galley patch.
+- If upstream provides the same capability, delete the Sirius patch.
 - Changes touching agent loop, tool protocol, memory semantics, or backend
   history shape are high risk and require a baseline audit.
 
@@ -165,13 +165,13 @@ stack, including the last verified replay date.
 ## Backup And Device Migration
 
 Managed GA memory, SOP, skills, temp state, and model response state belong to
-Galley-managed state and should be included in Galley backup / migration.
+Sirius-managed state and should be included in Sirius backup / migration.
 
 External GA memory, SOP, skills, venv, and model config belong to the user's
-external GA checkout and are never included or modified by Galley unless the
-user explicitly backs up that checkout outside Galley.
+external GA checkout and are never included or modified by Sirius unless the
+user explicitly backs up that checkout outside Sirius.
 
-Ordinary Galley backup should not include API keys. On a new machine, restored
+Ordinary Sirius backup should not include API keys. On a new machine, restored
 managed sessions and memory can appear, but the user should re-enter model
 credentials.
 

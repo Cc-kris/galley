@@ -22,7 +22,7 @@ export interface PromptPreset {
   id: string;
   title: string;
   /**
-   * One-line, user-facing statement of what Galley does with this prompt —
+   * One-line, user-facing statement of what Sirius does with this prompt —
    * the "capability menu" line on the card. Presets carry it (localized in
    * i18n); custom prompts don't (users authored the body, so the card falls
    * back to a body preview). Optional so custom prompts type-check without it.

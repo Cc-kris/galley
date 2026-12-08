@@ -1,6 +1,6 @@
 # Onboarding 与卡片家族
 
-> Galley 设计系统 · 原 DESIGN.md §5–§6（2026-07-04 拆分）：Onboarding 流程、Attach / Health Check、Error Card、overlay 层级、首次失败 hint 系统。
+> Sirius 设计系统 · 原 DESIGN.md §5–§6（2026-07-04 拆分）：Onboarding 流程、Attach / Health Check、Error Card、overlay 层级、首次失败 hint 系统。
 
 ## 5. 流程：Onboarding
 
@@ -17,7 +17,7 @@ checkout、Python、venv、`mykey.py` 或依赖安装。Attach 已有 GA 是次�
 是选渠道 + 粘贴 Key 两步，其余（模型名、API 地址、连接验证）由预设与自动
 探测承担。
 
-- 标题：`Galley`；副标题一句衬线体欢迎语（`配置好模型就能开始，大约一分钟。`）
+- 标题：`Sirius`；副标题一句衬线体欢迎语（`配置好模型就能开始，大约一分钟。`）
 - 渠道选择：**平铺卡片网格**（2 列，全部预设渠道一屏可见），每张卡 = 渠道名
   + 一句描述；选中态高亮，radiogroup 语义。不用下拉——首个决策的成本是
   一次点击而不是「展开 → 扫描 → 选择」。（Settings 端保留紧凑 popover picker。）
@@ -39,7 +39,7 @@ checkout、Python、venv、`mykey.py` 或依赖安装。Attach 已有 GA 是次�
   浏览器授权完成即自动进入下一步；`完成登录` 按钮保留为超时 / 出错后的重试。
 - 模型信息填写完整后自动测试连接：停止输入约 800ms 后发送最小开销真实模型请求；成功显示延迟，失败保留 HTTP code，并用人话解释 401 / 403 / 404 / 429 / 网络 / 超时等常见原因。
 - 失败态提供低权重 `重新测试`，但不把测试作为主流程按钮。
-- 主 CTA：`开始使用 Galley`；只有当前 API Key / Base URL / 模型组合测试成功后可点。
+- 主 CTA：`开始使用 Sirius`；只有当前 API Key / Base URL / 模型组合测试成功后可点。
 - 底部左侧低权重 text link：`接入已有 GenericAgent`，进入 attach flow。它与右侧
   action row 同一基线，但视觉权重必须低于主 CTA。
 - 成功后进入 Empty state composer，并 focus 输入框。
@@ -67,7 +67,7 @@ checkout、Python、venv、`mykey.py` 或依赖安装。Attach 已有 GA 是次�
 
 **故意决策**：跳过 LLM session dry-run（dry-run 真发 API 请求会消耗 quota）。第一次发 message 时如有问题再报错（详见 §7 Error Card 的首次失败引导）。
 
-UI：嵌入 Health Check Card（详见 §6.1），失败项必须 fix 才能继续，**不允许"以只读模式进入"**（Galley 没 LLM 什么都做不了）。
+UI：嵌入 Health Check Card（详见 §6.1），失败项必须 fix 才能继续，**不允许"以只读模式进入"**（Sirius 没 LLM 什么都做不了）。
 
 ### 进入主界面
 
@@ -151,7 +151,7 @@ Inline 类**不可 dismiss**（属于对话历史）；toast 类可手动 dismis
 toast 内部（动作按钮可 Tab 到）时，计时停住；离开后从**剩余时间**继续，且
 保证至少再显示 `TOAST_RESUME_FLOOR_MS = 800ms`——否则一个只剩 40ms 的 toast
 会在指针刚移开的瞬间消失，读起来像「toast 在躲鼠标」，而且把动作按钮一起带走。
-这条对 Galley 是必需而非打磨：toast 带 `重启 Channels` / `查看项目` /
+这条对 Sirius 是必需而非打磨：toast 带 `重启 Channels` / `查看项目` /
 `查看 Goal` 这类 CTA，鼠标伸过去的路上消失会点空。下限不会超过
 toast 自己的总时长（调用方要 300ms 就是 300ms）。计时规则是纯函数
 `lib/toast-timing.ts`，可单测。
@@ -189,4 +189,4 @@ bridge 端检测错误类型，emit 时附 `hint` 字段，desktop 渲染专用�
 | `quota_exceeded` | 429 / quota keyword | 标题 "API 配额耗尽" / 一行 "可切换其他模型继续" / Actions: "切换模型"（打开 Composer 模型弹层） / "View raw error" |
 | （无 hint） | 其他错误 | 标准 Error Card |
 
-**为什么不直接显示 "401 Unauthorized"**：普通用户看到原始错误不知道下一步。"哪里出错 → 怎么解决"的翻译是 Galley 比裸跑 GA 增值的关键点。
+**为什么不直接显示 "401 Unauthorized"**：普通用户看到原始错误不知道下一步。"哪里出错 → 怎么解决"的翻译是 Sirius 比裸跑 GA 增值的关键点。

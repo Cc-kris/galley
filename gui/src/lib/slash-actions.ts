@@ -47,7 +47,7 @@ export interface LocalCommandHandlers {
   /** False when the conversation has nothing worth exporting. */
   hasExportableContent: boolean;
   /**
-   * Whether Galley may decide on its own that a message deserves a plan
+   * Whether Sirius may decide on its own that a message deserves a plan
    * (prefs.auto_plan_enabled). Off means only explicit requests plan.
    */
   autoPlanEnabled: boolean;
@@ -63,7 +63,7 @@ export interface LocalCommandHandlers {
    *  rather than opening a form. */
   openUltraplan: (goal: string) => void;
   /**
-   * Same as `openUltraplan`, but the decision was Galley's, not the user's.
+   * Same as `openUltraplan`, but the decision was Sirius's, not the user's.
    * Kept separate so the UI can say so out loud: a card nobody asked for
    * must never appear silently.
    */
@@ -286,7 +286,7 @@ function userBlock(turn: UserTurn): string {
 }
 
 function agentBlock(turn: AgentTurn): string {
-  const lines: string[] = [`## Galley`, ""];
+  const lines: string[] = [`## Sirius`, ""];
   if (turn.thinking?.trim()) {
     lines.push("> 思考", `> ${turn.thinking.trim().replace(/\n/g, "\n> ")}`, "");
   }

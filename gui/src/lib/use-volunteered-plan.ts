@@ -6,7 +6,7 @@ import type { Turn } from "@/types/conversation";
 /**
  * Notices a plan the model volunteered on its own, and hands it to the card.
  *
- * Why this exists: Galley used to guess, from the shape of the user's
+ * Why this exists: Sirius used to guess, from the shape of the user's
  * sentence, whether a request was "big enough" to plan first. That guess was
  * a bag of regexes — a proxy for a judgement the model is simply better at.
  * Now the model decides, and says so the only way the GUI can trust: a

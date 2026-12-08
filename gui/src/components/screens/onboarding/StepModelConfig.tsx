@@ -146,7 +146,7 @@ export function StepModelConfig({
   return (
     <div className="max-w-[580px]">
       <h1 className="m-0 font-serif text-[30px] font-medium leading-[1.1] tracking-[0.005em] text-ink [@media(max-height:719px)]:text-[26px]">
-        Galley
+        Sirius
       </h1>
       <p className="mb-7 mt-3 font-serif text-[16px] italic leading-[1.55] text-ink-soft">
         {onboardingCopy.modelWelcome}

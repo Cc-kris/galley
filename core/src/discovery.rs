@@ -1,12 +1,12 @@
-//! Galley CLI discovery file writer.
+//! Sirius CLI discovery file writer.
 //!
 //! Supervisor agents (GA bots, Claude Skills, user-written orchestrators)
-//! need to find the `galley` CLI binary's absolute path to drive Galley.
+//! need to find the `galley` CLI binary's absolute path to drive Sirius.
 //! Hard-coding paths is brittle: bundle layouts shift between releases,
 //! dev vs production paths differ, Windows installs end up in
 //! `%ProgramFiles%` vs `%LOCALAPPDATA%` depending on installer choice.
 //!
-//! Galley's contract (PRD §12.2, agent-api.md §2A, supervisor SOP §1):
+//! Sirius's contract (PRD §12.2, agent-api.md §2A, supervisor SOP §1):
 //! the GUI writes the absolute CLI binary path into a fixed per-user
 //! file once at startup. SOPs `cat` that file, parse line 1, invoke the
 //! resulting absolute path.
@@ -34,17 +34,17 @@
 //!
 //! If the file already contains the exact same content, we skip the
 //! write entirely. This keeps the mtime stable across app restarts —
-//! file watchers (some IM bots tail the discovery file to detect Galley
+//! file watchers (some IM bots tail the discovery file to detect Sirius
 //! upgrades) don't get spurious notifications when nothing actually
 //! changed.
 //!
 //! ## Non-fatal failure
 //!
-//! Discovery file write failures are **non-fatal**. Galley itself works
+//! Discovery file write failures are **non-fatal**. Sirius itself works
 //! fine without it — only supervisor SOPs need it. If the CLI binary
 //! can't be located (likely in a not-yet-bundled dev build), or the
 //! config dir can't be created (permission issues), we log and move on.
-//! The user sees Galley start normally; SOPs see "discovery file not
+//! The user sees Sirius start normally; SOPs see "discovery file not
 //! found, ask user to upgrade" per the supervisor SOP §1 fallback.
 
 use std::path::{Path, PathBuf};
@@ -56,18 +56,21 @@ const SCHEMA_VERSION: u32 = 1;
 const FILENAME: &str = "cli-path";
 
 /// Subdir under the platform config root.
-const APP_SUBDIR: &str = "galley";
+const APP_SUBDIR: &str = "sirius";
+/// Pre-rename subdir still probed for a CLI path written by Galley 1.0.x
+/// (`~/.config/galley/cli-path`), so 1.1 does not lose discovery on upgrade.
+const LEGACY_APP_SUBDIRS: &[&str] = &["galley"];
 
-/// The binary name to look for next to Galley Core's `current_exe`.
+/// The binary name to look for next to Sirius Core's `current_exe`.
 /// In dev: `target/debug/galley`. In a bundled .app:
-/// `Galley.app/Contents/MacOS/galley`.
+/// `Sirius.app/Contents/MacOS/galley`.
 #[cfg(not(target_os = "windows"))]
 const CLI_BIN_NAME: &str = "galley";
 #[cfg(target_os = "windows")]
 const CLI_BIN_NAME: &str = "galley.exe";
 
 /// Outcome of a discovery write attempt. Used by the setup-hook caller
-/// for logging only — Galley starts regardless of which branch we
+/// for logging only — Sirius starts regardless of which branch we
 /// landed on.
 #[derive(Debug)]
 pub enum DiscoveryOutcome {
@@ -93,11 +96,11 @@ pub enum DiscoveryOutcome {
 /// Resolve the absolute path of the `galley` CLI binary next to
 /// `current_exe`. Returns `None` if the sibling doesn't exist.
 ///
-/// **Rationale**: `current_exe()` in Tauri returns Galley Core's main
-/// binary path (`galley-core` in dev, `Galley` in production after the
+/// **Rationale**: `current_exe()` in Tauri returns Sirius Core's main
+/// binary path (`galley-core` in dev, `Sirius` in production after the
 /// productName rename). The CLI is a sibling in both layouts:
 ///   - dev: `target/debug/{galley-core, galley}`
-///   - bundled: `Galley.app/Contents/MacOS/{Galley, galley}`
+///   - bundled: `Sirius.app/Contents/MacOS/{Sirius, galley}`
 ///
 /// If a package is missing the sibling, we surface that as
 /// `CliBinaryNotFound` so the dogfood log flags it clearly.
@@ -156,6 +159,30 @@ fn compose_body(cli_path: &Path) -> String {
     )
 }
 
+/// Candidate discovery directories, newest first. Reading code (CLI
+/// resolution, diagnostics, the Settings card) walks this list so a
+/// `cli-path` written by a pre-rename Galley install is still honored.
+pub fn discovery_dirs() -> Vec<PathBuf> {
+    let Ok(root) = config_root() else {
+        return Vec::new();
+    };
+    let mut dirs = Vec::with_capacity(1 + LEGACY_APP_SUBDIRS.len());
+    dirs.push(root.join(APP_SUBDIR));
+    dirs.extend(LEGACY_APP_SUBDIRS.iter().map(|d| root.join(d)));
+    dirs
+}
+
+/// First readable `cli-path` content across [`discovery_dirs`].
+pub fn read_discovery_file() -> Option<(PathBuf, String)> {
+    discovery_dirs()
+        .into_iter()
+        .filter_map(|dir| {
+            let file = dir.join(FILENAME);
+            std::fs::read_to_string(&file).ok().map(|body| (file, body))
+        })
+        .next()
+}
+
 /// Write the discovery file. See module-level docs for semantics.
 ///
 /// Returns the outcome enum so the caller can log appropriately — the
@@ -198,6 +225,19 @@ pub fn write_discovery_file() -> DiscoveryOutcome {
             path: file_path,
             reason: e.to_string(),
         };
+    }
+
+    // Mirror into the legacy subdir (Galley 1.0.x supervisors still read
+    // `galley/cli-path`). Best-effort: a failure here must not turn a
+    // successful primary write into an error.
+    for legacy in LEGACY_APP_SUBDIRS {
+        let legacy_dir = root.join(legacy);
+        if legacy_dir == dir {
+            continue;
+        }
+        if std::fs::create_dir_all(&legacy_dir).is_ok() {
+            let _ = std::fs::write(legacy_dir.join(FILENAME), &new_body);
+        }
     }
 
     DiscoveryOutcome::Written {

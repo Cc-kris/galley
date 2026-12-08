@@ -132,7 +132,7 @@ describe("updateControlView", () => {
         label: "重启并更新",
         disabled: false,
       },
-      note: { tone: "success", message: "v0.6.0 已下载，重启 Galley 后生效" },
+      note: { tone: "success", message: "v0.6.0 已下载，重启 Sirius 后生效" },
       error: null,
     });
   });

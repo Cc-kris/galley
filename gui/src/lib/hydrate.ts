@@ -82,7 +82,7 @@ export async function hydrateApp(): Promise<void> {
   await useSavedPromptsStore.getState().hydrate();
 
   // 4. Managed runtime layout. This is intentionally safe to run on
-  // every cold start: it only creates missing Galley-owned directories.
+  // every cold start: it only creates missing Sirius-owned directories.
   try {
     const managedRuntime = await invoke<ManagedRuntimeDiagnostics>(
       "ensure_managed_runtime_layout",

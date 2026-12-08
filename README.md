@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-banner-dark.png">
-    <img src="docs/assets/readme-banner.png" alt="Galley — Less harness. More model." width="640" />
+    <img src="docs/assets/readme-banner.png" alt="Sirius — Less harness. More model." width="640" />
   </picture>
 </p>
 
@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/wangjc683/galley/releases"><strong>Download</strong></a>
+  <a href="https://github.com/wangjc683/sirius/releases"><strong>Download</strong></a>
   ·
   <a href="#quick-start">Quick Start</a>
   ·
@@ -22,25 +22,25 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/wangjc683/galley/releases"><img src="https://img.shields.io/github/v/release/wangjc683/galley?include_prereleases&style=flat-square&label=release&color=c68762&labelColor=211f1c" alt="Latest Release" /></a>
-  <a href="https://github.com/wangjc683/galley/releases"><img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows-c68762?style=flat-square&labelColor=211f1c" alt="Platform: macOS | Windows" /></a>
+  <a href="https://github.com/wangjc683/sirius/releases"><img src="https://img.shields.io/github/v/release/wangjc683/sirius?include_prereleases&style=flat-square&label=release&color=c68762&labelColor=211f1c" alt="Latest Release" /></a>
+  <a href="https://github.com/wangjc683/sirius/releases"><img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows-c68762?style=flat-square&labelColor=211f1c" alt="Platform: macOS | Windows" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-c68762?style=flat-square&labelColor=211f1c" alt="License: MIT" /></a>
 </p>
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/en/hero-dark.png">
-    <img src="docs/screenshots/en/hero.png" alt="Galley main conversation view: an agent working through a multi-step browser run" width="800" />
+    <img src="docs/screenshots/en/hero.png" alt="Sirius main conversation view: an agent working through a multi-step browser run" width="800" />
   </picture>
   <br/>
   <sub>Follows your system appearance — light or dark.</sub>
 </p>
 
-## What Is Galley
+## What Is Sirius
 
-Galley is a personal AI assistant that runs on your own computer and actually gets things done — driving your browser, terminal, and files, even your phone. Its harness is deliberately thin: the engine keeps the tool set minimal and the context dense, so the model's own ability does the work, and every model upgrade lands as a Galley upgrade — no waiting for us to catch up.
+Sirius is a personal AI assistant that runs on your own computer and actually gets things done — driving your browser, terminal, and files, even your phone. Its harness is deliberately thin: the engine keeps the tool set minimal and the context dense, so the model's own ability does the work, and every model upgrade lands as a Sirius upgrade — no waiting for us to catch up.
 
-When one assistant isn't enough, Galley becomes a team. Multiple sessions advance in parallel, ready to switch, take over, and resume at any time. You watch progress and send instructions in the GUI; a Supervisor Agent orchestrates the same team through the CLI — two roles, one shared state, all of it on your machine.
+When one assistant isn't enough, Sirius becomes a team. Multiple sessions advance in parallel, ready to switch, take over, and resume at any time. You watch progress and send instructions in the GUI; a Supervisor Agent orchestrates the same team through the CLI — two roles, one shared state, all of it on your machine.
 
 ## Highlights
 
@@ -57,14 +57,14 @@ Powered by the bundled engine — a derivative work of [GenericAgent](https://gi
 
 ### One team you can actually manage
 
-Galley's orchestration layer. You operate in the GUI; a Supervisor Agent goes through the stable `galley` CLI. Both are first-class operators sharing the same sessions and history — not separate worlds.
+Sirius's orchestration layer. You operate in the GUI; a Supervisor Agent goes through the stable `sirius` CLI. Both are first-class operators sharing the same sessions and history — not separate worlds.
 
 - 🧭 **Projects + parallel sessions** — point a Project at a folder, a code repo or a document directory, and let several sessions advance around it in parallel.
-- 🎯 **Galley Goal** — give a conversation a goal and it keeps going on its own until the model says it's done, the time ceiling runs out, or you stop it.
+- 🎯 **Sirius Goal** — give a conversation a goal and it keeps going on its own until the model says it's done, the time ceiling runs out, or you stop it.
 - 🔧 **Transparent runs** — watch the reasoning stream in; every step opens to its full arguments and result, and a finished run folds into one line.
-- ⏰ **Scheduled tasks** — a prompt that runs daily, weekly, or monthly in a new session, its result waiting in the sidebar. Galley needs to be running and can launch at login.
+- ⏰ **Scheduled tasks** — a prompt that runs daily, weekly, or monthly in a new session, its result waiting in the sidebar. Sirius needs to be running and can launch at login.
 - 💬 **IM Channels** — WeChat, Feishu, Telegram, or Discord: the same assistant from your phone, handing longer jobs to desktop sessions.
-- 💾 **Background + search** — close the window and Galley stays in the menu bar / tray, notifies you when work finishes, and ⌘K (Ctrl+K on Windows) searches every past conversation.
+- 💾 **Background + search** — close the window and Sirius stays in the menu bar / tray, notifies you when work finishes, and ⌘K (Ctrl+K on Windows) searches every past conversation.
 
 ## A Quick Tour
 
@@ -87,9 +87,9 @@ Galley's orchestration layer. You operate in the GUI; a Supervisor Agent goes th
 
 Decide how you'll connect a model first. Presets for ChatGPT / Codex, OpenAI, Anthropic, DeepSeek, Kimi for Coding, MiniMax, OpenRouter, SiliconFlow, Xiaomi MiMo, and Zhipu GLM are built in, with the endpoint prefilled: ChatGPT / Codex signs in with your ChatGPT account, the others take an API Key. For any other OpenAI- or Anthropic-compatible endpoint, pick Custom and enter its URL; a local server such as Ollama needs no key.
 
-1. **Download Galley** — the macOS / Windows installer from [Releases](https://github.com/wangjc683/galley/releases).
+1. **Download Sirius** — the macOS / Windows installer from [Releases](https://github.com/wangjc683/sirius/releases).
 2. **Configure a model** — on first launch, pick a provider and paste your API Key (or sign in with ChatGPT); the connection is tested automatically.
-3. **Start using it** — click "Start using Galley" to enter the main conversation view (a ChatGPT sign-in takes you straight there).
+3. **Start using it** — click "Start using Sirius" to enter the main conversation view (a ChatGPT sign-in takes you straight there).
 
 | Platform | Installer |
 |---|---|
@@ -100,15 +100,15 @@ Decide how you'll connect a model first. Presets for ChatGPT / Codex, OpenAI, An
 <details>
 <summary>Install notes</summary>
 
-Galley is not code-signed yet. If macOS blocks the first launch, run:
+Sirius is not code-signed yet. If macOS blocks the first launch, run:
 
 ```bash
-xattr -dr com.apple.quarantine /Applications/Galley.app
+xattr -dr com.apple.quarantine /Applications/Sirius.app
 ```
 
 On Windows, when SmartScreen says the publisher is unknown, choose "More info" → "Run anyway".
 
-If you already have a [GenericAgent](https://github.com/lsdefine/GenericAgent) environment, choose the GA folder from **Settings → Runtime → More → Connect external GA**. Once attached, Galley stays strictly read-only and never touches your external GA's code, memory, SOP, or `mykey.py`. Browser Control and Channels run on the bundled engine only, and the providers under **Settings → Models** serve the bundled engine; an external GA keeps using its own `mykey.py`.
+If you already have a [GenericAgent](https://github.com/lsdefine/GenericAgent) environment, choose the GA folder from **Settings → Runtime → More → Connect external GA**. Once attached, Sirius stays strictly read-only and never touches your external GA's code, memory, SOP, or `mykey.py`. Browser Control and Channels run on the bundled engine only, and the providers under **Settings → Models** serve the bundled engine; an external GA keeps using its own `mykey.py`.
 
 </details>
 
@@ -118,11 +118,11 @@ In the running GUI, open **Settings → Agent**:
 
 | Button | What it does |
 |---|---|
-| **Copy SOP** | Copies the short [`galley-supervisor-sop.md`](./docs/integrations/galley-supervisor-sop.md), so your Agent can inspect, continue, start, split, and wait for Galley work; advanced details live in the [Supervisor reference](./docs/integrations/galley-supervisor-reference.md) |
+| **Copy SOP** | Copies the short [`sirius-supervisor-sop.md`](./docs/integrations/sirius-supervisor-sop.md), so your Agent can inspect, continue, start, split, and wait for Sirius work; advanced details live in the [Supervisor reference](./docs/integrations/sirius-supervisor-reference.md) |
 | **Open Agent API docs** | Under **Advanced options**: opens the full command reference, JSON schemas, and exit codes |
-| **Install galley command** | Under **Advanced options** (macOS): puts `galley` on your PATH for you and your scripts; the SOP doesn't need it |
+| **Install sirius command** | Under **Advanced options** (macOS): puts `sirius` on your PATH for you and your scripts; the SOP doesn't need it |
 
-You don't need to learn the CLI yourself — tell your Supervisor Agent what you want in natural language and let it operate Galley. The copied SOP is a lightweight hot path; detailed commands and advanced orchestration stay in the reference and Agent API. Claude Code users can install the same SOP as a skill: [galley-supervisor](./.claude/skills/galley-supervisor/README.md) (a Codex copy lives under `.agents/skills/`).
+You don't need to learn the CLI yourself — tell your Supervisor Agent what you want in natural language and let it operate Sirius. The copied SOP is a lightweight hot path; detailed commands and advanced orchestration stay in the reference and Agent API. Claude Code users can install the same SOP as a skill: [sirius-supervisor](./.claude/skills/sirius-supervisor/README.md) (a Codex copy lives under `.agents/skills/`).
 
 Work scales to the right container instead of becoming one giant prompt:
 
@@ -135,48 +135,48 @@ You can also connect WeChat / Feishu / Telegram / Discord from **Settings → Ch
 <details>
 <summary>Show CLI examples</summary>
 
-When Galley is running, a Supervisor Agent on the same machine can dispatch tasks through `galley`:
+When Sirius is running, a Supervisor Agent on the same machine can dispatch tasks through `sirius`:
 
 ```bash
 # What's running right now? (`live.busy` on each row is the truthful signal;
 # `live.askPending` means the session is waiting on a question)
-galley status
-galley sessions list
+sirius status
+sirius sessions list
 
 # Start a new session to follow up on a PR
-galley session new --project=proj_work \
+sirius session new --project=proj_work \
   --supervisor=ga-claude-1 --reason="follow up on PR review" \
   "look at the feedback on #1234"
 
 # Complex task: use one Project to hold a group of sessions
-galley project create "Release readiness review" \
+sirius project create "Release readiness review" \
   --supervisor=ga-claude-1 --reason="parallel release-risk review"
 
-galley session new "Read-only check of app identity, data directory, SQLite migrations, and backup risks. Output risks with evidence." \
+sirius session new "Read-only check of app identity, data directory, SQLite migrations, and backup risks. Output risks with evidence." \
   --project=<project-id> --supervisor=ga-claude-1 --reason="check data safety"
 
-galley session new "Read-only check of packaging, release workflow, bundled resources, and version bumps. Output a release blocker checklist." \
+sirius session new "Read-only check of packaging, release workflow, bundled resources, and version bumps. Output a release blocker checklist." \
   --project=<project-id> --supervisor=ga-claude-1 --reason="check release packaging"
 
-galley project follow <project-id> --tail=80 --until-idle --final-show
+sirius project follow <project-id> --tail=80 --until-idle --final-show
 
 # Long-running goal (only when the user asks for one): the session keeps going
 # until the model declares it done, the time ceiling hits, or you stop it
-galley goal start <session-id> "ship the next patch release" --budget-minutes=60 \
-  --supervisor=ga-claude-1 --reason="user asked Galley to keep going until done"
+sirius goal start <session-id> "ship the next patch release" --budget-minutes=60 \
+  --supervisor=ga-claude-1 --reason="user asked Sirius to keep going until done"
 
-galley goal status <goal-id>
-galley goal extend <goal-id> --minutes=30
-galley goal stop <goal-id>
+sirius goal status <goal-id>
+sirius goal extend <goal-id> --minutes=30
+sirius goal stop <goal-id>
 
 # Follow one session, or wait until its run ends
-galley session follow <id>
-galley session wait <id> --until-idle --timeout=600
+sirius session follow <id>
+sirius session wait <id> --until-idle --timeout=600
 
 # Switch model / archive / restore
-galley llm set <id> "another model name"
-galley session archive <id> --supervisor=ga-claude-1 --reason="done"
-galley session restore <id>
+sirius llm set <id> "another model name"
+sirius session archive <id> --supervisor=ga-claude-1 --reason="done"
+sirius session restore <id>
 ```
 
 Write commands take `--supervisor` and `--reason`; with `--supervisor` set, the work is recorded as `via=supervisor` (otherwise `via=cli`). Sessions and messages a Supervisor creates carry a Supervisor mark in the sidebar and the timeline, so the human can see at a glance what came from an agent.
@@ -187,22 +187,22 @@ Full command reference, JSON schemas, and exit codes live in the [Agent API docs
 
 ## Architecture
 
-The GUI and the CLI are **peer frontends** — not a GUI wrapping a CLI, but two equals each talking directly to the same **Rust Core**: the GUI from inside the app, the CLI over a local socket. Core is the single authority, owning session / Project / Goal state, the Goal loop, scheduled tasks, SQLite writes, and every Python process Galley runs; by default those run on the bundled engine, ready out of the box.
+The GUI and the CLI are **peer frontends** — not a GUI wrapping a CLI, but two equals each talking directly to the same **Rust Core**: the GUI from inside the app, the CLI over a local socket. Core is the single authority, owning session / Project / Goal state, the Goal loop, scheduled tasks, SQLite writes, and every Python process Sirius runs; by default those run on the bundled engine, ready out of the box.
 
 ```mermaid
 flowchart TB
-  GUI["Galley GUI<br/>Tauri · React"] -- in-process --> Core
-  CLI["Galley CLI<br/>Rust"] -- "local socket · named pipe<br/>no TCP · no token" --> Core
-  Core["Galley Core<br/>Rust<br/>sessions<br/>projects · goals<br/>scheduled tasks<br/>SQLite"]
+  GUI["Sirius GUI<br/>Tauri · React"] -- in-process --> Core
+  CLI["Sirius CLI<br/>Rust"] -- "local socket · named pipe<br/>no TCP · no token" --> Core
+  Core["Sirius Core<br/>Rust<br/>sessions<br/>projects · goals<br/>scheduled tasks<br/>SQLite"]
   Core --> R["Session runners<br/>one per session"]
   Core --> IM["IM channels<br/>one per app"]
   Core --> BB["Browser bridge<br/>resident"]
-  R & IM & BB --> GA["Galley-managed<br/>GenericAgent<br/>Galley patches<br/>runtime prompt<br/>CPython 3.11"]
+  R & IM & BB --> GA["Sirius-managed<br/>GenericAgent<br/>Sirius patches<br/>runtime prompt<br/>CPython 3.11"]
 ```
 
 All three kinds of process run Python. When you attach an external GA, session runners use it instead, and IM channels and the browser bridge stay off.
 
-**Tech stack:** Tauri v2 + React 19 + TypeScript 5.8 + Tailwind v4 / Rust (Galley Core + Galley CLI) / Python (runner, wraps GenericAgent) / SQLite + FTS5 trigram
+**Tech stack:** Tauri v2 + React 19 + TypeScript 5.8 + Tailwind v4 / Rust (Sirius Core + Sirius CLI) / Python (runner, wraps GenericAgent) / SQLite + FTS5 trigram
 
 More docs:
 [Architecture](./docs/architecture.md) ·
@@ -211,12 +211,12 @@ More docs:
 
 ## Under the Hood
 
-A few design choices that aren't in the feature list but shape Galley's engineering quality:
+A few design choices that aren't in the feature list but shape Sirius's engineering quality:
 
 <details>
 <summary>Show the six design choices</summary>
 
-- **Peer frontends, not a GUI wrapping a CLI.** The GUI and CLI each reach the Rust Core on their own, so neither depends on the other. Closing the window leaves Core, its sessions, and the CLI running in the background. Chat apps didn't need a protocol of their own either: inside each IM channel, the assistant drives Galley through the same CLI a Supervisor uses.
+- **Peer frontends, not a GUI wrapping a CLI.** The GUI and CLI each reach the Rust Core on their own, so neither depends on the other. Closing the window leaves Core, its sessions, and the CLI running in the background. Chat apps didn't need a protocol of their own either: inside each IM channel, the assistant drives Sirius through the same CLI a Supervisor uses.
 
 - **The Rust Core is the single authority.** The state machines for sessions / Projects / Goals, the Goal loop, scheduled tasks, SQLite writes, and every child process converge in one place. Frontends read projections and send intents; they hold no writable state, which removes multi-end state drift at the root.
 
@@ -224,19 +224,19 @@ A few design choices that aren't in the feature list but shape Galley's engineer
 
 - **The Agent API is a versioned public contract.** CLI output carries a `schemaVersion`; within a version, changes are additive only, and a breaking change takes a new version — `2` arrived with Goal v2 in v0.5.0, while every command that didn't change still answers `1`. Write commands record who asked and why (`via` / `supervisor` / `reason`). A Supervisor can program against it with confidence.
 
-- **Discipline at the dual-runtime boundary.** The default is the bundled engine (CPython 3.11 and dependencies included, ready out of the box); when attaching an external GenericAgent, Galley stays strictly read-only — it never touches the external GA's code, memory, SOP, or `mykey.py`, so your existing environment stays clean.
+- **Discipline at the dual-runtime boundary.** The default is the bundled engine (CPython 3.11 and dependencies included, ready out of the box); when attaching an external GenericAgent, Sirius stays strictly read-only — it never touches the external GA's code, memory, SOP, or `mykey.py`, so your existing environment stays clean.
 
 - **A persistence layer built to evolve.** SQLite is the authoritative store; before applying ordered migrations, an upgrade backs up the whole data directory. Past sessions are indexed with FTS5 trigram so even Chinese substrings are searchable, staying resident in the background and instantly searchable when you return.
 
 </details>
 
-## Why "Galley"?
+## Why "Sirius"?
 
-A ship's galley is both kitchen and workbench. Everyone comes there for a different reason, but **the table is the same table**.
+A ship's sirius is both kitchen and workbench. Everyone comes there for a different reason, but **the table is the same table**.
 
-Galley is that shared table: humans drive work from the GUI, while Supervisor Agents manage the team through the CLI. Both share the same sessions, history, and decision log instead of living in separate tabs.
+Sirius is that shared table: humans drive work from the GUI, while Supervisor Agents manage the team through the CLI. Both share the same sessions, history, and decision log instead of living in separate tabs.
 
-> *Galley started as a workbench for [GenericAgent](https://github.com/lsdefine/GenericAgent). The first two letters of our name are a quiet bow to where we came from.*
+> *Sirius started as a workbench for [GenericAgent](https://github.com/lsdefine/GenericAgent). The first two letters of our name are a quiet bow to where we came from.*
 
 <p align="center">
   <img src="docs/screenshots/en/new.png" alt="A new conversation: the empty workspace with its epigraph" width="640" />
@@ -247,8 +247,8 @@ Galley is that shared table: humans drive work from the GUI, while Supervisor Ag
 ## Contributing / Building From Source
 
 ```bash
-git clone https://github.com/wangjc683/galley
-cd galley
+git clone https://github.com/wangjc683/sirius
+cd sirius
 pnpm --dir gui install
 ./scripts/bundle-python.sh mac-arm64   # or mac-x64 / win-x64: stages the bundled Python once
 pnpm --dir gui tauri dev               # desktop dev mode
@@ -258,7 +258,7 @@ Prerequisites, the checks CI runs, runner tests, installer and standalone CLI bu
 
 ## Acknowledgments
 
-Galley's engine is a derivative work of [**lsdefine/GenericAgent**](https://github.com/lsdefine/GenericAgent) — a minimal, self-evolving agent framework grown from ~3K lines of seed code. Galley would not exist without that clean foundation.
+Sirius's engine is a derivative work of [**lsdefine/GenericAgent**](https://github.com/lsdefine/GenericAgent) — a minimal, self-evolving agent framework grown from ~3K lines of seed code. Sirius would not exist without that clean foundation.
 
 Paper: [GenericAgent: A Token-Efficient Self-Evolving LLM Agent via Contextual Information Density Maximization (arXiv:2604.17091)](https://arxiv.org/abs/2604.17091)
 

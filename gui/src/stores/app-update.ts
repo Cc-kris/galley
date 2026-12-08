@@ -187,7 +187,7 @@ export const useAppUpdateStore = create<AppUpdateStore>((set, get) => ({
     let unlistenProgress: UnlistenFn | undefined;
     try {
       unlistenProgress = await listenProgress();
-      // On Windows the installer quits Galley here and never returns.
+      // On Windows the installer quits Sirius here and never returns.
       await installAppUpdate();
       await relaunchApp();
     } catch (error) {
@@ -288,7 +288,7 @@ function listenProgress(): Promise<UnlistenFn> {
 }
 
 /**
- * Record which version was downloaded so the post-restart "Galley 已更新"
+ * Record which version was downloaded so the post-restart "Sirius 已更新"
  * toast can tell an update apart from a plain relaunch.
  *
  * No toast at the ready moment (2026-09-18; the 2026-07-15 devlog left

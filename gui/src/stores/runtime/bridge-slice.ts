@@ -167,13 +167,13 @@ function missingBridgeMessage(
   if (bridgeError) return bridgeError;
   switch (status) {
     case "spawning":
-      return "Galley 运行时还没有启动完成，请稍后重试。";
+      return "Sirius 运行时还没有启动完成，请稍后重试。";
     case "error":
-      return "Galley 运行时启动失败。";
+      return "Sirius 运行时启动失败。";
     case "closed":
-      return "Galley 运行时已关闭，请重新发送这条消息。";
+      return "Sirius 运行时已关闭，请重新发送这条消息。";
     default:
-      return "Galley 运行时未启动，请重新发送这条消息。";
+      return "Sirius 运行时未启动，请重新发送这条消息。";
   }
 }
 
@@ -301,7 +301,7 @@ function makeBridgeHandlers(sessionId: string): BridgeHandlers {
       const rawMessage = tail.length
         ? tail.slice(-3).join("\n")
         : code === null
-          ? "Galley 运行时意外退出，未返回退出码。"
+          ? "Sirius 运行时意外退出，未返回退出码。"
           : `Bridge exited with code ${code}`;
       const message = abnormalClose
         ? actionableBridgeCrashMessage(rawMessage)

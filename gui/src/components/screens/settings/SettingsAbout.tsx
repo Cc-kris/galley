@@ -27,9 +27,9 @@ interface SettingsAboutProps {
  * Structure, in book order:
  *   1. Title + tagline
  *   2. Origin story
- *   3. Version — Galley only; the product has one version
+ *   3. Version — Sirius only; the product has one version
  *   4. Typesetting — what the text is set in, stated as fact
- *   5. Links — Galley source repo, GenericAgent upstream credit
+ *   5. Links — Sirius source repo, GenericAgent upstream credit
  *      (carrying the engine commit as its detail), maker links.
  *      (Issues live in Settings → 报告问题, not here.)
  *   6. Footer with author + license.
@@ -65,12 +65,12 @@ export function SettingsAbout({
   return (
     <div className="space-y-7">
       <SettingsPanelHeader
-        title="Galley"
+        title="Sirius"
         subtitle={copy.settings.about.subtitle}
         wordmark
       />
 
-      {/* Origin story — the "Why Galley?" easter egg. Putting it in
+      {/* Origin story — the "Why Sirius?" easter egg. Putting it in
           About means: insiders / curious users find the GenericAgent
           heritage when they look; new users see a clean standalone
           brand on the welcome screen. The GA capitalization is a
@@ -119,7 +119,7 @@ export function SettingsAbout({
         <div className="mt-3 space-y-1">
           <ExternalLink
             href="https://github.com/wangjc683/galley"
-            label="Galley"
+            label="Sirius"
             detail="github.com/wangjc683/galley"
           />
           {/* Upstream credit row doubles as the engine's fact line —

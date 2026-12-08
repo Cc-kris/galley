@@ -1,7 +1,7 @@
-//! # Galley Core API surface (single source of truth)
+//! # Sirius Core API surface (single source of truth)
 //!
 //! All commands the GUI, the CLI, and (B4+) Supervisor agents can issue
-//! against Galley Core are defined as [`GalleyApi`] trait methods.
+//! against Sirius Core are defined as [`GalleyApi`] trait methods.
 //! Both transports — Tauri's `invoke()` and the future Unix-socket /
 //! named-pipe daemon — thin-wrap this trait. See
 //! [invariants.md §I5](../../docs/refactor/invariants.md) for the
@@ -129,7 +129,7 @@ pub trait GalleyApi: Send + Sync {
         visibility: MessageVisibility,
     ) -> Result<MessageBrief>;
 
-    /// Write a Galley-authored `system`-role visible message into a
+    /// Write a Sirius-authored `system`-role visible message into a
     /// session (e.g. Goal master narration). Distinct from
     /// `send_message`, which always writes a `user` row: system rows
     /// render as neutral narration, not as the human operator's input,
@@ -512,7 +512,7 @@ pub trait GalleyApi: Send + Sync {
     //
     // The CLI's `llm list --runtime=external` (M1.3) reads the `llm_list`
     // pref cache that the GUI writes after an external-GA warmup; the
-    // managed scope reads the Galley model store instead
+    // managed scope reads the Sirius model store instead
     // (`managed_llm_choices`). Generic read keeps the SQL in one place
     // and lets future prefs reads (B4 M3 supervisor discovery, etc.)
     // reuse the same path without per-key trait methods.

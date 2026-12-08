@@ -1,7 +1,7 @@
 /**
  * System notifications — the "user isn't looking" channel.
  *
- * Galley hides to the background on window close, and long-running
+ * Sirius hides to the background on window close, and long-running
  * goals / ask_user waits routinely outlive the user's attention. The
  * in-app toast covers the focused window; this module covers the rest
  * via `tauri-plugin-notification`, gated so it never duplicates the
@@ -232,7 +232,7 @@ export async function sendGatedSystemNotification(
     // bundle, so the OS routes this through the terminal app that
     // launched dev — it only shows if THAT app (iTerm / Terminal /
     // VS Code) has notification permission. Bundled builds notify as
-    // Galley normally. https://github.com/tauri-apps/tauri/issues/4965
+    // Sirius normally. https://github.com/tauri-apps/tauri/issues/4965
     console.debug("[notify] sending.", { kind, title });
     // Sound is attached per-send rather than configured OS-side: both
     // Windows toasts and macOS banners are silent when no sound is

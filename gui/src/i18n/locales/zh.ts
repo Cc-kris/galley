@@ -76,6 +76,7 @@ export const zhCopy = {
   },
   gitReview: {
     openChanges: "查看工作区改动",
+    noRepository: "当前会话还没有可查看的 Git 仓库",
     closeChanges: "关闭工作区改动",
     title: "工作区改动",
     repository: "Git 仓库",
@@ -140,6 +141,11 @@ export const zhCopy = {
     metadataOnly: "文件内容未变，仅属性发生变化。",
     renderFailed: "无法显示此差异，请使用外部工具查看。",
   },
+  browserPanel: {
+    open: "浏览器：查看当前源文件与展示",
+    close: "关闭浏览器面板",
+    noFile: "当前会话还没有打开过文件",
+  },
   hiveBoard: {
     openBoard: "查看群聊看板",
     closeBoard: "关闭群聊看板",
@@ -151,6 +157,10 @@ export const zhCopy = {
       "启动蜂群模式后，可在此实时查看蜂王与工蜂协作记录，并随时停止单个工蜂或结束群聊。",
     instanceLabel: "实例",
     filterAll: "全部成员",
+    /** 空状态：这个会话还没有绑定任何群聊。 */
+    joinHint:
+      "这个会话还没有群聊。从下面挑一个加入——右上角的点只统计本会话加入过的群聊。",
+    joinPick: "加入群聊…",
     masterBadge: "Master",
     workerBadge: "Worker",
     userBadge: "我",
@@ -181,6 +191,9 @@ export const zhCopy = {
     clickToMention: (name: string) => `点击 @${name} 安排任务`,
     clearMention: "取消 @",
     chatPlaceholder: "可使用 @ 对特定 worker 安排任务…（Enter 发送，Shift+Enter 换行）",
+    history: "群聊历史",
+    historyEmpty: "本对话还没有保存的群聊记录。打开看板后，消息会自动归档到当前对话。",
+    historyDayCount: (count: number) => `${count} 条`,
     chatPlaceholderTarget: (name: string) => `给 @${name} 发送定向指示…（Enter 发送）`,
     send: "发送",
     sending: "发送中…",
@@ -193,9 +206,16 @@ export const zhCopy = {
     preview: "预览 Markdown",
     previewText: "预览文件",
     previewImage: "预览图片",
+    noFileOpen: "这次对话还没有打开过文件。点对话里的文件，或在工作区里选一个。",
     previewTitle: "文件预览",
     viewMode: "查看方式",
     viewSource: "源码",
+    edit: "编辑源码",
+    save: "保存",
+    saving: "保存中…",
+    revert: "还原",
+    unsaved: "未保存",
+    editLabel: "源码编辑区",
     viewDisplay: "展示",
     locate: "在文件夹中显示",
     copyPath: "复制路径",
@@ -252,24 +272,24 @@ export const zhCopy = {
   app: {
     unconfiguredModel: "未配置模型",
     managedModelHint: "配置模型",
-    externalModelHint: "修改 mykey.py 后重启 Galley 生效",
+    externalModelHint: "修改 mykey.py 后重启 Sirius 生效",
     chooseGAFolderTitle: "选择 GenericAgent 仓库目录",
     restoreTimeout: "历史会话恢复超时",
     bridgeStartupTimeout:
-      "Galley 运行时启动超时。请重试；如果持续出现，请重启 Galley。",
+      "Sirius 运行时启动超时。请重试；如果持续出现，请重启 Sirius。",
     minimize: "最小化",
     maximize: "最大化",
     restoreWindow: "向下还原",
     separatorResetHint: "双击恢复默认布局",
   },
   firstClose: {
-    title: "Galley 可以在后台继续工作",
+    title: "Sirius 可以在后台继续工作",
     bodyMac:
-      "收进菜单栏后，已接入的渠道保持在线、后台任务继续运行，有需要你的事会通知你。要彻底退出，随时可以从菜单栏的 Galley 图标选择 Quit Galley。",
+      "收进菜单栏后，已接入的渠道保持在线、后台任务继续运行，有需要你的事会通知你。要彻底退出，随时可以从菜单栏的 Sirius 图标选择 Quit Sirius。",
     bodyWindows:
-      "收进系统托盘后，已接入的渠道保持在线、后台任务继续运行，有需要你的事会通知你。要彻底退出，随时可以从托盘的 Galley 图标选择 Quit Galley。",
+      "收进系统托盘后，已接入的渠道保持在线、后台任务继续运行，有需要你的事会通知你。要彻底退出，随时可以从托盘的 Sirius 图标选择 Quit Sirius。",
     keep: "保持后台运行（推荐）",
-    quit: "退出 Galley",
+    quit: "退出 Sirius",
     footnote: "以后可在 设置 → 通用 中修改这个行为。",
   },
   sidebar: {
@@ -453,7 +473,7 @@ export const zhCopy = {
     updateNewVersionTitle: (version: string) => `新版本 v${version}`,
     updateDownloadingTitle: "正在下载新版本",
     updateCurrentVersion: (version: string) => `当前版本 v${version}`,
-    goalTooltip: "Galley Goal",
+    goalTooltip: "Sirius Goal",
     goalStageRunning: "运行中",
     goalStagePaused: "已暂停",
     goalStageBlocked: "受阻",
@@ -484,7 +504,7 @@ export const zhCopy = {
     closeDesktopPet: "关闭桌面宠物",
   },
   browserControlAttention: {
-    message: "让 Galley 用你已登录的浏览器办事：查资料、填表单、操作网页后台。",
+    message: "让 Sirius 用你已登录的浏览器办事：查资料、填表单、操作网页后台。",
     action: "解锁浏览器控制",
   },
   browserControl: {
@@ -506,29 +526,29 @@ export const zhCopy = {
     extensionsAddress: "chrome://extensions",
     copyAddress: "复制地址",
     openExtensions: "打开扩展页",
-    stepDrag: "拖入 Galley 插件",
+    stepDrag: "拖入 Sirius 插件",
     stepDragHintPrefix: "点「定位文件夹」，把",
     stepDragWholePrefix: "整个 ",
     stepDragWholeSuffix: " 文件夹",
     stepDragHintSuffix: "拖进扩展页窗口即可安装。",
     stepDragReloadHint:
-      "已经装过的：Galley 更新后，在扩展页找到 Galley Browser Bridge，点 ↻ 重新加载。",
+      "已经装过的：Sirius 更新后，在扩展页找到 Sirius Browser Bridge，点 ↻ 重新加载。",
     showFolder: "定位文件夹",
     copyPath: "复制路径",
     copied: "已复制",
     preparingPath: "正在准备插件…",
     retryPrepare: "重新准备",
-    stepPrepareFailed: "Galley 未能准备插件文件夹。请重试，或重新安装 Galley。",
+    stepPrepareFailed: "Sirius 未能准备插件文件夹。请重试，或重新安装 Sirius。",
     stepTest: "测试连接",
     stepTestHint:
-      "插件装好后，Galley 会自动检测到连接。没反应时，在该浏览器打开任意网页（或点「打开测试页」），再点「测试连接」。",
+      "插件装好后，Sirius 会自动检测到连接。没反应时，在该浏览器打开任意网页（或点「打开测试页」），再点「测试连接」。",
     // 修复卡里没有「测试连接」（验证过后它在状态卡下的维护行），提示不提它。
     stepTestHintRepair:
-      "插件装好后，Galley 会自动检测到连接。没反应时，在该浏览器打开任意网页（或点「打开测试页」）。",
+      "插件装好后，Sirius 会自动检测到连接。没反应时，在该浏览器打开任意网页（或点「打开测试页」）。",
     stepTestHintRepairOther:
-      "插件装好后，Galley 会自动检测到连接。没反应时，在该浏览器打开任意网页。",
+      "插件装好后，Sirius 会自动检测到连接。没反应时，在该浏览器打开任意网页。",
     stepTestHintOther:
-      "插件装好后，Galley 会自动检测到连接。没反应时，在该浏览器打开任意网页，再点「测试连接」。",
+      "插件装好后，Sirius 会自动检测到连接。没反应时，在该浏览器打开任意网页，再点「测试连接」。",
     openTestPage: "打开测试页",
     troubleShow: "遇到问题？",
     troubleDragFailsPrefix: "拖拽无效时，点扩展页的「",
@@ -551,7 +571,7 @@ export const zhCopy = {
     connectedStatusDetail: (tabCount: number) =>
       tabCount > 0 ? `检测到 ${tabCount} 个可操作标签页` : "",
     connectedScope:
-      "Galley 只在你交代的任务里读取和操作这个浏览器，沿用你的登录态。读网页时，它能看到你打开的所有标签页的标题和网址。",
+      "Sirius 只在你交代的任务里读取和操作这个浏览器，沿用你的登录态。读网页时，它能看到你打开的所有标签页的标题和网址。",
     reinstallOrRepair: "重新安装或修复插件",
     test: "测试连接",
     testing: "正在测试…",
@@ -561,10 +581,10 @@ export const zhCopy = {
     testNoResult: "浏览器控制测试没有返回结果",
     testException: "浏览器控制测试出错",
     runDemo: "新建测试对话",
-    runDemoTitle: "新建一条对话，让 Galley 打开浏览器搜索天气",
+    runDemoTitle: "新建一条对话，让 Sirius 打开浏览器搜索天气",
     demoPrompt:
       "请打开百度，搜索今天的天气，并告诉我结果。不要用代码或外部 API 查询。",
-    tabSubtitle: "让 Galley 读取和操作你的浏览器，并沿用你的登录态",
+    tabSubtitle: "让 Sirius 读取和操作你的浏览器，并沿用你的登录态",
   },
   continuePrompt: {
     bar: "上次任务未完成：{summary}",
@@ -598,7 +618,7 @@ export const zhCopy = {
     descModel: "切换本轮模型",
     descExport: "导出当前会话",
     descWorkspace: "管理工作区目录",
-    descScheduler: "创建或编辑 Galley 原生定时任务",
+    descScheduler: "创建或编辑 Sirius 原生定时任务",
     descUltraplan: "生成可勾选、回灌和导出的执行计划",
     descAgentBbs: "打开多 agent 共享公告板",
     ultraplanTitle: "UltraPlan",
@@ -619,7 +639,7 @@ export const zhCopy = {
     ultraplanArmed: "计划模式已开启：下一条消息会被拆成计划",
     autoPlanTitle: "已为你先做计划",
     autoPlanMessage:
-      "这条请求牵扯多步，Galley 先进计划模式：确认任务清单后再执行。不需要的话，在设置 › 通用里关掉「自动计划」。",
+      "这条请求牵扯多步，Sirius 先进计划模式：确认任务清单后再执行。不需要的话，在设置 › 通用里关掉「自动计划」。",
     agentBbsTitle: "Agent 公告板",
     agentBbsDescription: "按会话与主题共享消息，独立于核心日志",
     agentBbsSession: "会话",
@@ -723,7 +743,7 @@ export const zhCopy = {
     dropToAttach: "拖放以添加图片或文件",
     dropFilesOnly: "拖放以添加文件（当前运行时不支持图片）",
     goalButton: "Goal",
-    goalTooltip: "Goal · 让 Galley 自己一直做到完成",
+    goalTooltip: "Goal · 让 Sirius 自己一直做到完成",
     goalBlockedByRunning: "等当前回复结束后再启动 Goal。",
     goalBlockedByActive: "这个对话已有一个 Goal 在跑，先停掉或等它结束。",
     cancelGoalMode: "取消 Goal 模式",
@@ -734,7 +754,7 @@ export const zhCopy = {
     goalContextBadgeTooltip: "这个对话有一个 Goal",
     goalStarting: "启动中…",
     goalCeilingLabel: "时间上限",
-    goalCeilingTooltip: "时间上限 · 到上限前 Galley 会一直自己推进",
+    goalCeilingTooltip: "时间上限 · 到上限前 Sirius 会一直自己推进",
     goalDurationOption: (minutes: number) => `${minutes} 分钟`,
     goalDurationRecommended: "推荐",
     goalDurationNoCeiling: "无上限",
@@ -903,7 +923,7 @@ export const zhCopy = {
       launchSectionTitle: "启动",
       launchAtLogin: "开机自动启动",
       launchAtLoginDescription:
-        "登录系统后，Galley 在菜单栏 / 托盘里后台待命，不弹出窗口；已连接的渠道和远程指挥随开机可用。",
+        "登录系统后，Sirius 在菜单栏 / 托盘里后台待命，不弹出窗口；已连接的渠道和远程指挥随开机可用。",
       launchAtLoginError: (detail: string) => `无法更新开机自启设置：${detail}`,
       launchAtLoginUnavailable: "无法读取开机自启状态，暂时不能在这里切换。",
       notificationsSectionTitle: "通知",
@@ -917,17 +937,17 @@ export const zhCopy = {
       notifySoundDescription:
         "系统通知附带提示音，完成、等待处理与失败使用不同音效",
       notificationsPermissionHint:
-        "Galley 的系统通知权限未开启，请在系统设置中允许 Galley 发送通知。",
+        "Sirius 的系统通知权限未开启，请在系统设置中允许 Sirius 发送通知。",
       behaviorSectionTitle: "应用行为",
       keepInBackgroundTitle: "关闭窗口时保持后台运行",
       keepInBackgroundDescription:
-        "关闭窗口后 Galley 收进菜单栏 / 托盘继续运行，渠道和后台任务不中断；关闭此项则关窗即退出。",
+        "关闭窗口后 Sirius 收进菜单栏 / 托盘继续运行，渠道和后台任务不中断；关闭此项则关窗即退出。",
       autoDownloadUpdatesTitle: "自动下载更新",
       autoDownloadUpdatesDescription:
         "发现新版本时在后台自动下载；关闭后仅提示，不主动下载。",
       autoPlanTitle: "自动计划",
       autoPlanDescription:
-        "一项请求牵扯多步时（多个动作、跨模块、或你已经写好清单），Galley 先给出任务计划让你确认，再动手执行。关闭后只有你明确要求时才做计划。",
+        "一项请求牵扯多步时（多个动作、跨模块、或你已经写好清单），Sirius 先给出任务计划让你确认，再动手执行。关闭后只有你明确要求时才做计划。",
     },
     runtime: {
       subtitle: "选择用哪个内核运行，排查运行问题",
@@ -944,13 +964,26 @@ export const zhCopy = {
       pathHint: "选择包含 agentmain.py 的 GenericAgent 目录，或粘贴路径后回车",
       healthDescription: "重新探测 Python 解释器、检查运行环境与必要文件。",
       runHealthCheck: "跑一次 Health Check",
+      legacyMigration: {
+        title: "从 Sirius 迁移",
+        foundHint: (size: string) =>
+          `检测到旧版 Sirius 的数据（约 ${size}）。迁移会完整复制会话、附件与设置，旧目录保持原样不动。`,
+        incompleteHint:
+          "检测到旧版数据目录，但其中没有 workbench.db，看起来是残留目录，没有可迁移的内容。",
+        occupiedHint:
+          "当前数据目录已存在且不为空，为避免覆盖，迁移不会执行。请先确认现有数据如何处理。",
+        action: "开始迁移",
+        running: "正在迁移…",
+        doneHint: "迁移完成，重新启动后即可使用旧数据。",
+        failed: (reason: string) => `迁移失败：${reason}`,
+      },
       setupAssistant: "设置向导",
       setupAssistantDescription: "重新走一遍首次设置，现有对话会保留",
       setupAssistantRunningBlock: "有对话正在运行，暂时不能打开设置向导",
-      bundledPythonDetail: "Galley 内置 · 已附带全部依赖，零配置可用",
+      bundledPythonDetail: "Sirius 内置 · 已附带全部依赖，零配置可用",
       useExternalPython: "使用外部 Python…",
       externalPythonHint: "外部 Python · 换了解释器后，点下方「跑一次 Health Check」重新探测",
-      useBundledPython: "改回 Galley 内置 Python",
+      useBundledPython: "改回 Sirius 内置 Python",
       advancedDiagnostics: "高级诊断",
       kernelVersion: "内核版本",
       models: "模型",
@@ -1028,7 +1061,7 @@ export const zhCopy = {
         `将删除“${pattern}”的用户价格。已有消息金额不变；没有匹配价格的新消息将标记为未计价。`,
     },
     models: {
-      subtitle: "为 Galley 配置模型服务商和模型",
+      subtitle: "为 Sirius 配置模型服务商和模型",
       externalNotice:
         "当前使用外部 GA。这里的模型只用于内置内核，不影响外部 GA。",
       noProviders: "还没有模型服务商。",
@@ -1056,7 +1089,7 @@ export const zhCopy = {
       codexWaitingForLogin: "等待浏览器登录完成…",
       chatgptCodexBadge: "ChatGPT 登录",
       chatgptCodexReadyBody:
-        "连接你的 ChatGPT 账号，让 Galley 使用你的 Codex 额度。",
+        "连接你的 ChatGPT 账号，让 Sirius 使用你的 Codex 额度。",
       chatgptCodexWebLogin: "ChatGPT 网页登录",
       chatgptCodexDeviceCode: "设备码",
       copyDeviceCode: "复制",
@@ -1091,7 +1124,7 @@ export const zhCopy = {
       noAuthBadge: "无鉴权",
       noAuthConfirmTitle: "确认无需鉴权？",
       noAuthConfirmBody:
-        "未填写 API Key。保存后，Galley 会以无鉴权方式调用该端点（适用于 Ollama 等本地服务）。如果该服务商需要密钥，请返回填写。",
+        "未填写 API Key。保存后，Sirius 会以无鉴权方式调用该端点（适用于 Ollama 等本地服务）。如果该服务商需要密钥，请返回填写。",
       noAuthConfirmAction: "确认保存",
       clearApiKey: "清除密钥",
       clearKeyDialogTitle: "清除已保存的密钥？",
@@ -1142,7 +1175,7 @@ export const zhCopy = {
       noEnabledModels: "还没有添加模型",
       sessionModelScopeTitle: "生效范围",
       sessionModelScopeHint:
-        "新模型立即用于新对话；已启动的对话重启 Galley 后生效。",
+        "新模型立即用于新对话；已启动的对话重启 Sirius 后生效。",
       defaultModel: "默认",
       defaultModelStatus: "默认模型",
       moveUp: (name: string) => `上移 ${name}`,
@@ -1230,8 +1263,8 @@ export const zhCopy = {
       deleteProviderDialogTitle: "删除模型服务商？",
       deleteProviderDialogBody: (name: string, modelCount: number) =>
         modelCount > 0
-          ? `这会删除 ${name}，同时移除 ${modelCount} 个已添加的模型，并删除 Galley 本地保存的 API Key。`
-          : `这会删除 ${name}，并删除 Galley 本地保存的 API Key。`,
+          ? `这会删除 ${name}，同时移除 ${modelCount} 个已添加的模型，并删除 Sirius 本地保存的 API Key。`
+          : `这会删除 ${name}，并删除 Sirius 本地保存的 API Key。`,
       deleteProviderDialogAction: "删除服务商",
       cannotUndo: "此操作无法撤销。",
     },
@@ -1276,7 +1309,7 @@ export const zhCopy = {
       version: "版本",
       links: "链接",
       origin:
-        "Galley 最初是 GenericAgent 的 workbench；名字前两个字母 GA，是对它的致意。",
+        "Sirius 最初是 GenericAgent 的 workbench，底层跑的就是那套开源的 GenericAgent 引擎；这份出处我们照实写明。",
       gaKernelDetail: (commit: string, date?: string) =>
         date ? `内核 ${commit} · ${date}` : `内核 ${commit}`,
       typesetting: "版式",
@@ -1289,23 +1322,23 @@ export const zhCopy = {
       madeBy: "由 JC Wang 开发 · MIT License",
     },
     agent: {
-      subtitle: "把 Galley 交给本地 Agent 调度",
+      subtitle: "把 Sirius 交给本地 Agent 调度",
       discoveryFile: "CLI 路径文件",
       discoveryDescription:
-        "Galley 启动时把 CLI 的绝对路径写进这个文件，Supervisor SOP 第一步读它来定位 `galley`。",
+        "Sirius 启动时把 CLI 的绝对路径写进这个文件，Supervisor SOP 第一步读它来定位 `galley`。",
       agentSop: "Supervisor SOP",
-      sopDescription: "复制给你的 Agent，让它学会用 Galley 调度对话。",
+      sopDescription: "复制给你的 Agent，让它学会用 Sirius 调度对话。",
       sopCapabilities: [
         "继续已有对话",
         "新开一个对话",
         "用项目并行跑一组对话，最后统一汇总",
-        "启动 Goal，让 Galley 持续推进目标",
+        "启动 Goal，让 Sirius 持续推进目标",
       ],
       tryPrompts: "可以这样说",
       promptExamples: [
-        "看看 Galley 现在有哪些对话在跑，分别进展到哪了。",
+        "看看 Sirius 现在有哪些对话在跑，分别进展到哪了。",
         "继续最近那个客户拜访计划的对话，补充要求：把会议议程和后续跟进清单也整理出来。",
-        "开一个 Galley 对话，检查这个仓库的测试失败原因。先不要改文件，只给结论。",
+        "开一个 Sirius 对话，检查这个仓库的测试失败原因。先不要改文件，只给结论。",
         "帮我规划上海到杭州两天一夜周末游。先列出计划和需要确认的信息，再整理交通、住宿和行程方案，最后汇总推荐。",
       ],
       copyExample: "复制这句话",
@@ -1341,18 +1374,18 @@ export const zhCopy = {
       readyForAgent: "可以发给 Agent 了",
       openFailed: (reason: string) => `打开失败：${reason}`,
       cliBinaryNotFoundPackaged:
-        "安装包里没有找到 galley 命令，请重新安装 Galley 或报告问题。",
+        "安装包里没有找到 galley 命令，请重新安装 Sirius 或报告问题。",
       cliBinaryNotFound: (searched: string) =>
         `没找到 galley 二进制（${searched}）。dev 模式可重启 pnpm tauri dev，或运行 cd core && cargo build -p galley-cli。`,
     },
     im: {
-      subtitle: "在聊天软件里和 Galley 对话",
+      subtitle: "在聊天软件里和 Sirius 对话",
       wechatTitle: "微信",
       feishuTitle: "飞书",
       setupSteps: [
         "用手机微信扫描二维码完成接入。",
-        "接入完成后，直接在微信里给 Galley 发消息。",
-        "保持 Galley 运行，微信入口会持续可用。",
+        "接入完成后，直接在微信里给 Sirius 发消息。",
+        "保持 Sirius 运行，微信入口会持续可用。",
       ],
       textCommands: [
         { command: "/new", description: "开始新对话" },
@@ -1403,7 +1436,7 @@ export const zhCopy = {
           ],
         },
         {
-          title: "Galley 设置 · 填入 App ID 和 App Secret",
+          title: "Sirius 设置 · 填入 App ID 和 App Secret",
           steps: [
             {
               parts: [
@@ -1418,13 +1451,13 @@ export const zhCopy = {
               parts: [
                 { text: "点击 " },
                 { text: "保存", emphasis: true },
-                { text: "，然后启动 Galley 飞书服务。" },
+                { text: "，然后启动 Sirius 飞书服务。" },
               ],
             },
           ],
         },
         {
-          title: "Galley 设置 · 启动服务",
+          title: "Sirius 设置 · 启动服务",
           steps: [
             {
               parts: [
@@ -1560,10 +1593,10 @@ export const zhCopy = {
       error: "异常",
       stopped: "已暂停",
       notStarted: "未启动",
-      notConnectedHint: "接入后，微信会变成 Galley 的一个聊天入口。",
-      startingHint: "Galley 正在准备微信入口。",
+      notConnectedHint: "接入后，微信会变成 Sirius 的一个聊天入口。",
+      startingHint: "Sirius 正在准备微信入口。",
       waitingScanHint: "用手机微信扫描二维码完成接入。",
-      runningHint: "微信入口已可用，可以直接在微信里给 Galley 发消息。",
+      runningHint: "微信入口已可用，可以直接在微信里给 Sirius 发消息。",
       expiredHint: "微信接入已失效，需要重新接入。",
       errorHint: "微信接入异常，可以重试。",
       stoppedHint: "已暂停接收微信消息。",
@@ -1571,7 +1604,7 @@ export const zhCopy = {
         "先保存 App ID 和 App Secret 并启动飞书服务，再回到飞书开放平台配置长连接和事件。",
       feishuStartingHint: "正在启动飞书服务。",
       feishuReconnectingHint: "飞书连接正在重试。",
-      feishuRunningHint: "飞书入口已可用，可以直接在飞书里给 Galley 发消息。",
+      feishuRunningHint: "飞书入口已可用，可以直接在飞书里给 Sirius 发消息。",
       feishuRunningUnboundHint:
         "服务已启动。回到飞书开放平台完成第 4–6 节，然后在飞书私聊机器人发送配对码。",
       feishuErrorHint:
@@ -1616,8 +1649,8 @@ export const zhCopy = {
         network: (platform: string) =>
           `连不上${/^[A-Za-z]/.test(platform) ? " " : ""}${platform}，检查网络或代理`,
         qrExpired: "二维码已过期，重新生成后再扫",
-        runtimeMissing: "内置内核缺少运行组件，重新安装 Galley 可修复",
-        alreadyRunning: "另一个 Galley 正在运行这个渠道",
+        runtimeMissing: "内置内核缺少运行组件，重新安装 Sirius 可修复",
+        alreadyRunning: "另一个 Sirius 正在运行这个渠道",
       },
       disconnectDialogTitle: "解除微信接入？",
       disconnectDialogBody:
@@ -1632,13 +1665,13 @@ export const zhCopy = {
       staleConfigBody: "模型配置已更新，重启后新回复会使用最新配置。",
       openModels: "先去配置模型",
       modelRequired:
-        "渠道会使用 Galley 已配置的模型。接入前，需要先在 设置 → 模型 里配置一个可用模型。",
+        "渠道会使用 Sirius 已配置的模型。接入前，需要先在 设置 → 模型 里配置一个可用模型。",
       ownerBindWaitingTitle: "等待绑定使用者",
       ownerBoundLabel: "已绑定使用者",
       ownerBoundAt: "绑定于",
       ownerUnbind: "解绑",
       ownerSecurityNote: (others: string) =>
-        `Galley 是个人助手：出于安全考虑，机器人只响应绑定的使用者，其他人（${others}）的消息会被忽略，也不会收到回复。`,
+        `Sirius 是个人助手：出于安全考虑，机器人只响应绑定的使用者，其他人（${others}）的消息会被忽略，也不会收到回复。`,
       feishuBindWaitingLead: "在飞书私聊中向机器人发送配对码：",
       feishuBindWaitingAfterCode:
         "发送配对码的人将成为机器人唯一响应的使用者。",
@@ -1659,7 +1692,7 @@ export const zhCopy = {
       telegramStartingHint: "正在启动 Telegram 服务。",
       telegramReconnectingHint: "Telegram 连接正在重试。",
       telegramRunningHint:
-        "Telegram 入口已可用，可以直接在 Telegram 里给 Galley 发消息。",
+        "Telegram 入口已可用，可以直接在 Telegram 里给 Sirius 发消息。",
       telegramErrorHint:
         "接入异常。检查 Bot Token 与网络环境（需要能访问 Telegram）后重试。",
       telegramStoppedHint: "Bot Token 已保存。点击启动服务即可接入。",
@@ -1692,8 +1725,8 @@ export const zhCopy = {
       ],
       discordConnectedSteps: [
         "@ 提及机器人激活频道；每个频道/子区是独立的对话上下文。",
-        "激活后你在该频道的发言都会交给 Galley，结果回复在同一频道。",
-        "保持 Galley 运行，Discord 入口会持续可用。",
+        "激活后你在该频道的发言都会交给 Sirius，结果回复在同一频道。",
+        "保持 Sirius 运行，Discord 入口会持续可用。",
       ],
       discordNotConnectedHint:
         "先在 Developer Portal 建应用拿到 Bot Token，保存后启动服务。",
@@ -1724,7 +1757,7 @@ export const zhCopy = {
       discordChannelVisibilityNote:
         "机器人在频道里的回复、生成的文件与完成报告，对该频道所有可见成员公开；私密内容请放在只有你可见的频道。",
       discordChannelScopeNote:
-        "频道一旦激活，你在该频道的全部发言都会交给 Galley，重启后依然生效；发送「退出频道」即可退出，子区同样适用。",
+        "频道一旦激活，你在该频道的全部发言都会交给 Sirius，重启后依然生效；发送「退出频道」即可退出，子区同样适用。",
       discordUnbindDialogTitle: "解绑 Discord 使用者？",
       discordUnbindDialogBody:
         "解绑后机器人立即停止响应当前使用者。若服务正在运行，会自动重启并生成新的配对码，在 Discord 私聊中发送新码即可重新绑定。",
@@ -1737,10 +1770,10 @@ export const zhCopy = {
     modelWelcome: "配置好模型就能开始，大约一分钟。",
     advanced: "高级",
     connectExistingButton: "接入已有 GenericAgent",
-    testAndStart: "测试并开始使用 Galley",
-    startUsingGalley: "开始使用 Galley",
+    testAndStart: "测试并开始使用 Sirius",
+    startUsingGalley: "开始使用 Sirius",
     attachTitle: "接入已经安装的 GenericAgent",
-    attachSubtitle: "指向本地 GA 目录 · Galley 用它启动 GA。",
+    attachSubtitle: "指向本地 GA 目录 · Sirius 用它启动 GA。",
     gaPathLabel: "GA 路径",
     foundGA: "找到 GA 安装",
     agentmainVisible: "agentmain.py 可见",
@@ -1751,9 +1784,9 @@ export const zhCopy = {
     downloadGuide: "查看教程：下载 GA",
     folderGuide: "查看教程：选对 GA 目录",
     healthTitle: "检查 GA 运行环境",
-    healthSubtitle: "全部通过后进入主界面 · Galley 不修改你的 GA。",
+    healthSubtitle: "全部通过后进入主界面 · Sirius 不修改你的 GA。",
     rerunChecks: "重新检查",
-    enterGalley: "进入 Galley",
+    enterGalley: "进入 Sirius",
     backToSettings: "返回设置",
     continueWithCurrentModel: "继续使用当前模型",
     useGAVenv: "改用 GA venv 并重新检查",
@@ -1780,7 +1813,7 @@ export const zhCopy = {
     memoryVisible: "memory/ 目录可见",
     assetsVisible: "assets/ 目录可见",
     pythonInterpreter: "Python 解释器",
-    bundledPython: "Galley 内置 Python",
+    bundledPython: "Sirius 内置 Python",
     loadablePython: "查找能加载 GA 的 Python",
     llmConnection: "模型连接测试",
     llmConnectionDetail: "真实测试，最多 1 个输出 token",
@@ -1799,7 +1832,7 @@ export const zhCopy = {
   conversation: {
     system: "系统",
     sideQuestion: "侧问",
-    goalNarration: "Galley",
+    goalNarration: "Sirius",
     goalEyebrow: "Goal",
     goalBudgetCeiling: (minutes: number) => `上限 ${minutes} 分钟`,
     goalNoBudget: "无上限",
@@ -1829,8 +1862,8 @@ export const zhCopy = {
     turnProtocolFailureRaw: "原始输出",
     step: (index: number) => `第 ${index} 步`,
     /** GA 的兜底口径（ga.py:599）。模型漏写 <summary> 时 GA 会把整段
-     *  回答当摘要，Galley 抑制该回声后用这两句占位，避免步号后空一片。
-     *  GA 从不产出空 summary，所以裸步号是 Galley 自己造出来的形态，
+     *  回答当摘要，Sirius 抑制该回声后用这两句占位，避免步号后空一片。
+     *  GA 从不产出空 summary，所以裸步号是 Sirius 自己造出来的形态，
      *  两个分支都必须有词可填。工具步的回声就是它的旁白：自 2026-09-23
      *  起旁白本身做步骤行文字，stepCalledTools 只在旁白清洗后为空时
      *  兜底。 */
@@ -1934,7 +1967,7 @@ export const zhCopy = {
   },
   errors: {
     runtimeTitle: "工具执行失败",
-    bridgeTitle: "Galley 错误",
+    bridgeTitle: "Sirius 错误",
     businessTitle: "操作未能完成",
     sendFailed: "发送失败",
     stopFailed: "停止指令未送达 Agent，请重试",
@@ -1966,7 +1999,7 @@ export const zhCopy = {
     switchLLM: "切换模型",
     managedModelUnavailable:
       "内置内核没有可用模型。在 设置 → 模型 添加模型，或重填 API Key。",
-    managedRuntimeInvalid: "Galley 内置运行时不完整。请重新安装或更新 Galley。",
+    managedRuntimeInvalid: "Sirius 内置运行时不完整。请重新安装或更新 Sirius。",
     gaPathInvalid:
       "接入的 GenericAgent 路径不可用。到 设置 → 运行环境 重选 GA 目录。",
   },
@@ -1981,11 +2014,11 @@ export const zhCopy = {
       kind === "managed" ? "已切换到内置内核" : "已切换到外部 GA",
     runtimeSwitchKept: "原对话已保留，可切回查看。",
     savedPath: "已保存路径配置",
-    restartForExisting: "重启 Galley 才能让现有对话生效",
+    restartForExisting: "重启 Sirius 才能让现有对话生效",
     savedPythonSetting: "已保存 Python 设置",
     savedForExternal: "切换到外部 GA 后生效",
     modelConfigSaved: "模型配置已保存",
-    modelConfigSavedMessage: "新对话立即生效；已启动的对话重启 Galley 后生效。",
+    modelConfigSavedMessage: "新对话立即生效；已启动的对话重启 Sirius 后生效。",
     modelConfigSavedExternalMessage: "已保存，切回内置内核后生效。",
     modelConfigSavedChannelsMessage: "已启用的渠道重启后使用新模型配置。",
     modelConfigSavedChannelsSuffix: "已启用的渠道重启后使用新模型配置。",
@@ -2001,16 +2034,16 @@ export const zhCopy = {
       `${platform}：${reason}`,
     channelsRestartFailureSeparator: "；",
     browserControlReady: "浏览器控制已连接",
-    browserControlReadyMessage: "新建对话，让 Galley 用浏览器查天气。",
+    browserControlReadyMessage: "新建对话，让 Sirius 用浏览器查天气。",
     tryBrowserControl: "试一试",
     goalStarted: "Goal 已启动",
     goalStartedMessage: (minutes: number) =>
-      `Galley 会自己推进这个目标，最多 ${minutes} 分钟。`,
-    goalStartedMessageNoBudget: "Galley 会自己推进这个目标，直到判断完成。",
+      `Sirius 会自己推进这个目标，最多 ${minutes} 分钟。`,
+    goalStartedMessageNoBudget: "Sirius 会自己推进这个目标，直到判断完成。",
     goalStartFailed: "Goal 启动失败",
     goalExtended: "Goal 已续上时间",
     goalExtendedMessage: (minutes: number) =>
-      `又给了 ${minutes} 分钟，Galley 继续推进。`,
+      `又给了 ${minutes} 分钟，Sirius 继续推进。`,
     goalExtendFailed: "续时间失败",
     goalCompleted: "Goal 已完成",
     goalBudgetLimited: "Goal 到达时间上限",
@@ -2020,15 +2053,15 @@ export const zhCopy = {
     viewGoalDetails: "查看详情",
     modelSelectionChanged: "已切换到默认模型",
     modelSelectionChangedMessage:
-      "此对话之前使用的模型已不可用，Galley 将改用默认模型。",
-    appUpdated: "Galley 已更新",
+      "此对话之前使用的模型已不可用，Sirius 将改用默认模型。",
+    appUpdated: "Sirius 已更新",
     appUpdatedMessage: "已更新到最新版本。",
     imageSaved: "图片已保存",
     imageSavedMessage: "已保存到本地。",
     imageSaveFailed: "保存失败",
-    imageSaveFailedMessage: "Galley 没能保存这张图片。",
+    imageSaveFailedMessage: "Sirius 没能保存这张图片。",
     imageOpenFailed: "打开失败",
-    imageOpenFailedMessage: "Galley 没能打开这张图片。",
+    imageOpenFailedMessage: "Sirius 没能打开这张图片。",
     imageBlocked: "图片发送受限",
     imageBlockedGoal:
       "Goal、/btw 和回复 Agent 提问暂不支持图片。请先发送普通消息。",
@@ -2050,7 +2083,7 @@ export const zhCopy = {
     archived: "已归档",
     archivedCount: (count: number) => `已归档 ${count} 个对话`,
     deleteFailed: "删除失败",
-    deleteFailedMessage: "Galley 没能从本地数据库删除这个对话。请稍后再试。",
+    deleteFailedMessage: "Sirius 没能从本地数据库删除这个对话。请稍后再试。",
   },
   projects: {
     fallbackProject: "项目",
@@ -2065,7 +2098,7 @@ export const zhCopy = {
     chooseWorkspaceFolderTitle: "选择项目文件夹",
     // 文件夹字段下的说明（2026-10-09）：选了文件夹 = 内置内核的项目模式，
     // 会在文件夹里建 project_memory.md、草稿与产物落在这里；外置 GA 没有
-    // Galley 状态根，项目模式被跳过，文件夹只给「改动」认仓库。
+    // Sirius 状态根，项目模式被跳过，文件夹只给「改动」认仓库。
     folderHintNone:
       "选一个文件夹，项目里的对话会共享一份项目记忆，AI 也会把草稿和产物放进去。不选就只在侧栏里归类对话。",
     folderHintChosen:
@@ -2141,8 +2174,8 @@ export const zhCopy = {
     exampleArchiveTitle: "月度归档",
     exampleArchivePrompt:
       "把上个月新增的截图和文档按「2026-06」这样的月份文件夹归档，并输出一份归档清单。",
-    runsOnlyWhileRunning: "仅在 Galley 运行时触发；错过的时间当天内补跑一次。",
-    autostartHint: "Galley 未设为开机自动启动，电脑重启后定时任务不会触发。",
+    runsOnlyWhileRunning: "仅在 Sirius 运行时触发；错过的时间当天内补跑一次。",
+    autostartHint: "Sirius 未设为开机自动启动，电脑重启后定时任务不会触发。",
     autostartEnable: "设为开机自动启动",
     newTask: "新建定时任务",
     editTask: "编辑定时任务",
@@ -2172,7 +2205,7 @@ export const zhCopy = {
       `保存后将立即触发一次 · 下次触发：${time}`,
     fireFailedNotifyTitle: "定时任务触发失败",
     fireFailedNotifyBody: (prompt: string) =>
-      `「${prompt}」未能创建会话，打开 Galley 查看。`,
+      `「${prompt}」未能创建会话，打开 Sirius 查看。`,
     lastRunNone: "尚未运行",
     lastRunFailed: "上次触发失败",
     lastRun: (time: string) => `上次 ${time}`,
@@ -2199,7 +2232,7 @@ export const zhCopy = {
     readyAfterTasks: "当前任务结束后再重启",
     foundVersion: (version: string) => `发现新版本 v${version}`,
     downloadingVersion: (version: string) => `新版本 v${version}`,
-    readyVersion: (version: string) => `v${version} 已下载，重启 Galley 后生效`,
+    readyVersion: (version: string) => `v${version} 已下载，重启 Sirius 后生效`,
     readyVersionAfterTasks: (version: string) =>
       `v${version} 已下载，当前任务结束后再重启`,
     preparedUpdateMissing: "更新包已失效，请重新检查更新。",

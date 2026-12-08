@@ -4,7 +4,7 @@
 
 ## Model Configuration
 
-Managed mode owns Galley's model configuration. Attach mode never uses it.
+Managed mode owns Sirius's model configuration. Attach mode never uses it.
 
 Onboarding and Settings should expose two protocol families:
 
@@ -83,7 +83,7 @@ elsewhere behaves exactly like Custom. They should still compile
 down to one of the two protocol families unless there is a real protocol
 difference.
 
-First-run onboarding does not expose advanced model options. Galley owns good
+First-run onboarding does not expose advanced model options. Sirius owns good
 defaults so the user can start without understanding GA tuning fields.
 
 Recommended first-version defaults:
@@ -118,14 +118,14 @@ passthrough". `thinking_budget_tokens`, `max_tokens`, `temperature`,
 until there is a concrete product flow for them. Leave `reasoning_effort` unset
 by default unless a provider preset later has a clear product reason to set it.
 
-Unsigned beta builds store API keys as encrypted payloads in Galley's SQLite
+Unsigned beta builds store API keys as encrypted payloads in Sirius's SQLite
 database. The database also stores the local encryption key so app-data backups
 and machine moves preserve model credentials with the rest of the managed model
 configuration.
 
 This is a UX-first beta tradeoff, not a system credential-store boundary. It
 protects generated config, diagnostics, logs, and casual DB browsing from
-plaintext keys, but someone with the full Galley database can decrypt managed
+plaintext keys, but someone with the full Sirius database can decrypt managed
 model API keys. Signed builds can later migrate these rows to macOS Keychain /
 Windows Credential Manager.
 
@@ -135,9 +135,9 @@ owns that GA checkout and its security tradeoffs. It is not the managed-mode
 product contract.
 
 Managed mode must not persist real API keys in generated GA-compatible config.
-If Galley needs to generate a managed-only `mykey.py` or equivalent config, it
+If Sirius needs to generate a managed-only `mykey.py` or equivalent config, it
 should contain only non-secret metadata and a key reference. At session start,
-Galley resolves the key reference from the local encrypted credential store and
+Sirius resolves the key reference from the local encrypted credential store and
 injects the secret into the managed runtime in memory.
 
 Cold start, sidebar rendering, Settings list rendering, and passive diagnostics
@@ -173,8 +173,8 @@ Recommended secret flow:
 
 ```text
 Onboarding / Settings
--> save non-secret Provider record to Galley DB
--> save encrypted API key payload to Galley DB under Provider apiKeyRef
+-> save non-secret Provider record to Sirius DB
+-> save encrypted API key payload to Sirius DB under Provider apiKeyRef
 -> save Model record that references the Provider
 -> test model connection
 -> start managed session with runtime-resolved secret
@@ -233,20 +233,20 @@ become advanced Settings later if there is real demand.
 Managed Channels is the first advanced Settings exception. It lives under
 Settings -> Channels, not Onboarding. WeChat keeps the user flow to: connect,
 scan, chat. Feishu targets personal users and small teams: users create an
-internal app in Feishu Open Platform, paste App ID / App Secret into Galley,
-and Galley owns the process, state paths, bundled dependencies, managed model
+internal app in Feishu Open Platform, paste App ID / App Secret into Sirius,
+and Sirius owns the process, state paths, bundled dependencies, managed model
 config, and managed prompt injection.
 
-WeChat token, QR image, and logs live under Galley's managed state
+WeChat token, QR image, and logs live under Sirius's managed state
 `managed-ga-state/im/wechat/`. The official GA default `~/.wxbot/token.json`
-must not be used by Galley's managed launcher.
+must not be used by Sirius's managed launcher.
 
-Feishu App Secret uses Galley's local encrypted secret store. Feishu media temp
+Feishu App Secret uses Sirius's local encrypted secret store. Feishu media temp
 files and logs live under `managed-ga-state/im/feishu/`; the managed launcher
 injects app config into the child process and must not write `mykey.py` /
 `mykey.json` into the bundled GA code payload or a user-owned external GA
 checkout.
 
-Attach mode never reads Galley's model records, and managed mode never reads the
+Attach mode never reads Sirius's model records, and managed mode never reads the
 user's external GA `mykey.py`. Keeping model ownership separate is part of the
 trust boundary.

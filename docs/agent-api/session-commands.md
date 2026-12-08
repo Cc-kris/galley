@@ -1,15 +1,15 @@
 # Agent API — Session Commands
 
-> Part of the [Galley Agent API](./README.md) contract. Command reference §5.1–§5.13: `version`, `status`, `health`, and all `sessions` / `session` commands.
+> Part of the [Sirius Agent API](./README.md) contract. Command reference §5.1–§5.13: `version`, `status`, `health`, and all `sessions` / `session` commands.
 
 ## 5 · Commands
 
-### 5.1 · `galley version`
+### 5.1 · `sirius version`
 
 Returns the CLI version + the schema version of its output protocol.
 
 ```bash
-$ galley version
+$ sirius version
 {"galleyVersion":"0.2.0","schemaVersion":1}
 ```
 
@@ -17,10 +17,10 @@ Response fields:
 
 | Field            | Type   | Notes                                              |
 | ---------------- | ------ | -------------------------------------------------- |
-| `galleyVersion`  | string | semver of the `galley` binary itself               |
+| `galleyVersion`  | string | semver of the `sirius` binary itself               |
 | `schemaVersion`  | int    | this document's stability key (`1`, frozen since v0.2) |
 
-### 5.2 · `galley sessions list [--runtime=current|managed|external|all] [--project=X] [--status=Y] [--archived | --all]`
+### 5.2 · `sirius sessions list [--runtime=current|managed|external|all] [--project=X] [--status=Y] [--archived | --all]`
 
 Lists sessions in `pinned DESC, last_activity_at DESC` order. NDJSON,
 one `SessionBrief` per line.
@@ -39,7 +39,7 @@ sidebar default).
 Example:
 
 ```bash
-$ galley sessions list --project=proj_demo
+$ sirius sessions list --project=proj_demo
 {"id":"s-abc","title":"first chat","status":"idle","turnCount":3,"lastActivityAt":"…","createdAt":"…","updatedAt":"…","pinned":false,"hasUnread":false}
 {"id":"s-def","title":"second chat","status":"completed","turnCount":12,"lastActivityAt":"…","createdAt":"…","updatedAt":"…","pinned":false,"hasUnread":false}
 ```
@@ -64,12 +64,12 @@ $ galley sessions list --project=proj_demo
 | `selectedLlmKey`  | string?         | stable per-session LLM identity: managed model id or external GA raw LLM name      |
 | `selectedLlmDisplayName` | string?   | cached display name for the persisted LLM selection                                |
 | `runtimeKind`     | string enum     | `managed` / `external`; product-facing alias for CLI callers                       |
-| `runtimeLabel`    | string          | `Galley` / `Attached GenericAgent`                                                 |
+| `runtimeLabel`    | string          | `Sirius` / `Attached GenericAgent`                                                 |
 | `gaRuntimeKind`   | string enum     | `managed` / `external`; runtime ownership captured at session creation             |
 | `gaRuntimeId`     | string?         | stable runtime id for future multi-runtime support                                 |
 | `promptProfile`   | string?         | managed prompt profile id, when applied                                            |
-| `reasoningEffort` | string?         | **Additive (2026-09-22).** Per-session reasoning-effort override (`none` / `minimal` / `low` / `medium` / `high` / `xhigh` / `max`); absent = the session follows the selected model's configured effort. Read-only for agents in this version: set from the composer LLM pill; Galley Core replays it to the runner on spawn and forwards changes to a live runner. An agent that wants a different tier for a session it drives can still type GA's own `/session.reasoning_effort=<tier>` as a message, but that runtime-only change is not reflected here. |
-| `live`            | `LiveRunState`? | **CLI-attached, additive (2026-09-09).** Present on `sessions list` / `session brief` rows (and, since 2026-10-01, on the `session` of `session wait` frames, §5.5d) when the CLI could reach Galley Core; absent when Core is unreachable or the probe exceeded 3s. Never absent to mean "idle": an idle session under a reachable Core carries an explicit `live` with `busy: false`. |
+| `reasoningEffort` | string?         | **Additive (2026-09-22).** Per-session reasoning-effort override (`none` / `minimal` / `low` / `medium` / `high` / `xhigh` / `max`); absent = the session follows the selected model's configured effort. Read-only for agents in this version: set from the composer LLM pill; Sirius Core replays it to the runner on spawn and forwards changes to a live runner. An agent that wants a different tier for a session it drives can still type GA's own `/session.reasoning_effort=<tier>` as a message, but that runtime-only change is not reflected here. |
+| `live`            | `LiveRunState`? | **CLI-attached, additive (2026-09-09).** Present on `sessions list` / `session brief` rows (and, since 2026-10-01, on the `session` of `session wait` frames, §5.5d) when the CLI could reach Sirius Core; absent when Core is unreachable or the probe exceeded 3s. Never absent to mean "idle": an idle session under a reachable Core carries an explicit `live` with `busy: false`. |
 
 `LiveRunState` fields (from the `sessions.run_state` socket command; the
 persisted `status` column never reads `running`, so this is the only
@@ -81,11 +81,11 @@ truthful busy signal an agent can read):
 | `openRun`      | bool | a dispatched run has not seen its `run_complete` yet; stable across multi-step turns   |
 | `agentRunning` | bool | the bridge is mid-turn right now (flickers false between steps; prefer `openRun`)      |
 | `runnerAlive`  | bool | a runner subprocess is registered for the session                                      |
-| `queuedCount`  | int  | messages held in Galley Core's outbound queue for this session                          |
+| `queuedCount`  | int  | messages held in Sirius Core's outbound queue for this session                          |
 | `askPending`   | bool | **Additive (2026-10-01, galley#30).** The last run ended on an `ask_user` question nobody has answered yet. Queued messages are held while it is `true` (they were queued before the question and must not answer it), so `busy` stays `true` if any are waiting. Answer with `session send`: with no run open it dispatches at once as the answer, and the held messages run after it (§5.5a). |
-| `lastExit`     | string? | **Additive (2026-10-01, galley#30).** `exitReason.result` of this session's most recently completed run since Galley Core started, passed through verbatim; `null` until one completes (in memory only, not persisted). It is kept while the next run starts, because a queued message can start the moment a run ends and a Supervisor polling after `session wait` still needs to know why that run ended. Only the next run's completion replaces it. Values: `CURRENT_TASK_DONE` (finished), `EXITED` (the agent ended the run itself, including to ask the user, see `askPending`), `MAX_TURNS_EXCEEDED` (paused at the engine's per-run step cap; send a follow-up to continue), `ABORTED` (stopped), `SLASH_COMMAND_COMPLETED` (a slash command was handled), `DONE_WITHOUT_EXIT` (the engine task ended without an exit, after a runtime error). Treat any other value as "ended". |
+| `lastExit`     | string? | **Additive (2026-10-01, galley#30).** `exitReason.result` of this session's most recently completed run since Sirius Core started, passed through verbatim; `null` until one completes (in memory only, not persisted). It is kept while the next run starts, because a queued message can start the moment a run ends and a Supervisor polling after `session wait` still needs to know why that run ended. Only the next run's completion replaces it. Values: `CURRENT_TASK_DONE` (finished), `EXITED` (the agent ended the run itself, including to ask the user, see `askPending`), `MAX_TURNS_EXCEEDED` (paused at the engine's per-run step cap; send a follow-up to continue), `ABORTED` (stopped), `SLASH_COMMAND_COMPLETED` (a slash command was handled), `DONE_WITHOUT_EXIT` (the engine task ended without an exit, after a runtime error). Treat any other value as "ended". |
 
-### 5.3 · `galley sessions search <query> [--runtime current|managed|external|all] [--all]`
+### 5.3 · `sirius sessions search <query> [--runtime current|managed|external|all] [--all]`
 
 FTS5 trigram search over message bodies. Two-character queries fall
 back to LIKE substring search. Queries shorter than two characters
@@ -101,7 +101,7 @@ asks for all runtimes.
 Example:
 
 ```bash
-$ galley sessions search "ndjson"
+$ sirius sessions search "ndjson"
 {"sessionId":"s-abc","messageId":"m1","snippet":"… emit <mark>ndjson</mark> on stdout …","rank":-1.234}
 ```
 
@@ -114,21 +114,21 @@ $ galley sessions search "ndjson"
 | `snippet`    | string | excerpt with matches wrapped in `<mark>…</mark>`; HTML-safe                    |
 | `rank`       | float  | FTS5 BM25 score (lower = better). `0.0` when the LIKE fallback returned the hit |
 
-### 5.4 · `galley session brief <id>`
+### 5.4 · `sirius session brief <id>`
 
 One `SessionBrief` for the given id (with the `live` object from §5.2
-when Galley Core is reachable), or exit `3 not_found`.
+when Sirius Core is reachable), or exit `3 not_found`.
 
 ```bash
-$ galley session brief s-abc
+$ sirius session brief s-abc
 {"id":"s-abc","title":"…","status":"idle","turnCount":4, …,"live":{"runnerAlive":true,"agentRunning":false,"openRun":false,"queuedCount":0,"busy":false,"askPending":false,"lastExit":"CURRENT_TASK_DONE"}}
 
-$ galley session brief sess_missing ; echo "exit: $?"
+$ sirius session brief sess_missing ; echo "exit: $?"
 {"error":"not_found","message":"session sess_missing not found"}
 exit: 3
 ```
 
-### 5.5 · `galley session show <id> [--tail=N]`
+### 5.5 · `sirius session show <id> [--tail=N]`
 
 Conversation messages for a session, oldest first. NDJSON, one
 `MessageBrief` per line.
@@ -151,7 +151,7 @@ Conversation messages for a session, oldest first. NDJSON, one
 | `turnIndex`   | int?            | which user-message-turn this message belongs to                       |
 | `origin`      | `Origin`?       | source of this message (B2+; omitted on rows from before migration 006) |
 | `visibility`  | `visible/internal`? | additive field for internal controller/audit turns; ordinary session reads and GUI rendering return `visible` rows only |
-| `attachments` | `MessageAttachment[]`? | optional additive read metadata for Galley-owned message attachments; V1 supports image attachments created by the GUI only |
+| `attachments` | `MessageAttachment[]`? | optional additive read metadata for Sirius-owned message attachments; V1 supports image attachments created by the GUI only |
 | `askUser`     | `AskUser`?      | **Additive (2026-10-01, galley#30).** Present only on an `agent` row whose step called `ask_user`: the question the agent put to the user, `{ "question": string, "candidates": string[] }`. Derived on read from the row's stored tool calls. When one step makes several `ask_user` calls (some models split one question into one call per candidate), the first call's question wins, later calls with the same question (ignoring surrounding whitespace) add their candidates in order without duplicates, and calls with a different question are ignored, because the engine only ever serves the first. `candidates` may be empty (a free-form question). Unreadable stored data leaves the field out rather than failing the read. `live.askPending` (§5.2) tells you a question is waiting; this row tells you what it is. Answer with `session send` (§5.5a). |
 
 `MessageAttachment` fields:
@@ -162,28 +162,28 @@ Conversation messages for a session, oldest first. NDJSON, one
 | `messageId` | string          | parent message id                                                           |
 | `sessionId` | string          | parent session id                                                           |
 | `kind`      | string enum     | currently `image`                                                           |
-| `path`      | string          | absolute local path under Galley's app data directory                       |
+| `path`      | string          | absolute local path under Sirius's app data directory                       |
 | `mimeType`  | string          | `image/png`, `image/jpeg`, or `image/webp`                                  |
 | `byteSize`  | int             | original pasted byte count                                                  |
 | `width`     | int?            | image width when provided by the GUI                                        |
 | `height`    | int?            | image height when provided by the GUI                                       |
 | `createdAt` | string (ISO8601)|                                                                             |
 
-### 5.5a · `galley session send <id> "<content>" [--supervisor=<x>] [--reason=<y>] [--jump]`
+### 5.5a · `sirius session send <id> "<content>" [--supervisor=<x>] [--reason=<y>] [--jump]`
 
 **Write command** — persists a user message into a session and dispatches
-it to the live runner subprocess. Requires Galley Core to be running
+it to the live runner subprocess. Requires Sirius Core to be running
 (exit `4 db_unavailable` if the socket isn't reachable).
 
 **Queue semantics (since v0.4.6-dev, galley#19/#20)**: when the target
 session's run is open (a dispatched message whose `run_complete` has
-not arrived) or Galley Core's queue for it is non-empty, the message is
-held in Galley Core's in-memory queue and runs automatically, in order,
+not arrived) or Sirius Core's queue for it is non-empty, the message is
+held in Sirius Core's in-memory queue and runs automatically, in order,
 as prior tasks finish. The response then
 carries `dispatch: "queued"`, `message: null` (the row is persisted at
 dequeue, not at accept — a removed queued item leaves no DB row), and
 a `queue` object. `--jump` converts the hold into "abort the current
-task and run this first". Queued items do not survive a Galley Core
+task and run this first". Queued items do not survive a Sirius Core
 restart. Historical note: before this, a mid-run send silently stacked
 in the engine's internal task queue while reporting `dispatched` with
 a corrupted event stream — `queued` is the same de-facto semantics
@@ -200,7 +200,7 @@ nothing ever released them. A send that arrives while the asking run is
 still open (`live.openRun` is `true`) queues as usual.
 
 V1 is text-only for CLI writes. Image attachments may appear in read
-metadata when created from the GUI, but `galley session send` does not
+metadata when created from the GUI, but `sirius session send` does not
 accept or dispatch images inside `schemaVersion: 1`.
 
 | Flag           | Default                                  | Notes                                                                |
@@ -210,7 +210,7 @@ accept or dispatch images inside `schemaVersion: 1`.
 | `--jump`       | off                                      | 插队: mid-run, abort the current task and run this message first (moves to queue front + sends abort; the dequeue happens on `run_complete`). With no run open nothing is aborted: the message dispatches at once, ahead of any messages already queued. |
 
 ```bash
-$ galley session send sess_abc "summarize the last turn" \
+$ sirius session send sess_abc "summarize the last turn" \
     --supervisor=ga-claude-1 --reason="user said tldr"
 {"message":{"id":"msg_…","sessionId":"sess_abc","role":"user","content":"summarize the last turn", \
 "createdAt":"2026-05-19T…","turnIndex":3,"origin":{"via":"supervisor","supervisor":"ga-claude-1","reason":"user said tldr"}}, \
@@ -227,7 +227,7 @@ Response shape:
 
 **Semantics**: fire-and-forget. The CLI returns as soon as the message
 is persisted; it does **not** wait for the runner to complete the
-agent turn. Pair with `galley session watch <id>` if you need to see
+agent turn. Pair with `sirius session watch <id>` if you need to see
 the resulting events. See [B2 playbook running note N34] for the
 rationale.
 
@@ -238,9 +238,9 @@ agent identity.
 
 Exit codes: `0` success / `3 not_found` (session missing) /
 `2 invalid_args` (session archived, malformed args) /
-`4 db_unavailable` (Galley Core not running).
+`4 db_unavailable` (Sirius Core not running).
 
-### 5.5b · `galley session watch <id>`
+### 5.5b · `sirius session watch <id>`
 
 **Subscription command** — streams live IPC events from a session's
 runner subprocess on stdout (one event per line, NDJSON). The
@@ -249,11 +249,11 @@ connection stays open until either:
 - the subprocess exits (server sends `{"stream":"end","reason":"subprocess_exited"}` then closes), or
 - the client sends SIGINT (Ctrl-C) / the process exits
 
-Requires Galley Core to be running and a live runner for the target
+Requires Sirius Core to be running and a live runner for the target
 session.
 
 ```bash
-$ galley session watch sess_abc
+$ sirius session watch sess_abc
 {"stream":"event","requestId":null,"data":{"kind":"turn_start","sessionId":"sess_abc",…}}
 {"stream":"event","requestId":null,"data":{"kind":"tool_call_start",…}}
 {"stream":"event","requestId":null,"data":{"kind":"tool_call_end",…}}
@@ -262,19 +262,19 @@ $ galley session watch sess_abc
 $ # exit 0
 ```
 
-The `data` payload mirrors the runner ↔ Galley Core IPC event shape
+The `data` payload mirrors the runner ↔ Sirius Core IPC event shape
 defined in [`docs/ipc-protocol.md`](../ipc-protocol.md) §4 — same
 `kind` discriminator and per-event field set.
 
 **No backlog support yet.** Subscribers see events from subscribe-time
 forward only. Catching up on the recent history requires
-`galley session show <id> --tail=N` first. A `--from=<event-index>`
+`sirius session show <id> --tail=N` first. A `--from=<event-index>`
 flag is planned (see [B2 playbook running note N35]).
 
 Exit codes: `0` clean stream end / `3 not_found` (no live runner for
-that session id) / `4 db_unavailable` (Galley Core not running).
+that session id) / `4 db_unavailable` (Sirius Core not running).
 
-### 5.5c · `galley session follow <id> [--tail=N]`
+### 5.5c · `sirius session follow <id> [--tail=N]`
 
 **Hybrid subscription command** — emits a persisted snapshot first,
 then follows live runner events if a runner exists, then emits a final
@@ -285,14 +285,14 @@ This is the supervisor-friendly wrapper around `session show` +
 error: the command returns the snapshot and ends cleanly.
 
 ```bash
-$ galley session follow sess_abc --tail=20
+$ sirius session follow sess_abc --tail=20
 {"schemaVersion":1,"stream":"snapshot","phase":"initial","session":{…},"messages":[…]}
 {"schemaVersion":1,"stream":"event","sessionId":"sess_abc","data":{"kind":"turn_start",…}}
 {"schemaVersion":1,"stream":"snapshot","phase":"final","session":{…},"messages":[…]}
 {"schemaVersion":1,"stream":"end","reason":"subprocess_exited"}
 ```
 
-If Galley Core is not reachable after the initial snapshot:
+If Sirius Core is not reachable after the initial snapshot:
 
 ```json
 {"schemaVersion":1,"stream":"end","reason":"core_unavailable"}
@@ -309,10 +309,10 @@ Exit codes: `0` when the session exists and the snapshot can be read /
 unopenable). Live-runner absence is reported in the end frame, not as
 exit 3.
 
-### 5.5d · `galley session wait <id> [--timeout=N] [--poll=N] [--tail=N] [--final-show[=true|false]] [--after-turn=N] [--until-idle]`
+### 5.5d · `sirius session wait <id> [--timeout=N] [--poll=N] [--tail=N] [--final-show[=true|false]] [--after-turn=N] [--until-idle]`
 
 **Bounded result retrieval command** — additive in schema v1. Polls the
-Galley DB for a visible agent message, then emits a final payload and
+Sirius DB for a visible agent message, then emits a final payload and
 exits. This command is intended for Supervisor / IM integrations where
 a local tool timeout must not be interpreted as child task failure.
 
@@ -320,7 +320,7 @@ Defaults: `--timeout=300`, `--poll=5`, `--tail=20`,
 `--final-show=true`. `--poll` values below 1 second are clamped to 1.
 
 ```bash
-$ galley session wait sess_abc --timeout=300 --poll=5 --tail=20 --final-show
+$ sirius session wait sess_abc --timeout=300 --poll=5 --tail=20 --final-show
 {"schemaVersion":1,"stream":"wait","phase":"initial","session":{…},"messages":[…]}
 {"schemaVersion":1,"stream":"wait","phase":"final","status":"completed","session":{…},"messages":[…]}
 {"schemaVersion":1,"stream":"end","reason":"completed"}
@@ -334,7 +334,7 @@ If the deadline passes before a visible agent message exists:
 ```
 
 `status:"timed_out"` means the waiter stopped waiting; it does not mean
-the Galley session failed or produced no later result. Supervisors
+the Sirius session failed or produced no later result. Supervisors
 should report the session id and invite a later follow-up instead of
 saying the delegated task failed.
 
@@ -361,7 +361,7 @@ step of a run has content (its `<summary>` at least), so the default
 condition above completes on the first progress step of a long run, and
 a Supervisor that reads the final frame as the result reports a progress
 step. With `--until-idle`, completion needs both the output condition
-(including `--after-turn`) and Galley Core reporting that the session
+(including `--after-turn`) and Sirius Core reporting that the session
 has no run open or in progress: `live.openRun` and `live.agentRunning`
 both `false`. Without the flag nothing changes. Two cases follow from
 this definition:
@@ -391,7 +391,7 @@ database.) This is best effort, not a guarantee: a gap between runs
 longer than the pause can still slip through. The pause counts against
 `--timeout`, so a wait can end up to 1 second after the deadline.
 
-If Galley Core is unreachable on a poll (no `live`, as for
+If Sirius Core is unreachable on a poll (no `live`, as for
 `session brief`), that poll falls back to the output condition alone,
 with no pause. `timed_out`, `session_error` and `session_cancelled`
 behave as without the flag.
@@ -408,12 +408,12 @@ Exit codes: `0` for `completed`, `timed_out`, `session_error`, and
 `session_cancelled` / `3 not_found` (session missing) /
 `4 db_unavailable` (DB missing or unopenable).
 
-### 5.6 · `galley status`
+### 5.6 · `sirius status`
 
 Aggregate counts.
 
 ```bash
-$ galley status
+$ sirius status
 {"total":7,"running":0,"waitingInput":0,"errored":0}
 ```
 
@@ -425,14 +425,14 @@ $ galley status
 | `running`       | int  | persisted sessions in `running` status. Direct SQLite rollup; transient statuses persist as `idle`, so this reads 0 in practice. Read `live.busy` instead. |
 | `waitingInput`  | int  | persisted sessions with `waiting_approval` status. Always `0`: `waiting_approval` is no longer produced since approval was removed (2026-10-05) |
 | `errored`       | int  | persisted sessions in `error` status (same persistence caveat)                                     |
-| `live`          | object? | **CLI-attached, additive (2026-09-09).** `{"busy": <sessions currently busy>, "queued": <messages held in outbound queues>}` from the unscoped `sessions.run_state` probe. Absent when Galley Core is unreachable. |
+| `live`          | object? | **CLI-attached, additive (2026-09-09).** `{"busy": <sessions currently busy>, "queued": <messages held in outbound queues>}` from the unscoped `sessions.run_state` probe. Absent when Sirius Core is unreachable. |
 
 ```bash
-$ galley status        # Galley running, one session mid-turn with a queued follow-up
+$ sirius status        # Sirius running, one session mid-turn with a queued follow-up
 {"total":7,"running":0,"waitingInput":0,"errored":0,"live":{"busy":1,"queued":1}}
 ```
 
-### 5.7 · `galley health`
+### 5.7 · `sirius health`
 
 Health probe. The CLI reports SQLite/config checks directly. The historical
 Python-dependent ids (`agentmain_import`, `llm_session_init`) remain in the
@@ -440,13 +440,13 @@ response for stable parser shape, but currently report `deferred_b4`; treat
 that as "not checked by this command", not as a live B4 milestone promise.
 
 ```bash
-$ galley health
+$ sirius health
 {"checks":[
   {"id":"db_readable","status":"ok","detail":"/Users/.../workbench.db"},
   {"id":"ga_path","status":"ok","detail":"/Users/.../GenericAgent"},
   {"id":"mykey_py","status":"ok","detail":"/Users/.../mykey.py"},
-  {"id":"agentmain_import","status":"deferred_b4","detail":"not currently probed by galley health"},
-  {"id":"llm_session_init","status":"deferred_b4","detail":"not currently probed by galley health"}
+  {"id":"agentmain_import","status":"deferred_b4","detail":"not currently probed by sirius health"},
+  {"id":"llm_session_init","status":"deferred_b4","detail":"not currently probed by sirius health"}
 ]}
 ```
 
@@ -479,7 +479,7 @@ Pattern: agents should branch on the `status` value (`ok` / `warn` /
 check that dependency — use setup screens, model probes, or live runner
 startup as the stronger signal").
 
-### 5.8 · `galley session new "<task>" [--runtime=current|managed|external] [--project=<id>] [--llm=<name>] [--supervisor=<x>] [--reason=<y>]`
+### 5.8 · `sirius session new "<task>" [--runtime=current|managed|external] [--project=<id>] [--llm=<name>] [--supervisor=<x>] [--reason=<y>]`
 
 **Write command** — creates a session, persists the first user message
 in **one SQLite transaction**, starts a runner, and dispatches the first
@@ -501,7 +501,7 @@ runtime's own state root.
 | `--reason`     | (none)                               | Free-text rationale on `origin.reason`.                                                        |
 
 ```bash
-$ galley session new "summarize AGENTS.md" --project=proj_demo --llm=glm-4.5-x \
+$ sirius session new "summarize AGENTS.md" --project=proj_demo --llm=glm-4.5-x \
     --supervisor=ga-claude-1 --reason="weekly review"
 {"session":{"id":"s-mvr2-3a7q","title":"新对话","status":"idle",…},
  "message":{"id":"msg_…","sessionId":"s-mvr2-3a7q","role":"user","content":"summarize AGENTS.md", …},
@@ -523,7 +523,7 @@ Exit codes: `0` success / `2 invalid_args` (empty `task`, unknown
 but the task did not start) / `1 internal` (commit failure — both rows
 roll back).
 
-### 5.9 · `galley session btw <id> "<question>" [--supervisor=<x>] [--reason=<y>]`
+### 5.9 · `sirius session btw <id> "<question>" [--supervisor=<x>] [--reason=<y>]`
 
 **Write command (transient)** — sends a "by the way" side question to a
 running session's agent. The runner detects the `/btw` prefix and
@@ -535,7 +535,7 @@ session loses the side-question thread (v0.1 transient policy, sub-plan
 Requires an alive bridge (`exit 5` otherwise).
 
 ```bash
-$ galley session btw sess_abc "what's the wall-clock time so far?"
+$ sirius session btw sess_abc "what's the wall-clock time so far?"
 {"dispatch":"dispatched"}
 ```
 
@@ -548,7 +548,7 @@ Exit codes: `0` success / `2 invalid_args` (empty question) /
 `3 not_found` (session id) / `4 db_unavailable` /
 `5 runner_error` (no live bridge for that session — `/btw` needs one).
 
-### 5.10 · `galley session stop <id> [--reason=<y>] [--supervisor=<x>]`
+### 5.10 · `sirius session stop <id> [--reason=<y>] [--supervisor=<x>]`
 
 **Write command** — signals the runner to abort the current turn. Maps
 to `IpcCommand::Abort` (**not** `Shutdown`): the agent's loop exits and
@@ -572,10 +572,10 @@ Sub-plan §1.4 explains the Abort vs Shutdown trade-off. A future
 `session kill` (§8) would surface the Shutdown path.
 
 ```bash
-$ galley session stop sess_abc --reason="changed my mind"
+$ sirius session stop sess_abc --reason="changed my mind"
 {"dispatch":"abort_sent"}
 
-$ galley session stop sess_idle
+$ sirius session stop sess_idle
 {"dispatch":"already_stopped"}
 ```
 
@@ -587,20 +587,20 @@ Exit codes: `0` (both branches) / `3 not_found` (session id) /
 `4 db_unavailable` / `5 runner_error` (rare: runner died mid-dispatch
 in a way we can't recover from idempotently).
 
-### 5.11 · `galley session archive <id> [--supervisor=<x>] [--reason=<y>]`
+### 5.11 · `sirius session archive <id> [--supervisor=<x>] [--reason=<y>]`
 
 **Write command** — flips a session's status to `archived`. The session
 disappears from the GUI sidebar's active list; reversible via
 `session restore`. Thin wrapper over the `archive_session` trait method.
 
 ```bash
-$ galley session archive sess_abc --supervisor=ga-claude-1 --reason="auto-cleanup"
+$ sirius session archive sess_abc --supervisor=ga-claude-1 --reason="auto-cleanup"
 {"session":{"id":"sess_abc","status":"archived",…}}
 ```
 
 Exit codes: `0` success / `3 not_found` / `4 db_unavailable`.
 
-### 5.12 · `galley session restore <id> [--supervisor=<x>] [--reason=<y>]`
+### 5.12 · `sirius session restore <id> [--supervisor=<x>] [--reason=<y>]`
 
 **Write command** — inverse of `session archive`. Flips status from
 `archived` back to `idle`; no-op if the session wasn't archived (returns
@@ -608,13 +608,13 @@ the brief unchanged, exit 0). Thin wrapper over the `unarchive_session`
 trait method.
 
 ```bash
-$ galley session restore sess_abc
+$ sirius session restore sess_abc
 {"session":{"id":"sess_abc","status":"idle",…}}
 ```
 
 Exit codes: `0` success / `3 not_found` / `4 db_unavailable`.
 
-### 5.13 · `galley session move <id> [--to=<project-id>] [--supervisor=<x>] [--reason=<y>]`
+### 5.13 · `sirius session move <id> [--to=<project-id>] [--supervisor=<x>] [--reason=<y>]`
 
 **Write command** — moves a session into a project or detaches it from
 its current one. Naming follows the PRD §11.2 grammar rule "noun =
@@ -626,10 +626,10 @@ shuffle (sub-plan O3).
 | `--to`  | (omit → detach)            | Target project id. Omit to move the session to ungrouped.        |
 
 ```bash
-$ galley session move sess_abc --to=proj_demo
+$ sirius session move sess_abc --to=proj_demo
 {"session":{"id":"sess_abc","projectId":"proj_demo",…}}
 
-$ galley session move sess_abc        # no --to → detach
+$ sirius session move sess_abc        # no --to → detach
 {"session":{"id":"sess_abc",…}}       # projectId now absent
 ```
 

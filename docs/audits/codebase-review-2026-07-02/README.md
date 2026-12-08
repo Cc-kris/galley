@@ -112,7 +112,7 @@ stdout 关闭但进程不退）。修 high 时应同步补对应失败路径测�
   移到 loop 外（静态属性，bind 时已验过）。
 - `[x]` **CORE-7** · `core/src/socket_listener/mod.rs:201-215`（Windows）—
   双实例检测把任何 `ClientOptions::open` 失败当「无实例」；`ERROR_PIPE_BUSY` 时
-  第二个完整 Galley 实例继续运行，双进程写同一 DB。修复：对 PIPE_BUSY 重试或
+  第二个完整 Sirius 实例继续运行，双进程写同一 DB。修复：对 PIPE_BUSY 重试或
   判定为已有实例。
   **已修 2026-07-03**：双保险——probe 对 `ERROR_PIPE_BUSY`(231) 重试 5 次
   （100ms 间隔，尽量送达激活请求），仍 busy 则判定已有实例并退出；bind 失败
@@ -124,9 +124,9 @@ stdout 关闭但进程不退）。修 high 时应同步补对应失败路径测�
   **已修 2026-07-03**：credential IPC listener 进程级单例 + 共享只增 allowlist（登出后的 secret 已从 store 删除，残留条目无泄漏面）；Windows pipe 实例创建失败改 log+500ms 退避重试。
 - `[x]` **CORE-9** · `core/src/codex_oauth.rs:262-268, 567-580` — 导入 Codex CLI
   登录时用 CLI 的 refresh token 刷新但不回写 `~/.codex/auth.json`；OpenAI 有
-  reuse 检测，CLI 下次刷新被登出，严重时 token family 撤销连累 Galley。
+  reuse 检测，CLI 下次刷新被登出，严重时 token family 撤销连累 Sirius。
   修复：导入时不刷新，或回写 auth.json。
-  **已修 2026-07-03**：选回写（不刷新只推迟分叉——Galley 后续任何刷新同样旋转
+  **已修 2026-07-03**：选回写（不刷新只推迟分叉——Sirius 后续任何刷新同样旋转
   token family）。`refresh_secret_with_cli_sync` 统一包装：刷新成功后若
   auth.json 里的 refresh token 恰等于刚被消费的那个（血缘匹配）才回写，
   Value 级合并保留未知字段、临时文件+rename 原子写、unix 0600；CLI 换过登录
@@ -182,10 +182,10 @@ stdout 关闭但进程不退）。修 high 时应同步补对应失败路径测�
 
 - `[x]` **CORE-14** · `core/src/socket_listener/session_cmds.rs:105`（及全部
   socket handlers）、`im_supervisor.rs:703+`、`codex_oauth.rs:274+` — 每请求
-  `SqliteGalley::open()` 新建 4 连接池，与 lib.rs:429-446 共享池设计矛盾，放大
+  `SqliteSirius::open()` 新建 4 连接池，与 lib.rs:429-446 共享池设计矛盾，放大
   WAL 写者竞争。socket handlers 已有 `Option<&AppHandle>` 可取
-  `app.state::<SqliteGalley>()`。codebase 最大一处实质性重复。
-  **已修 2026-07-03**：修在根上——`SqliteGalley::open()` 本身改为进程级共享池（tokio OnceCell，失败不缓存下次重试），一处改动覆盖全部 ~29 个调用点，无需向 socket handlers / im_supervisor / codex_oauth 逐个穿 AppHandle。
+  `app.state::<SqliteSirius>()`。codebase 最大一处实质性重复。
+  **已修 2026-07-03**：修在根上——`SqliteSirius::open()` 本身改为进程级共享池（tokio OnceCell，失败不缓存下次重试），一处改动覆盖全部 ~29 个调用点，无需向 socket handlers / im_supervisor / codex_oauth 逐个穿 AppHandle。
 - `[x]` **CORE-15** · `core/src/migration_backup.rs:523` — 版本探测把解码失败
   静默当 version 0 → 已迁移库被当全部待迁移 → 重跑 001 失败 → 同 CORE-1 的
   exit(2) 循环。应作为 `DbProbe` 错误显式失败。
@@ -323,7 +323,7 @@ en/zh i18n key 对齐。
   （prompts.rs:8-21）。controller 自己每空转周期还写 Synthesis 事件把真实
   worker 事件挤出窗口（见 CLI-9），问题自我放大。
   修复：信号计数/marker 存在性改用专门 DB 查询或 since-id 游标。
-  **已修 2026-07-03**：core 新增 `GalleyApi::goal_status_full`（全量事件史，
+  **已修 2026-07-03**：core 新增 `SiriusApi::goal_status_full`（全量事件史，
   升序），controller 全部改用；`goal status`/GUI 保持 50 条展示窗口不变。
   纯函数信号逻辑与既有测试全部保留（输入从截断窗口变成全量）。同时掐掉
   自我放大源：空转周期 summary 未变时不再重复写 Synthesis 事件
@@ -472,7 +472,7 @@ en/zh i18n key 对齐。
   或记录为耦合点。**需文档决策**。
   **已修 2026-07-03**（JC 采纳补进允许列表）：AGENTS.md attach 集成点扩为
   「Handler 子类可做 approval 拦截 + turn 生命周期 UX 信号（emit-only，不得
-  改工具分发/结果）」和「可在 agent 对象上设 Galley 命名空间的内存内属性
+  改工具分发/结果）」和「可在 agent 对象上设 Sirius 命名空间的内存内属性
   （随子进程生灭，禁止持久化进 GA 文件）」。
 - `[x]` **RUNNER-9** · `runner/managed_runtime.py:153-158, 164-169` — 重复的
   `chatgpt_codex_oauth` 配置块（advancedOptions merge 前后各一份），已开始漂移。

@@ -49,8 +49,8 @@ type SopLoadState =
 
 /**
  * Windows has no one-click install yet, so the command-shortcut row
- * points at the folder holding galley.exe instead. Source: the discovery
- * file Galley Core writes at startup (`%APPDATA%\galley\cli-path`,
+ * points at the folder holding sirius.exe instead. Source: the discovery
+ * file Sirius Core writes at startup (`%APPDATA%\galley\cli-path`,
  * core/src/discovery.rs; line 1 = the CLI's absolute path), read through
  * the existing `access_local_file` command. The path is confirmed with
  * `path_exists`, so a stale file left by a moved install falls back to
@@ -59,34 +59,41 @@ type SopLoadState =
 async function readWindowsCliDir(): Promise<string | null> {
   try {
     const { dataDir, join } = await import("@tauri-apps/api/path");
-    const file = await join(await dataDir(), "galley", "cli-path");
-    const { content } = await accessLocalFile(file, "read");
-    const cliPath = parseDiscoveryCliPath(content ?? "");
-    if (!cliPath) return null;
-    const exists = await invoke<boolean>("path_exists", { path: cliPath });
-    return exists ? parentDirectory(cliPath) : null;
+    // Sirius writes ~/.config(sirius)/… first; a Galley 1.0.x install may
+    // still be the only one that ever wrote a discovery file, so fall back.
+    for (const sub of ["sirius", "galley"]) {
+      const file = await join(await dataDir(), sub, "cli-path");
+      const { content } = await accessLocalFile(file, "read");
+      const cliPath = parseDiscoveryCliPath(content ?? "");
+      if (cliPath) {
+        const exists = await invoke<boolean>("path_exists", { path: cliPath });
+        if (exists) return parentDirectory(cliPath);
+      }
+    }
+    return null;
   } catch (e) {
     console.warn("[SettingsIntegration] CLI folder lookup failed", e);
     return null;
   }
+  return null;
 }
 
 /**
  * Settings → Agent tab. PRD §12 / B4 M3 surface — the screen
- * agents route through to wire Galley into their world.
+ * agents route through to wire Sirius into their world.
  *
  * The default surface is the ordinary handoff path:
  *
- * 1. **Galley Supervisor SOP** — copy the bundled
- *    `galley-supervisor-sop.md` so the user can paste it into
+ * 1. **Sirius Supervisor SOP** — copy the bundled
+ *    `sirius-supervisor-sop.md` so the user can paste it into
  *    whichever external agent they trust as Supervisor.
- *    Galley no longer writes this into GenericAgent `memory/`.
+ *    Sirius no longer writes this into GenericAgent `memory/`.
  *
  * 2. **Try prompts** — example user messages for the external Agent
  *    that just received the SOP.
  *
  * Implementation details live under Advanced options: discovery file,
- * optional `galley` command shortcut, and Agent API reference.
+ * optional `sirius` command shortcut, and Agent API reference.
  */
 export function SettingsIntegration() {
   const copy = useCopy();
@@ -122,8 +129,8 @@ export function SettingsIntegration() {
       ? "Windows"
       : "Linux";
   const discoveryFilePath = isWindows
-    ? "%APPDATA%\\galley\\cli-path"
-    : "~/.config/galley/cli-path";
+    ? "%APPDATA%\\sirius\\cli-path"
+    : "~/.config/sirius/cli-path";
 
   // Load command-shortcut install status when the tab mounts. Status check is
   // unprivileged (lstat + readlink), so this is safe to fire eagerly.
@@ -301,7 +308,7 @@ export function SettingsIntegration() {
         subtitle={agentCopy.subtitle}
       />
 
-      {/* Galley Supervisor SOP copy. Galley no longer writes into GenericAgent
+      {/* Sirius Supervisor SOP copy. Sirius no longer writes into GenericAgent
           memory; the user copies this document and gives it to the
           external agent they want to empower as Supervisor. */}
       <section>
@@ -397,7 +404,7 @@ export function SettingsIntegration() {
           >
             <div className="space-y-6">
               {/* Discovery file row. Informational, not interactive — the
-                  file is written automatically at Galley startup (B4 M3
+                  file is written automatically at Sirius startup (B4 M3
                   T3.1) and supervisors read it without needing user
                   input. Kept under Advanced because it is implementation
                   detail, not part of the ordinary user handoff path. */}
@@ -462,7 +469,7 @@ export function SettingsIntegration() {
                     size="sm"
                     onClick={() =>
                       void openExternal(
-                        "https://github.com/wangjc683/galley/blob/main/docs/agent-api/README.md",
+                        "https://github.com/wangjc683/sirius/blob/main/docs/agent-api/README.md",
                       )
                     }
                     leadingIcon={<BookOpen size={14} weight="thin" />}
@@ -561,7 +568,7 @@ function PathInstallRow({
     );
   }
 
-  // other_target: someone else (or stale Galley install) owns the path
+  // other_target: someone else (or stale Sirius install) owns the path
   if (status?.status === "other_target") {
     return (
       <div className="mt-3 space-y-2">

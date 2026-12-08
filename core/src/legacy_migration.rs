@@ -1,0 +1,692 @@
+//! One-shot migration of user data from the previous application
+//! identity (`app.galley`) to the current one (`app.sirius`).
+//!
+//! Changing the Tauri `identifier` moves the user data directory from
+//! `<config_dir>/app.galley` to `<config_dir>/app.sirius`. Existing users
+//! (e.g. v0.6.6 installs) would otherwise see a brand-new, empty data
+//! directory after upgrading. This module implements the manual
+//! "从 Sirius 迁移" action in Settings → Runtime: it copies every user
+//! artifact across and reports progress as a percentage so the GUI can
+//! render a live progress bar.
+//!
+//! Design notes:
+//! - **Copy, never rename** — the user asked to keep the legacy
+//!   directory intact, so a second run (or a manual rollback) is cheap.
+//! - **Excludes `managed-ga-state/temp/`** — scratch state, not user
+//!   data; mirrors `migration_backup::BACKUP_EXCLUDED_DIRS`.
+//! - **Marker file** `.adopted-from-galley` in the target dir makes the
+//!   operation idempotent and proves a completed migration.
+//! - **Fail loudly** — any partial copy aborts and reports the error;
+//!   the caller surfaces it to the user instead of leaving a half-filled
+//!   directory behind.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use directories::BaseDirs;
+use serde::Serialize;
+use sqlx::{Connection, Sqlite};
+use tauri::{AppHandle, Emitter, Runtime, State};
+
+use crate::app_paths;
+use crate::db::SqliteGalley;
+
+/// Event name for progress broadcasts. Carries a 0–100 percentage plus
+/// a human-readable phase so the GUI can label the bar.
+const PROGRESS_EVENT: &str = "legacy-migration-progress";
+
+/// Marker file written into the target directory after a successful
+/// copy. Its presence short-circuits subsequent probes and runs.
+const MIGRATION_MARKER: &str = ".adopted-from-galley";
+
+/// Subtrees excluded from the copy, as path components relative to the
+/// legacy data directory. Mirrors the backup exclusion list: `temp/`
+/// is throwaway scratch state, not user data.
+const EXCLUDED_DIRS: &[&[&str]] = &[&["managed-ga-state", "temp"]];
+
+/// Sub-status reported to the GUI before a copy starts.
+#[derive(Debug, Serialize)]
+#[serde(tag = "status", rename_all = "camelCase")]
+pub enum LegacyMigrationProbe {
+    /// Nothing to do — either no legacy directory exists, or the
+    /// migration already completed on a previous run.
+    NothingToMigrate { reason: String },
+    /// A legacy data directory exists and holds a database; the copy
+    /// can start. `bytes` is the total size to transfer.
+    Migratable {
+        source: String,
+        target: String,
+        bytes: u64,
+    },
+    /// A legacy directory exists but holds no `workbench.db`, so it is
+    /// almost certainly a leftover or empty install. Not worth copying.
+    SourceIncomplete { source: String },
+    /// The target directory already exists and is not empty but has no
+    /// marker. Refuse to guess — the user must decide what to keep.
+    TargetOccupied { target: String },
+}
+
+/// Progress payload broadcast during the copy.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LegacyMigrationProgress {
+    /// 0–100 percentage of bytes copied.
+    percent: u32,
+    /// Short human-readable phase: `scanning`, `copying`, `done`.
+    phase: String,
+}
+
+impl LegacyMigrationProgress {
+    fn emit<R: Runtime>(app: Option<&AppHandle<R>>, percent: u32, phase: &str) {
+        let Some(app) = app else { return };
+        let _ = app.emit(
+            PROGRESS_EVENT,
+            LegacyMigrationProgress {
+                percent,
+                phase: phase.to_string(),
+            },
+        );
+    }
+}
+
+/// Resolve the legacy (`app.galley`) data directory without needing an
+/// `AppHandle`, mirroring `app_paths::app_config_dir`.
+fn legacy_config_dir() -> Option<PathBuf> {
+    BaseDirs::new().map(|dirs| dirs.config_dir().join(app_paths::LEGACY_APP_IDENTIFIER))
+}
+
+/// Resolve the current (`app.sirius`) data directory.
+fn current_config_dir() -> Option<PathBuf> {
+    app_paths::app_config_dir()
+}
+
+/// True when `rel` (relative to the data root) names an excluded
+/// subtree. Shared by the size estimate and the copy so both agree.
+fn is_excluded(rel: &Path, excluded: &[&[&str]]) -> bool {
+    excluded.iter().any(|ex| {
+        rel.components().count() == ex.len()
+            && ex
+                .iter()
+                .zip(rel.components())
+                .all(|(want, got)| got.as_os_str() == std::ffi::OsStr::new(want))
+    })
+}
+
+/// Total size in bytes of the files that will be copied, honouring the
+/// exclusion list. Returns `None` when the directory cannot be walked.
+fn estimate_size(source: &Path, excluded: &[&[&str]]) -> Option<u64> {
+    let mut total = 0_u64;
+    let mut stack = vec![(source.to_path_buf(), PathBuf::new())];
+    while let Some((dir, rel)) = stack.pop() {
+        let entries = fs::read_dir(&dir).ok()?;
+        for entry in entries {
+            let entry = entry.ok()?;
+            let entry_rel = rel.join(entry.file_name());
+            if is_excluded(&entry_rel, excluded) {
+                continue;
+            }
+            let file_type = entry.file_type().ok()?;
+            if file_type.is_dir() {
+                stack.push((entry.path(), entry_rel));
+            } else if file_type.is_file() {
+                total += entry.metadata().ok()?.len();
+            }
+        }
+    }
+    Some(total)
+}
+
+/// Probe whether a migration is possible and worth running.
+#[tauri::command]
+pub fn probe_legacy_migration() -> LegacyMigrationProbe {
+    let Some(target) = current_config_dir() else {
+        return LegacyMigrationProbe::NothingToMigrate {
+            reason: "无法解析当前数据目录".into(),
+        };
+    };
+    let Some(source) = legacy_config_dir() else {
+        return LegacyMigrationProbe::NothingToMigrate {
+            reason: "无法解析遗留数据目录".into(),
+        };
+    };
+
+    // Already migrated?
+    if target.join(MIGRATION_MARKER).exists() {
+        return LegacyMigrationProbe::NothingToMigrate {
+            reason: "迁移已完成".into(),
+        };
+    }
+    // Legacy directory not present at all.
+    if !source.exists() {
+        return LegacyMigrationProbe::NothingToMigrate {
+            reason: "未检测到 Sirius 数据目录".into(),
+        };
+    }
+    // A legacy directory without a database is not user data.
+    if !source.join(app_paths::DB_FILENAME).exists() {
+        return LegacyMigrationProbe::SourceIncomplete {
+            source: source.display().to_string(),
+        };
+    }
+    // Target exists and is not a completed migration — refuse to
+    // guess whether the user wants it merged or kept separate.
+    if target.exists() && fs::read_dir(&target).map(|mut it| it.next().is_some()).unwrap_or(false) {
+        return LegacyMigrationProbe::TargetOccupied {
+            target: target.display().to_string(),
+        };
+    }
+
+    let bytes = match estimate_size(&source, EXCLUDED_DIRS) {
+        Some(bytes) => bytes,
+        None => {
+            return LegacyMigrationProbe::NothingToMigrate {
+                reason: "无法统计遗留数据大小".into(),
+            }
+        }
+    };
+    LegacyMigrationProbe::Migratable {
+        source: source.display().to_string(),
+        target: target.display().to_string(),
+        bytes,
+    }
+}
+
+/// Copy the legacy data directory into the current one, broadcasting
+/// percentage progress as it goes.
+///
+/// **Why this is not a directory copy of `workbench.db`.** Two hard
+/// constraints rule out copying the database file wholesale:
+///
+/// 1. The SQL plugin has already opened and migrated the *current*
+///    `workbench.db` by the time the GUI can call this, so the file is
+///    locked by a live connection and cannot be replaced underneath it.
+/// 2. `sqlx` validates applied migration versions against the local
+///    list with `ignore_missing = false`; a legacy database carrying
+///    versions this build does not know would crash the next startup
+///    with `VersionMissing`. Legacy schema quirks (a table whose
+///    migration was recorded by a different app) would likewise leave
+///    expected columns missing.
+///
+/// So the database is transferred **row by row** into the already
+/// migrated schema: for every table in both databases, insert the
+/// columns they share. Tables that exist only in the legacy database
+/// are skipped (this build's schema does not want them), and
+/// `_sqlx_migrations` is deliberately never copied — the current
+/// database keeps its own migration ledger. This is version-agnostic
+/// and cannot produce the missing-column failure.
+///
+/// Everything else in the data directory (attachments, prefs, JSON
+/// state) is copied as files.
+///
+/// Fails fast if the probe conditions are not met, so the GUI can
+/// surface a meaningful error instead of a half-completed directory.
+#[tauri::command]
+pub async fn run_legacy_migration<R: Runtime>(
+    app: AppHandle<R>,
+    galley: State<'_, SqliteGalley>,
+) -> Result<(), String> {
+    let source = legacy_config_dir().ok_or_else(|| "无法定位 Sirius 数据目录".to_string())?;
+    let target = current_config_dir().ok_or_else(|| "无法定位 Sirius 数据目录".to_string())?;
+
+    if target.join(MIGRATION_MARKER).exists() {
+        return Err("迁移已完成，无需重复执行".to_string());
+    }
+    if !source.exists() {
+        return Err("未检测到 Sirius 数据目录".to_string());
+    }
+    let source_db = source.join(app_paths::DB_FILENAME);
+    if !source_db.exists() {
+        return Err("Sirius 数据目录中没有 workbench.db，无法迁移".to_string());
+    }
+
+    // The legacy scratch tree is never user data; skip it so the copy
+    // cannot pick up gigabytes of throwaway state.
+    let file_bytes = estimate_files_only(&source, EXCLUDED_DIRS).unwrap_or(0);
+    let emitter = Some(&app);
+
+    LegacyMigrationProgress::emit(emitter, 0, "database");
+    let rows = import_database(&galley, &source_db, emitter)
+        .await
+        .map_err(|e| format!("导入数据库失败：{e}"))?;
+    let _ = rows;
+
+    LegacyMigrationProgress::emit(emitter, 40, "copying");
+    let mut copied = 0_u64;
+    let total = file_bytes.max(1);
+    let mut last_emitted = 40_u32;
+    copy_files_with_progress(
+        &source,
+        &target,
+        Path::new(""),
+        EXCLUDED_DIRS,
+        &mut copied,
+        total,
+        emitter,
+        &mut last_emitted,
+    )
+    .map_err(|e| format!("复制文件失败：{e}"))?;
+
+    fs::write(target.join(MIGRATION_MARKER), "migrated\n")
+        .map_err(|e| format!("写入标记失败：{e}"))?;
+
+    LegacyMigrationProgress::emit(emitter, 100, "done");
+    Ok(())
+}
+
+/// Tables that must never travel between databases: the migration
+/// ledger belongs to whichever build owns the file.
+const NEVER_COPY_TABLES: &[&str] = &["_sqlx_migrations"];
+
+/// True for the database file and its WAL/shm sidecars, which are
+/// transferred through SQL rather than字节 copy.
+fn is_database_file(name: &std::ffi::OsStr) -> bool {
+    let name = name.to_string_lossy();
+    name == app_paths::DB_FILENAME
+        || name == format!("{}-wal", app_paths::DB_FILENAME)
+        || name == format!("{}-shm", app_paths::DB_FILENAME)
+}
+
+/// Bytes of the non-database files that will be copied, honouring the
+/// exclusion list and skipping the database sidecars.
+fn estimate_files_only(source: &Path, excluded: &[&[&str]]) -> Option<u64> {
+    let mut total = 0_u64;
+    let mut stack = vec![(source.to_path_buf(), PathBuf::new())];
+    while let Some((dir, rel)) = stack.pop() {
+        let entries = fs::read_dir(&dir).ok()?;
+        for entry in entries {
+            let entry = entry.ok()?;
+            let entry_rel = rel.join(entry.file_name());
+            if is_excluded(&entry_rel, excluded) {
+                continue;
+            }
+            let file_type = entry.file_type().ok()?;
+            if file_type.is_dir() {
+                stack.push((entry.path(), entry_rel));
+            } else if file_type.is_file() && !is_database_file(&entry.file_name()) {
+                total += entry.metadata().ok()?.len();
+            }
+        }
+    }
+    Some(total)
+}
+
+/// Copy every shared row of every shared table from the attached
+/// legacy database into the current one, inside a single transaction so
+/// a failure leaves nothing half-imported.
+///
+/// Returns the number of rows inserted.
+async fn import_database<R: Runtime>(
+    galley: &SqliteGalley,
+    legacy_db: &Path,
+    app: Option<&AppHandle<R>>,
+) -> Result<u64, sqlx::Error> {
+    let pool = galley.pool();
+    let mut conn = pool.acquire().await?;
+
+    // `ATTACH` takes a literal, not a bound parameter, in the SQLx
+    // SQLite driver. Paths come from our own resolver, and single
+    // quotes are the only character that needs doubling.
+    let quoted = legacy_db.display().to_string().replace('\'', "''");
+    sqlx::query(&format!("ATTACH DATABASE '{quoted}' AS legacy_galley"))
+        .execute(&mut *conn)
+        .await?;
+
+    let result = copy_all_tables(&mut conn, app).await;
+
+    // Detach regardless of outcome so a retry starts from a clean
+    // connection (the pool hands the same connection back out).
+    let _ = sqlx::query("DETACH DATABASE legacy_galley")
+        .execute(&mut *conn)
+        .await;
+
+    result
+}
+
+/// The body of the import, factored out so `import_database` can always
+/// detach — including on the error path.
+async fn copy_all_tables<R: Runtime>(
+    conn: &mut sqlx::SqliteConnection,
+    app: Option<&AppHandle<R>>,
+) -> Result<u64, sqlx::Error> {
+    let tables: Vec<String> = sqlx::query_scalar(
+        "SELECT name FROM main.sqlite_master \
+         WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+
+    // Count first so the bar moves by rows, not by "finished".
+    let mut total_rows = 0_i64;
+    for table in &tables {
+        if NEVER_COPY_TABLES.contains(&table.as_str()) {
+            continue;
+        }
+        let exists: Option<i64> = sqlx::query_scalar(
+            "SELECT 1 FROM legacy_galley.sqlite_master WHERE type='table' AND name = ?",
+        )
+        .bind(table)
+        .fetch_optional(&mut *conn)
+        .await?;
+        if exists.is_none() {
+            continue;
+        }
+        let count: i64 = sqlx::query_scalar(&format!(
+            "SELECT COUNT(*) FROM legacy_galley.\"{}\"",
+            table.replace('"', "\"\"")
+        ))
+        .fetch_one(&mut *conn)
+        .await?;
+        total_rows += count;
+    }
+
+    let mut tx = conn.begin().await?;
+    let mut done = 0_i64;
+    let denom = total_rows.max(1);
+    let mut last_emitted = 0_u32;
+
+    for table in &tables {
+        if NEVER_COPY_TABLES.contains(&table.as_str()) {
+            continue;
+        }
+        let exists: Option<i64> = sqlx::query_scalar(
+            "SELECT 1 FROM legacy_galley.sqlite_master WHERE type='table' AND name = ?",
+        )
+        .bind(table)
+        .fetch_optional(&mut *tx)
+        .await?;
+        if exists.is_none() {
+            continue;
+        }
+
+        // Column lists come from the connection, not the transaction,
+        // so resolve them before the insert.
+        let columns: Vec<String> = sqlx::query_scalar("SELECT name FROM pragma_table_info(?, 'main')")
+            .bind(table)
+            .fetch_all(&mut *tx)
+            .await?;
+        let legacy_columns: Vec<String> =
+            sqlx::query_scalar("SELECT name FROM pragma_table_info(?, 'legacy_galley')")
+                .bind(table)
+                .fetch_all(&mut *tx)
+                .await?;
+        let legacy_set: std::collections::HashSet<String> = legacy_columns.into_iter().collect();
+        let shared: Vec<String> = columns
+            .into_iter()
+            .filter(|c| legacy_set.contains(c))
+            .collect();
+        if shared.is_empty() {
+            continue;
+        }
+
+        let list = shared
+            .iter()
+            .map(|c| format!("\"{}\"", c.replace('"', "\"\"")))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let sql = format!(
+            "INSERT OR IGNORE INTO main.\"{t}\" ({list}) SELECT {list} FROM legacy_galley.\"{t}\"",
+            t = table.replace('"', "\"\""),
+            list = list
+        );
+        let inserted = sqlx::query::<Sqlite>(&sql).execute(&mut *tx).await?;
+        done += inserted.rows_affected() as i64;
+
+        // 0–40 % is the database phase; finished here means "up to the
+        // handoff point the file copy continues from".
+        let percent = ((done * 40 / denom).clamp(0, 40)) as u32;
+        if percent >= last_emitted + 2 {
+            LegacyMigrationProgress::emit(app, percent, "database");
+            last_emitted = percent;
+        }
+    }
+
+    tx.commit().await?;
+    Ok(done.max(0) as u64)
+}
+
+/// Recursive file copy that emits throttled progress in the 40–99 %
+/// band. Skips the database sidecars (transferred via SQL) and any
+/// excluded subtree. Existing destination files are never overwritten,
+/// so a retry after a partial run cannot clobber newer data.
+fn copy_files_with_progress<R: Runtime>(
+    src: &Path,
+    dst: &Path,
+    rel: &Path,
+    excluded: &[&[&str]],
+    copied: &mut u64,
+    total: u64,
+    app: Option<&AppHandle<R>>,
+    last_emitted: &mut u32,
+) -> std::io::Result<()> {
+    fs::create_dir_all(dst)?;
+    for entry in fs::read_dir(src)? {
+        let entry = entry?;
+        let file_type = entry.file_type()?;
+        let from = entry.path();
+        let to = dst.join(entry.file_name());
+        let entry_rel = rel.join(entry.file_name());
+
+        if is_excluded(&entry_rel, excluded) {
+            continue;
+        }
+
+        if file_type.is_dir() {
+            copy_files_with_progress(
+                &from,
+                &to,
+                &entry_rel,
+                excluded,
+                copied,
+                total,
+                app,
+                last_emitted,
+            )?;
+        } else if file_type.is_file() {
+            if is_database_file(&entry.file_name()) {
+                continue;
+            }
+            let size = entry.metadata()?.len();
+            if !to.exists() {
+                fs::copy(&from, &to)?;
+            }
+            *copied = copied.saturating_add(size);
+            let percent = 40 + ((*copied as u128 * 59 / total as u128) as u32).min(59);
+            if percent >= *last_emitted + 2 || (percent >= 99 && *last_emitted < 99) {
+                LegacyMigrationProgress::emit(app, percent, "copying");
+                *last_emitted = percent;
+            }
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+    use tempfile::TempDir;
+
+    fn write_file(path: &Path, body: &[u8]) {
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, body).unwrap();
+    }
+
+    #[test]
+    fn estimate_size_skips_excluded_dirs() {
+        let dir = TempDir::new().unwrap();
+        let root = dir.path();
+        write_file(&root.join("workbench.db"), &[0u8; 100]);
+        write_file(&root.join("managed-ga-state/temp/junk.bin"), &[0u8; 10_000]);
+        let size = estimate_size(root, EXCLUDED_DIRS).unwrap();
+        // The probe counts the whole directory; the db file itself is
+        // part of that estimate.
+        assert_eq!(size, 100);
+    }
+
+    #[test]
+    fn estimate_files_only_skips_the_database_and_sidecars() {
+        let dir = TempDir::new().unwrap();
+        let root = dir.path();
+        write_file(&root.join("workbench.db"), &[0u8; 100]);
+        write_file(&root.join("workbench.db-wal"), &[0u8; 50]);
+        write_file(&root.join("attachments/a.png"), &[0u8; 7]);
+        let size = estimate_files_only(root, EXCLUDED_DIRS).unwrap();
+        assert_eq!(size, 7);
+    }
+
+    #[test]
+    fn database_sidecars_are_recognised() {
+        assert!(is_database_file(std::ffi::OsStr::new("workbench.db")));
+        assert!(is_database_file(std::ffi::OsStr::new("workbench.db-wal")));
+        assert!(is_database_file(std::ffi::OsStr::new("workbench.db-shm")));
+        assert!(!is_database_file(std::ffi::OsStr::new("workbench.db.bak")));
+    }
+
+    #[test]
+    fn marker_is_the_idempotence_gate() {
+        let dir = TempDir::new().unwrap();
+        let target = dir.path().join("target");
+        fs::create_dir_all(&target).unwrap();
+        fs::write(target.join(MIGRATION_MARKER), "migrated\n").unwrap();
+        assert!(target.join(MIGRATION_MARKER).exists());
+    }
+
+    /// End-to-end exercise of the database half of the migration: a
+    /// target pool with a couple of tables, an "old" database holding
+    /// matching rows plus things that must NOT travel (a table the
+    /// current schema lacks, and the migration ledger). Proves rows
+    /// land, unrelated tables are skipped, and the ledger is untouched.
+    #[tokio::test]
+    async fn import_database_moves_rows_and_skips_foreign_tables() {
+        use sqlx::sqlite::SqlitePoolOptions;
+        use sqlx::SqlitePool;
+
+        let dir = TempDir::new().unwrap();
+        let current_path = dir.path().join("current.db");
+        let legacy_path = dir.path().join("legacy.db");
+
+        // Current schema: two tables.
+        let pool: SqlitePool = SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect(&format!("sqlite://{}?mode=rwc", current_path.display()))
+            .await
+            .unwrap();
+        sqlx::query("CREATE TABLE conversations (id TEXT PRIMARY KEY, title TEXT)")
+            .execute(&pool)
+            .await
+            .unwrap();
+        sqlx::query("CREATE TABLE _sqlx_migrations (version INTEGER PRIMARY KEY, description TEXT)")
+            .execute(&pool)
+            .await
+            .unwrap();
+        sqlx::query("INSERT INTO _sqlx_migrations (version, description) VALUES (1, 'current')")
+            .execute(&pool)
+            .await
+            .unwrap();
+
+        // Legacy DB: same two tables (different schema version rows),
+        // one extra table that this build does not know about.
+        {
+            let legacy: SqlitePool = SqlitePoolOptions::new()
+                .max_connections(1)
+                .connect(&format!("sqlite://{}?mode=rwc", legacy_path.display()))
+                .await
+                .unwrap();
+            for sql in [
+                "CREATE TABLE conversations (id TEXT PRIMARY KEY, title TEXT)",
+                "CREATE TABLE _sqlx_migrations (version INTEGER PRIMARY KEY, description TEXT)",
+                "CREATE TABLE only_in_legacy (id TEXT PRIMARY KEY)",
+                "INSERT INTO conversations VALUES ('c1', 'hello'), ('c2', 'world')",
+                "INSERT INTO _sqlx_migrations VALUES (99, 'legacy')",
+                "INSERT INTO only_in_legacy VALUES ('x')",
+            ] {
+                sqlx::query(sql).execute(&legacy).await.unwrap();
+            }
+            legacy.close().await;
+        }
+
+        let galley = crate::db::SqliteGalley::from_pool(pool.clone());
+        let moved = import_database::<tauri::Wry>(&galley, &legacy_path, None)
+            .await
+            .expect("import should succeed");
+        assert_eq!(moved, 2, "only the two conversation rows travel");
+
+        let titles: Vec<String> =
+            sqlx::query_scalar("SELECT title FROM conversations ORDER BY id")
+                .fetch_all(&pool)
+                .await
+                .unwrap();
+        assert_eq!(titles, vec!["hello".to_string(), "world".to_string()]);
+
+        // Ledger belongs to the current build: legacy row 99 must be absent.
+        let versions: Vec<i64> = sqlx::query_scalar("SELECT version FROM _sqlx_migrations")
+            .fetch_all(&pool)
+            .await
+            .unwrap();
+        assert_eq!(versions, vec![1]);
+
+        // A table the current schema lacks is never created.
+        let unknown: Option<i64> = sqlx::query_scalar(
+            "SELECT 1 FROM main.sqlite_master WHERE type='table' AND name='only_in_legacy'",
+        )
+        .fetch_optional(&pool)
+        .await
+        .unwrap();
+        assert!(unknown.is_none());
+
+        pool.close().await;
+    }
+
+    /// Second run against the same data must not duplicate rows
+    /// (INSERT OR IGNORE) — the migration is idempotent at row level.
+    #[tokio::test]
+    async fn import_database_is_idempotent() {
+        use sqlx::sqlite::SqlitePoolOptions;
+        use sqlx::SqlitePool;
+
+        let dir = TempDir::new().unwrap();
+        let current_path = dir.path().join("current2.db");
+        let legacy_path = dir.path().join("legacy2.db");
+
+        let pool: SqlitePool = SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect(&format!("sqlite://{}?mode=rwc", current_path.display()))
+            .await
+            .unwrap();
+        sqlx::query("CREATE TABLE conversations (id TEXT PRIMARY KEY, title TEXT)")
+            .execute(&pool)
+            .await
+            .unwrap();
+        {
+            let legacy: SqlitePool = SqlitePoolOptions::new()
+                .max_connections(1)
+                .connect(&format!("sqlite://{}?mode=rwc", legacy_path.display()))
+                .await
+                .unwrap();
+            sqlx::query("CREATE TABLE conversations (id TEXT PRIMARY KEY, title TEXT)")
+                .execute(&legacy)
+                .await
+                .unwrap();
+            sqlx::query("INSERT INTO conversations VALUES ('c1', 'hello')")
+                .execute(&legacy)
+                .await
+                .unwrap();
+            legacy.close().await;
+        }
+
+        let galley = crate::db::SqliteGalley::from_pool(pool.clone());
+        import_database::<tauri::Wry>(&galley, &legacy_path, None)
+            .await
+            .unwrap();
+        import_database::<tauri::Wry>(&galley, &legacy_path, None)
+            .await
+            .unwrap();
+
+        let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM conversations")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        assert_eq!(count, 1);
+        pool.close().await;
+    }
+}

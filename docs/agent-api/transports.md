@@ -1,10 +1,10 @@
 # Agent API — Locations & Transports
 
-> Part of the [Galley Agent API](./README.md) contract. Database locations, the direct-SQLite vs local-socket transports, and the NDJSON wire format.
+> Part of the [Sirius Agent API](./README.md) contract. Database locations, the direct-SQLite vs local-socket transports, and the NDJSON wire format.
 
 ## 2 · Where to find things
 
-- **Database location.** The CLI reads the same SQLite file the Galley
+- **Database location.** The CLI reads the same SQLite file the Sirius
   GUI writes to. Default paths:
   - macOS: `~/Library/Application Support/app.galley/workbench.db`
   - Linux: `$XDG_CONFIG_HOME/app.galley/workbench.db` or
@@ -18,7 +18,7 @@
 
 ## 2A · Transports
 
-Galley CLI commands reach Galley Core through one of two transports
+Sirius CLI commands reach Sirius Core through one of two transports
 depending on whether the command is read-only or writes state.
 
 ### Read-only commands → direct SQLite
@@ -28,10 +28,10 @@ depending on whether the command is read-only or writes state.
 the SQLite file directly via `GALLEY_DB_PATH` (or the platform default
 path in §2). **No daemon required.** Useful when:
 
-- Galley GUI isn't running but the agent wants to inspect history
+- Sirius GUI isn't running but the agent wants to inspect history
 - A CI / cron job wants to scrape session state from a snapshot DB
 
-These commands return the same persisted JSON whether or not Galley Core
+These commands return the same persisted JSON whether or not Sirius Core
 is running. Since 2026-09-09 three of them (`sessions list`,
 `session brief`, `status`) additionally make one best-effort socket call
 (`sessions.run_state`, bounded to 3s) and attach the answer as the
@@ -43,7 +43,7 @@ it.
 ### Write commands → local socket
 
 `session send`, `session watch`, and write commands connect to a
-per-user local socket served by a running Galley Core process.
+per-user local socket served by a running Sirius Core process.
 `session follow` and `project follow` are hybrid commands: they read
 SQLite snapshots first, then attempt live socket subscriptions when a
 runner is available. `session wait` remains direct-SQLite only; it
@@ -57,7 +57,7 @@ polls persisted messages rather than subscribing to live events.
 
 **No TCP, no token, no TLS.** Auth = filesystem permission (Unix) /
 user-scoped namespace (Windows). Cross-machine access goes through
-GA's IM frontends + Galley CLI on the host machine, not directly to
+GA's IM frontends + Sirius CLI on the host machine, not directly to
 this socket. See [AGENTS.md "Localhost Only"](../../AGENTS.md).
 
 #### Wire format (NDJSON)
@@ -114,7 +114,7 @@ These are stable identifiers — agents pattern-match on them:
 | ------------------ | -------------------------------------------------------------------- |
 | `invalid_args`     | Argument validation failed (missing field, bad JSON)                 |
 | `not_found`        | Target resource missing (no session with that id, etc.)              |
-| `db_unavailable`   | DB file missing / unopenable / Galley Core not running               |
+| `db_unavailable`   | DB file missing / unopenable / Sirius Core not running               |
 | `unknown_command`  | Server doesn't know that command name                                |
 | `schema_mismatch`  | Client's `schemaVersion` outside the server's accepted set (`1`, `2`) |
 | `not_implemented`  | Reserved — currently NO emitter on either end; do not expect it      |
@@ -126,7 +126,7 @@ error.
 
 #### Race detection at startup
 
-If a second Galley Core process tries to start while another is
+If a second Sirius Core process tries to start while another is
 already bound to the same socket path, it logs a diagnostic and
 returns without binding (so the first instance keeps owning the
 socket). Stale sockets from crashed previous processes get unlinked
@@ -141,7 +141,7 @@ the user restarts.
 
 `local_file.access` takes `{path: string, action: "inspect" | "read" |
 "reveal" | "open" | "read_image"}`. Tauri `access_local_file` wraps the same
-`GalleyApi::access_local_file` method. No session or database state changes.
+`SiriusApi::access_local_file` method. No session or database state changes.
 There is no dedicated CLI subcommand in this increment.
 
 Paths must be native absolute paths or `~/…`; URL decoding belongs to the
@@ -179,7 +179,7 @@ failures are `internal`. Message reason prefixes are `local_file_missing`,
 
 ## Git review (v1 additive)
 
-`git.review` and Tauri `review_git` share `GalleyApi::review_git`. Requests:
+`git.review` and Tauri `review_git` share `SiriusApi::review_git`. Requests:
 
 - `{action: "list", path, base?}` discovers the enclosing worktree from an
   absolute directory/file path and lists net changes relative to its current
