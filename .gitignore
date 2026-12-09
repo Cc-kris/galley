@@ -61,6 +61,11 @@ core/python-bundle/
 .env.local
 *.log
 
+# ...but the archived E2E evidence cites one log as proof of the BBS run, and
+# the docs link gate checks every markdown link against the checkout. Keep
+# that single file (it is uvicorn access output, no credentials).
+!docs/v1.4/evidence/TASK-016/hive-e2e/bbs-server.log
+
 # Design handoff bundle: keep prototype, drop the uploads/ duplicates
 # (those are AGENTS.md / PRD.md / DESIGN.md copies the design agent
 # received as input; the canonical files live elsewhere in docs/).

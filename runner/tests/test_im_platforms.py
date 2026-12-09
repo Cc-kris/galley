@@ -142,6 +142,27 @@ def _spawn_channel(
     ga_state = state_dir / "ga-state"
     ga_state.mkdir(parents=True, exist_ok=True)
     env[managed_runtime.GALLEY_MANAGED_STATE_ROOT_ENV] = str(ga_state)
+    # The supervisor installs GA's mykey loader before it starts, which needs
+    # both halves of Galley's model config: the marker path and the JSON the
+    # loader hands back. Inside Galley these are already exported into the
+    # shell, so a test that only set the runtime kind passed locally and
+    # failed in CI with IM_RUNTIME_MISSING. Provide them explicitly instead of
+    # inheriting them, using a temp marker so nothing touches a real mykey.
+    marker = state_dir / "mykey.json"
+    marker.write_text("{}", encoding="utf-8")
+    env[managed_runtime.GALLEY_MANAGED_MODEL_CONFIG_PATH_ENV] = str(marker)
+    env[managed_runtime.GALLEY_MANAGED_MODEL_CONFIG_ENV] = json.dumps(
+        {
+            "models": [
+                {
+                    "protocol": "openai",
+                    "apiKey": "test-key",
+                    "apiBase": "http://127.0.0.1:1/v1",
+                    "model": "test-model",
+                }
+            ]
+        }
+    )
     env[_channel_env_name(platform)] = json.dumps(config)
     env[managed_im_supervisor.IM_SUPERVISOR_PROMPT_ENV] = "test supervisor prompt"
     env["GALLEY_IM_STUB_GATEWAY"] = "1"
