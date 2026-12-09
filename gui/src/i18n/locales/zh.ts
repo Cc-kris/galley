@@ -187,6 +187,12 @@ export const zhCopy = {
     loadFailed: "读取群聊看板失败，请稍后重试。",
     stopFailed: "停止操作未成功，请刷新后重试。",
     activeBadge: (count: number) => `群聊看板（${count} 个运行中）`,
+    /** 一个会话同时只跑一个群聊：再次发起 /hive 会先结束当前那个。 */
+    replaceRunningTitle: "这个会话已经有运行中的群聊",
+    replaceRunningBody: (label: string) =>
+      `一个会话同时只保留一个群聊。继续将先结束「${label}」，它的 Master 与所有 Worker 进程都会被终止，再启动新的群聊。`,
+    replaceRunningAction: "结束并重新发起",
+    replaceRunningFailed: "结束当前群聊失败，未发起新的群聊。",
     mentionAll: "全体成员",
     clickToMention: (name: string) => `点击 @${name} 安排任务`,
     clearMention: "取消 @",
@@ -992,6 +998,11 @@ export const zhCopy = {
           "这个目录里没有 workbench.db，看起来不是 Galley 的数据目录。",
         action: "开始迁移",
         running: "正在迁移…",
+        syncAction: "同步新增数据",
+        syncing: "正在同步…",
+        syncHint: (size: string) =>
+          `上次迁移之后，旧版 Galley 又产生了新数据（约 ${size}）。同步只补齐新增的会话与文件，已有的内容一律不覆盖、不删除。`,
+        syncDoneHint: "同步完成，新增的会话与文件已补齐。",
         doneHint: "迁移完成，重新启动后即可使用旧数据。",
         failed: (reason: string) => `迁移失败：${reason}`,
       },

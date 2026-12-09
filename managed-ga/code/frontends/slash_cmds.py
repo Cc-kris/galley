@@ -243,12 +243,60 @@ def build_goal_prompt(args_text: str = "") -> str:
 
 
 def build_hive_prompt(args_text: str = "") -> str:
+    """`/hive` prompt. The composer appends `workers=3 remote=local model=X`
+    tokens (see composer-mode-model.ts), so split those off the free-form
+    target: they are launch parameters the agent must honour, not part of the
+    user's goal sentence."""
+    raw = (args_text or "").strip()
+    params: dict[str, str] = {}
+    rest: list[str] = []
+    import shlex
+
+    try:
+        toks = shlex.split(raw)
+    except ValueError:  # unbalanced quote typed by the user
+        toks = raw.split()
+    for tok in toks:
+        if "=" in tok:
+            k, _, v = tok.partition("=")
+            if k in ("workers", "remote", "model") and v:
+                params[k] = v
+                continue
+        rest.append(tok)
+    lines = []
+    if "workers" in params:
+        lines.append(
+            f"- 工蜂数：{params['workers']}（拉起这么多 worker，不要超；"
+            "上限 5，未说明按 2-4 个）"
+        )
+    remote = params.get("remote")
+    if remote:
+        if remote == "local":
+            lines.append("- 工作机器：本机（所有 BBS / worker / master 都在本机启动）")
+        else:
+            lines.append(
+                f"- 工作机器：远端 `{remote}`（BBS 与 worker 都在该机器上启动；"
+                "先确认可达，不可达就报给用户，不要退回本机）"
+            )
+    model = params.get("model")
+    if model and model != "inherit":
+        lines.append(
+            f"- 工蜂模型：`{model}`（worker/master 启动命令加 `--llm_no <N>`，"
+            "N 为该机器已配置模型的序号，从 0 开始；不确定就报给用户确认）"
+        )
+    launch = ""
+    if lines:
+        launch = (
+            "\n\n启动参数（用户已在界面上选好，直接照做，不要再用 ask_user 追问）：\n"
+            + "\n".join(lines)
+        )
     return (
         "请进入 Goal Hive 模式（多 worker 协作版 goal）：先读 "
         "memory/goal_hive_sop.md。"
         "拉起每个 worker 时，请随机取一个互不重复的简短英文名作为 --name（如 alice、leo、maya），不要用数字编号。"
         "集群目标 / worker 配额 / 终止条件未明确时先 ask_user 补齐再启动。"
-        f"{_tail(args_text, '集群目标')}"
+        f"{launch}"
+        f"{_tail(' '.join(rest), '集群目标')}"
     )
 
 

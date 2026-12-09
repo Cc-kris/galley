@@ -194,6 +194,10 @@ export function LocalFileWorkspace({
   const [emptyReading, setEmptyReading] = useState(false);
   const panelOpen =
     preview !== null || review !== null || hiveOpen || emptyReading;
+  // The top bar's 浏览器 entry owns the reading pane only. Sharing
+  // `panelOpen` with it lit the browser button whenever the changes pane or
+  // the group-chat board opened — three different panels reported as one.
+  const readingOpen = preview !== null || emptyReading;
   const split = wide && panelOpen;
   const groupRef = useGroupRef();
   const { defaultLayout, onLayoutChanged } = useDefaultLayout({
@@ -443,19 +447,26 @@ export function LocalFileWorkspace({
   );
   const readingControl = useMemo(
     () => ({
-      isOpen: panelOpen,
+      isOpen: readingOpen,
       lastPath,
       toggle: (source: HTMLElement) => {
-        if (panelOpen) {
+        if (readingOpen) {
           close();
         } else if (lastPath) {
           void load(lastPath, source);
         } else {
+          // Switching from another pane (changes / group chat) must hand the
+          // slot over, not leave two panes fighting for it.
+          generation.current += 1;
+          currentPath.current = null;
+          setPreview(null);
+          setReview(null);
+          setHiveOpen(false);
           setEmptyReading(true);
         }
       },
     }),
-    [panelOpen, lastPath, close, load],
+    [readingOpen, lastPath, close, load, setHiveOpen],
   );
 
   const activate = useCallback(

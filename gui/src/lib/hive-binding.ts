@@ -141,6 +141,26 @@ export function countRunningBound<T extends { id: string; running: boolean }>(
   return instances.filter((item) => ids.has(item.id) && item.running).length;
 }
 
+/**
+ * Which of this conversation's bound instances are still running — the ones
+ * that would have to be ended before a second `/hive` can take over the
+ * conversation (one conversation, one running group chat: user 2026-12-09).
+ */
+export function runningBoundInstances<
+  T extends { id: string; running: boolean },
+>(
+  instances: readonly T[],
+  bindings: HiveBindings,
+  sessionId: string | undefined,
+): T[] {
+  if (!sessionId) return [];
+  const ids = new Set(
+    (bindings[sessionId] ?? []).map((item) => item.instanceId),
+  );
+  if (ids.size === 0) return [];
+  return instances.filter((item) => ids.has(item.id) && item.running);
+}
+
 const PENDING_STORAGE_KEY = "galley.hive.pending.v1";
 const PENDING_TTL_MS = 5 * 60_000;
 
@@ -231,6 +251,51 @@ export function hasPendingHive(
 ): boolean {
   if (!sessionId) return false;
   return Boolean(readPendingHive(storage, now)[sessionId]);
+}
+
+/**
+ * Adopt a running instance the board is obviously about.
+ *
+ * `/hive`-driven runs already stamp a pending mark, so `autoBindPendingHive`
+ * covers them. Someone who starts the BBS by hand (a shell, another agent, a
+ * launch script) leaves no mark at all: opening 群聊看板 then showed the
+ * "no running instance / 加入群聊" empty state while a perfectly good board was
+ * live on the machine, and the user had to pick it from a dropdown. Opening
+ * the board is itself the statement "show me my swarm", so this adopts the one
+ * running instance nobody else has claimed. Ambiguity still goes to the
+ * picker: two unbound boards is a real question, one is not.
+ */
+export function bindSoleRunningInstance<
+  T extends { id: string; cwd?: string | null; running: boolean },
+>(
+  storage: BindingStorage,
+  instances: readonly T[],
+  bindings: HiveBindings,
+  sessionId: string | undefined,
+  now = Date.now(),
+): { bindings: HiveBindings; bound: T | null } {
+  if (!sessionId) return { bindings, bound: null };
+  const existing = pickBoundInstance(instances, bindings, sessionId);
+  if (existing) return { bindings, bound: existing };
+
+  const otherBoundIds = new Set<string>();
+  for (const [sid, list] of Object.entries(bindings)) {
+    if (sid === sessionId) continue;
+    for (const b of list) otherBoundIds.add(b.instanceId);
+  }
+  const candidates = instances.filter(
+    (item) => item.running && !otherBoundIds.has(item.id),
+  );
+  if (candidates.length !== 1) return { bindings, bound: null };
+
+  const picked = candidates[0];
+  const next = bindInstance(bindings, sessionId, {
+    instanceId: picked.id,
+    cwd: picked.cwd ?? null,
+    at: now,
+  });
+  writeBindings(storage, next);
+  return { bindings: next, bound: picked };
 }
 
 /**

@@ -18,7 +18,7 @@ const MANAGED_CHECKS: HealthCheckDto[] = [
 
 const MANAGED_RUNTIME = {
   upstreamCommit: "f308ee7eb079cc402edf5a934fa65f6d71a4c7ad",
-  patchStackId: "galley-managed-ga-patches-v1",
+  patchStackId: "sirius-managed-ga-patches-v1",
   patchCount: 27,
 };
 
@@ -67,16 +67,16 @@ describe("buildFeedbackPayload", () => {
     const payload = buildFeedbackPayload(env());
     expect(payload.text).toBe(
       [
-        "galley_version: 0.6.1",
+        "sirius_version: 0.6.1",
         "os: macOS",
         "engine: managed",
-        "kernel: f308ee7 (galley-managed-ga-patches-v1, 27 patches)",
+        "kernel: f308ee7 (sirius-managed-ga-patches-v1, 27 patches)",
         "health: db_readable=ok; ga_path=ok",
       ].join("\n"),
     );
     expect(payload.healthField).toBe(
       [
-        "kernel: f308ee7 (galley-managed-ga-patches-v1, 27 patches)",
+        "kernel: f308ee7 (sirius-managed-ga-patches-v1, 27 patches)",
         "db_readable=ok; ga_path=ok",
       ].join("\n"),
     );
@@ -101,7 +101,7 @@ describe("buildFeedbackPayload", () => {
     expect(payload.text).not.toContain("health:");
     expect(payload.text).toMatch(/\nkernel: [^\n]+$/);
     expect(payload.healthField).toBe(
-      "kernel: f308ee7 (galley-managed-ga-patches-v1, 27 patches)",
+      "kernel: f308ee7 (sirius-managed-ga-patches-v1, 27 patches)",
     );
   });
 
@@ -116,7 +116,7 @@ describe("buildFeedbackPayload", () => {
     );
     expect(payload.text).toBe(
       [
-        "galley_version: 0.6.1",
+        "sirius_version: 0.6.1",
         "os: macOS",
         "engine: external",
         "ga_commit: 9a1b2c3",
@@ -140,7 +140,7 @@ describe("buildFeedbackPayload", () => {
         }),
       );
       expect(payload.text).toBe(
-        ["galley_version: 0.6.1", "os: macOS", "engine: external"].join("\n"),
+        ["sirius_version: 0.6.1", "os: macOS", "engine: external"].join("\n"),
       );
       expect(payload.healthField).toBeNull();
     }

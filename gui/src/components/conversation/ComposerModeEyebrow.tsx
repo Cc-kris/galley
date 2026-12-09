@@ -12,7 +12,12 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { GoalCeilingWheel } from "@/components/conversation/GoalCeilingWheel";
 import { TooltipLabel } from "@/components/ui/tooltip";
-import { useCopy, useModeUiCopy, type ModeUiCopy } from "@/lib/i18n";
+import {
+  modeParamLabel,
+  useCopy,
+  useModeUiCopy,
+  type ModeUiCopy,
+} from "@/lib/i18n";
 import type { ModeId } from "@/lib/modes";
 import { cn } from "@/lib/utils";
 
@@ -134,12 +139,14 @@ function NumberControl({
   disabled,
   onChange,
   mui,
+  full,
 }: {
   spec: ModeParamSpec;
   value: ModeParamValue;
   disabled: boolean;
   onChange: (key: string, value: ModeParamValue) => void;
   mui: ModeUiCopy;
+  full?: boolean;
 }) {
   const min = spec.min ?? 1;
   const max = spec.max ?? 16;
@@ -172,13 +179,13 @@ function NumberControl({
     <span className="inline-flex items-center gap-1.5">
       <input
         type="number"
-        aria-label={mui.workers}
+        aria-label={spec.label ? modeParamLabel(mui, spec.label) : mui.workers}
         disabled={disabled}
         min={min}
         max={max}
         value={value === null || value === undefined ? "" : String(value)}
         onChange={(e) => handle(e.target.value)}
-        className={cn(INPUT_CLASSES, "w-14 tabular-nums")}
+        className={cn(INPUT_CLASSES, "tabular-nums", full ? "w-full" : "w-14")}
       />
       {hint && (
         <span className="text-[10.5px] leading-none text-ink-muted" role="status">
@@ -190,29 +197,52 @@ function NumberControl({
 }
 
 function SelectControl({
+  spec,
   value,
   disabled,
   onChange,
   remotes,
+  models,
+  full,
   mui,
 }: {
+  spec: ModeParamSpec;
   value: ModeParamValue;
   disabled: boolean;
   onChange: (key: string, value: ModeParamValue) => void;
   remotes: readonly string[];
+  models: readonly string[];
+  full?: boolean;
   mui: ModeUiCopy;
 }) {
-  const current = typeof value === "string" && value !== "" ? value : "local";
+  const isModel = spec.key === "model";
+  const current = isModel
+    ? typeof value === "string" && value !== ""
+      ? value
+      : "inherit"
+    : typeof value === "string" && value !== ""
+      ? value
+      : "local";
   return (
     <select
-      aria-label={mui.remote}
+      aria-label={
+        spec.label
+          ? modeParamLabel(mui, spec.label)
+          : isModel
+            ? mui.model
+            : mui.machine
+      }
       disabled={disabled}
       value={current}
-      onChange={(e) => onChange("remote", e.target.value)}
-      className={cn(INPUT_CLASSES, "cursor-pointer")}
+      onChange={(e) => onChange(spec.key, e.target.value)}
+      className={cn(INPUT_CLASSES, "cursor-pointer", full && "w-full")}
     >
-      <option value="local">{mui.local}</option>
-      {remotes.map((r) => (
+      {isModel ? (
+        <option value="inherit">{mui.modelInherit}</option>
+      ) : (
+        <option value="local">{mui.local}</option>
+      )}
+      {(isModel ? models : remotes).map((r) => (
         <option key={r} value={r}>
           {r}
         </option>
@@ -238,7 +268,7 @@ function TextControl({
   return (
     <input
       type="text"
-      aria-label={placeholder}
+      aria-label={spec.label ? mui[spec.label] : placeholder}
       disabled={disabled}
       placeholder={placeholder}
       value={typeof value === "string" ? value : ""}
@@ -303,15 +333,19 @@ function ScriptControl({
   );
 }
 
-function ParamControl(props: {
+export function ParamControl(props: {
   spec: ModeParamSpec;
   params: ModeParams;
   onChange: (key: string, value: ModeParamValue) => void;
   disabled: boolean;
   remotes: readonly string[];
+  models?: readonly string[];
+  /** Second-level panel: controls stretch to the field column. */
+  full?: boolean;
   mui: ModeUiCopy;
 }) {
   const { spec, params, onChange, disabled, remotes, mui } = props;
+  const models = props.models ?? [];
   const value = params[spec.key] ?? null;
   switch (spec.kind) {
     case "wheel":
@@ -326,15 +360,19 @@ function ParamControl(props: {
           disabled={disabled}
           onChange={onChange}
           mui={mui}
+          full={props.full}
         />
       );
     case "select":
       return (
         <SelectControl
+          spec={spec}
           value={value}
           disabled={disabled}
           onChange={onChange}
           remotes={remotes}
+          models={models}
+          full={props.full}
           mui={mui}
         />
       );
@@ -375,34 +413,54 @@ export interface ComposerModeEyebrowProps {
 export function ComposerModeEyebrow({
   mode,
   params,
-  onChange,
   onClear,
   disabled,
-  remotes = [],
 }: ComposerModeEyebrowProps) {
   const copy = useCopy();
   const mui = useModeUiCopy();
   const Icon = MODE_ICONS[mode];
   const specs = MODE_PARAM_SPECS[mode];
   const modeName: ReactNode = copy.composer[MODE_NAME_KEYS[mode]];
+  // Read-only summary, not controls (user 2026-12-09): the fields are picked
+  // in the menu's second step, and the strip above the input only reports
+  // what was picked — 「工蜂数 3 · 工作机器 本机 · 工蜂模型 跟随本会话」.
+  const summary = specs.flatMap((spec) => {
+    const raw = params[spec.key] ?? null;
+    if (spec.kind === "wheel") {
+      // Goal's ceiling has no field caption; report it by its own label so
+      // the strip reads 「时间上限 30m」 instead of a bare number.
+      const minutes = typeof raw === "number" ? raw : null;
+      return [
+        `${copy.composer.goalCeilingLabel} ${
+          minutes === null ? mui.noLimit : `${minutes}m`
+        }`,
+      ];
+    }
+    if (raw === null || raw === undefined || raw === "") return [];
+    if (!spec.label) return [];
+    let text: string;
+    if (spec.optionsFrom === "models") {
+      text = raw === "inherit" ? mui.modelInherit : String(raw);
+    } else if (spec.optionsFrom === "remotes") {
+      text = raw === "local" ? mui.local : String(raw);
+    } else {
+      text = String(raw);
+    }
+    return [`${modeParamLabel(mui, spec.label)} ${text}`];
+  });
   return (
     <div className="mb-2 flex h-6 items-center gap-2" data-mode-eyebrow={mode}>
       <span className="inline-flex shrink-0 items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.06em] text-brand-strong">
         <Icon size={12} weight="bold" />
         {modeName}
       </span>
-      <div className="ml-auto flex items-center gap-1.5">
-        {specs.map((spec) => (
-          <ParamControl
-            key={spec.key}
-            spec={spec}
-            params={params}
-            onChange={onChange}
-            disabled={disabled}
-            remotes={remotes}
-            mui={mui}
-          />
-        ))}
+      <div className="ml-auto flex min-w-0 items-center gap-1.5">
+        <span
+          data-testid="mode-eyebrow-summary"
+          className="min-w-0 truncate text-[11px] text-ink-soft"
+        >
+          {summary.join(" · ")}
+        </span>
         <button
           type="button"
           tabIndex={-1}

@@ -123,6 +123,10 @@ export function LegacyMigrationSection() {
   };
 
   const migratable = probe?.status === "migratable";
+  // A second visit after the old app wrote more data: the action becomes
+  // an additive sync, so the copy never overwrites what already exists.
+  const incremental =
+    probe?.status === "migratable" && probe.incremental === true;
   const canStart = migratable && !running;
 
   // Where the probe actually looked. Shown verbatim and bold, on its own
@@ -160,9 +164,11 @@ export function LegacyMigrationSection() {
 
       {probe?.status === "migratable" ? (
         <p className="mt-1.5 text-ui-tertiary leading-secondary text-ink-muted">
-          {probe.targetOccupied
-            ? copy.foundMergeHint(formatBytes(probe.bytes))
-            : copy.foundHint(formatBytes(probe.bytes))}
+          {incremental
+            ? copy.syncHint(formatBytes(probe.bytes))
+            : probe.targetOccupied
+              ? copy.foundMergeHint(formatBytes(probe.bytes))
+              : copy.foundHint(formatBytes(probe.bytes))}
         </p>
       ) : null}
 
@@ -181,7 +187,9 @@ export function LegacyMigrationSection() {
       ) : null}
 
       {done ? (
-        <p className="mt-1.5 text-ui-tertiary text-ink-muted">{copy.doneHint}</p>
+        <p className="mt-1.5 text-ui-tertiary text-ink-muted">
+          {incremental ? copy.syncDoneHint : copy.doneHint}
+        </p>
       ) : null}
 
       <div className="mt-2.5 flex flex-wrap items-center gap-2">
@@ -192,7 +200,13 @@ export function LegacyMigrationSection() {
           onClick={start}
           leadingIcon={<ArrowSquareDown size={12} weight="thin" />}
         >
-          {running ? copy.running : copy.action}
+          {running
+            ? incremental
+              ? copy.syncing
+              : copy.running
+            : incremental
+              ? copy.syncAction
+              : copy.action}
         </Button>
 
         <Button

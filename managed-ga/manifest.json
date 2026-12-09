@@ -9,7 +9,7 @@
     "auditedAt": "2026-10-06"
   },
   "patchStack": {
-    "id": "galley-managed-ga-patches-v1",
+    "id": "sirius-managed-ga-patches-v1",
     "patches": [
       "0001-managed-state-root.patch",
       "0002-repair-windows-path-tool-json.patch",

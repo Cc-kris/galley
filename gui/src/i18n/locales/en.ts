@@ -199,6 +199,12 @@ export const enCopy: AppCopy = {
     loadFailed: "Failed to load group chat board. Try refreshing.",
     stopFailed: "Stop request did not complete. Refresh and try again.",
     activeBadge: (count) => `Group chat board (${count} active)`,
+    replaceRunningTitle: "This conversation already has a running group chat",
+    replaceRunningBody: (label) =>
+      `One running group chat per conversation. Continuing ends 「${label}」 first — its Master and every Worker process is terminated — then starts the new one.`,
+    replaceRunningAction: "End and start new",
+    replaceRunningFailed:
+      "Could not end the running group chat; the new one was not started.",
     mentionAll: "Everyone",
     clickToMention: (name) => `Click to @${name}`,
     clearMention: "Clear @mention",
@@ -1013,6 +1019,11 @@ export const enCopy: AppCopy = {
           "That folder holds no workbench.db — it does not look like a Galley data folder.",
         action: "Start migration",
         running: "Migrating…",
+        syncAction: "Sync new data",
+        syncing: "Syncing…",
+        syncHint: (size: string) =>
+          `The old Galley has written new data since the last run (about ${size}). The sync only adds what is missing — nothing here is overwritten or deleted.`,
+        syncDoneHint: "Sync complete. The new conversations and files are in.",
         doneHint: "Migration complete. Restart to use the previous data.",
         failed: (reason: string) => `Migration failed: ${reason}`,
       },

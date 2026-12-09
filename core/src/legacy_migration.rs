@@ -37,8 +37,149 @@ use crate::db::SqliteGalley;
 const PROGRESS_EVENT: &str = "legacy-migration-progress";
 
 /// Marker file written into the target directory after a successful
-/// copy. Its presence short-circuits subsequent probes and runs.
+/// copy. It records the legacy side's fingerprint at the time of the
+/// run, so a later probe can tell "nothing new since" (hide the action)
+/// from "the old app kept writing" (offer an additive sync).
 const MIGRATION_MARKER: &str = ".adopted-from-galley";
+
+/// Identity of the legacy data set at the moment of a run: the database
+/// file's size and mtime plus the count and total size of the copied
+/// files. Cheap to compute (a directory walk, no hashing of contents)
+/// and precise enough to notice new conversations or new files.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct SourceFingerprint {
+    db_size: u64,
+    db_mtime: u64,
+    files: u64,
+    bytes: u64,
+}
+
+/// Contents of [`MIGRATION_MARKER`]. `fingerprint` is `None` for markers
+/// written by older builds (plain `migrated\n`), which we treat as "some
+/// migration happened, but we cannot prove the legacy side is
+/// unchanged" — so a sync stays available instead of locking the user
+/// out of data the old app wrote afterwards.
+#[derive(Debug, Clone)]
+struct MigrationMarker {
+    fingerprint: Option<SourceFingerprint>,
+}
+
+impl MigrationMarker {
+    fn render(&self) -> String {
+        match &self.fingerprint {
+            Some(fp) => format!(
+                "migrated\nfingerprint:{}:{}:{}:{}\n",
+                fp.db_size, fp.db_mtime, fp.files, fp.bytes
+            ),
+            None => "migrated\n".to_string(),
+        }
+    }
+}
+
+fn read_marker(target: &Path) -> Option<MigrationMarker> {
+    let path = target.join(MIGRATION_MARKER);
+    if !path.exists() {
+        return None;
+    }
+    let raw = fs::read_to_string(&path).unwrap_or_default();
+    let fingerprint = raw
+        .lines()
+        .find_map(|line| line.trim().strip_prefix("fingerprint:"))
+        .and_then(|rest| {
+            let parts: Vec<&str> = rest.split(':').collect();
+            if parts.len() != 4 {
+                return None;
+            }
+            Some(SourceFingerprint {
+                db_size: parts[0].parse().ok()?,
+                db_mtime: parts[1].parse().ok()?,
+                files: parts[2].parse().ok()?,
+                bytes: parts[3].parse().ok()?,
+            })
+        });
+    Some(MigrationMarker { fingerprint })
+}
+
+fn write_marker(target: &Path, fingerprint: SourceFingerprint) -> std::io::Result<()> {
+    fs::write(
+        target.join(MIGRATION_MARKER),
+        MigrationMarker {
+            fingerprint: Some(fingerprint),
+        }
+        .render(),
+    )
+}
+
+/// What a previous run's marker says about the legacy side now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum MarkerVerdict {
+    /// No marker at all: this is the first migration.
+    FirstRun,
+    /// Marker matches the legacy side exactly — nothing new to copy.
+    AlreadySynced,
+    /// Marker differs (the old app wrote more) or predates fingerprints:
+    /// offer an additive sync.
+    OutOfDate,
+}
+
+/// Decide what a second click on the migrate button should do. Kept as a
+/// standalone function so the three outcomes are testable without a
+/// filesystem, a Tauri handle, or a real legacy install.
+fn classify_marker(marker: Option<&MigrationMarker>, current: &SourceFingerprint) -> MarkerVerdict {
+    match marker {
+        None => MarkerVerdict::FirstRun,
+        Some(m) if m.fingerprint.as_ref() == Some(current) => MarkerVerdict::AlreadySynced,
+        Some(_) => MarkerVerdict::OutOfDate,
+    }
+}
+
+/// Measure the legacy data set. A missing directory yields all zeros,
+/// which never matches a real fingerprint.
+fn source_fingerprint(source: &Path) -> SourceFingerprint {
+    let db = source.join(app_paths::DB_FILENAME);
+    let (db_size, db_mtime) = fs::metadata(&db)
+        .map(|m| (m.len(), mtime_secs(&m)))
+        .unwrap_or((0, 0));
+
+    let mut files = 0_u64;
+    let mut bytes = 0_u64;
+    let mut stack = vec![(source.to_path_buf(), PathBuf::new())];
+    while let Some((dir, rel)) = stack.pop() {
+        let Ok(entries) = fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let entry_rel = rel.join(entry.file_name());
+            if is_excluded(&entry_rel, EXCLUDED_DIRS) {
+                continue;
+            }
+            let Ok(file_type) = entry.file_type() else {
+                continue;
+            };
+            if file_type.is_dir() {
+                stack.push((entry.path(), entry_rel));
+            } else if file_type.is_file() && !is_database_file(&entry.file_name()) {
+                files += 1;
+                bytes += entry.metadata().map(|m| m.len()).unwrap_or(0);
+            }
+        }
+    }
+
+    SourceFingerprint {
+        db_size,
+        db_mtime,
+        files,
+        bytes,
+    }
+}
+
+fn mtime_secs(meta: &fs::Metadata) -> u64 {
+    meta.modified()
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
 
 /// Subtrees excluded from the copy, as path components relative to the
 /// legacy data directory. Mirrors the backup exclusion list: `temp/`
@@ -73,11 +214,17 @@ pub enum LegacyMigrationProbe {
     /// files. The migration merges in that case (rows go in with
     /// `INSERT OR IGNORE`, files are skipped when the name exists), so
     /// the GUI shows a merge hint rather than a refusal.
+    ///
+    /// `incremental` means a migration already ran here and the legacy
+    /// side has grown since (new conversations, new files). The copy is
+    /// additive only — nothing already in this directory is touched —
+    /// so the GUI relabels the button as a sync instead of hiding it.
     Migratable {
         source: String,
         target: String,
         bytes: u64,
         target_occupied: bool,
+        incremental: bool,
     },
     /// A legacy directory exists but holds no `workbench.db`, so it is
     /// almost certainly a leftover or empty install. Not worth copying.
@@ -197,14 +344,27 @@ pub fn probe_legacy_migration(source_dir: Option<String>) -> LegacyMigrationProb
     };
     let detected = source.display().to_string();
 
-    // Already migrated?
-    if target.join(MIGRATION_MARKER).exists() {
+    // Already migrated? A marker records the legacy side's fingerprint at
+    // the time of the last run. If the legacy directory has grown since
+    // (the old app kept running and wrote new conversations), we offer a
+    // *sync* rather than refusing: the copy is additive only.
+    let marker = read_marker(&target);
+    let fingerprint = source_fingerprint(&source);
+    if matches!(
+        classify_marker(marker.as_ref(), &fingerprint),
+        MarkerVerdict::AlreadySynced
+    ) {
         return LegacyMigrationProbe::NothingToMigrate {
             kind: "alreadyMigrated".into(),
-            reason: "迁移已完成".into(),
+            reason: "上次迁移后旧数据没有变化".into(),
             detected,
         };
     }
+    // A marker that is *not* an exact match means one of two things:
+    // the legacy side grew since the last run, or the marker predates
+    // fingerprints. Either way the copy is additive, so the GUI offers a
+    // sync — `incremental` only changes the wording of the button.
+    let incremental = marker.is_some();
     // Legacy directory not present at all.
     if !source.exists() {
         return LegacyMigrationProbe::NothingToMigrate {
@@ -243,6 +403,7 @@ pub fn probe_legacy_migration(source_dir: Option<String>) -> LegacyMigrationProb
         target: target.display().to_string(),
         bytes,
         target_occupied,
+        incremental,
     }
 }
 
@@ -298,9 +459,10 @@ pub async fn migrate_legacy_data(
     target: &Path,
     progress: ProgressSink<'_>,
 ) -> Result<u64, String> {
-    if target.join(MIGRATION_MARKER).exists() {
-        return Err("迁移已完成，无需重复执行".to_string());
-    }
+    // A marker no longer blocks work: the copy is additive (rows go in
+    // with `INSERT OR IGNORE`, files are only written when absent), so a
+    // second run tops up whatever the old app wrote since the first one.
+    // The marker is rewritten afterwards with the fresh fingerprint.
     if !source.exists() {
         return Err("未检测到 galley 数据目录".to_string());
     }
@@ -334,7 +496,7 @@ pub async fn migrate_legacy_data(
     )
     .map_err(|e| format!("复制文件失败：{e}"))?;
 
-    fs::write(target.join(MIGRATION_MARKER), "migrated\n")
+    write_marker(target, source_fingerprint(source))
         .map_err(|e| format!("写入标记失败：{e}"))?;
 
     report(progress, 100, "done");
@@ -703,16 +865,195 @@ mod tests {
     }
 
     #[test]
-    fn marker_is_the_idempotence_gate() {
+    fn marker_round_trips_the_source_fingerprint() {
         let dir = TempDir::new().unwrap();
         let target = dir.path().join("target");
         fs::create_dir_all(&target).unwrap();
+
+        // A marker written by an older build has no fingerprint: it still
+        // proves "a migration happened" but never matches a real source,
+        // so a later probe offers a sync instead of hiding the action.
         fs::write(target.join(MIGRATION_MARKER), "migrated\n").unwrap();
-        assert!(target.join(MIGRATION_MARKER).exists());
+        let legacy = read_marker(&target).unwrap();
+        assert!(legacy.fingerprint.is_none());
+
+        // A fresh marker stores the fingerprint and reads back identically,
+        // which is what lets the probe say "nothing new since last time".
+        let fp = SourceFingerprint {
+            db_size: 4096,
+            db_mtime: 1_700_000_000,
+            files: 12,
+            bytes: 98_765,
+        };
+        write_marker(&target, fp.clone()).unwrap();
+        let fresh = read_marker(&target).unwrap();
+        assert_eq!(fresh.fingerprint.as_ref(), Some(&fp));
     }
 
-    /// End-to-end exercise of the database half of the migration: a
-    /// target pool with a couple of tables, an "old" database holding
+    /// The second run must top up, not overwrite: rows added to the
+    /// legacy database after the first copy arrive, and rows that only
+    /// exist in the current database survive untouched.
+    #[tokio::test]
+    async fn a_second_run_adds_new_rows_and_keeps_local_edits() {
+        use sqlx::sqlite::SqlitePoolOptions;
+        use sqlx::SqlitePool;
+
+        let dir = TempDir::new().unwrap();
+        let current_path = dir.path().join("current3.db");
+        let legacy_path = dir.path().join("legacy3.db");
+
+        let pool: SqlitePool = SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect(&format!("sqlite://{}?mode=rwc", current_path.display()))
+            .await
+            .unwrap();
+        sqlx::query("CREATE TABLE conversations (id TEXT PRIMARY KEY, title TEXT)")
+            .execute(&pool)
+            .await
+            .unwrap();
+
+        // First sync: one legacy conversation.
+        {
+            let legacy: SqlitePool = SqlitePoolOptions::new()
+                .max_connections(1)
+                .connect(&format!("sqlite://{}?mode=rwc", legacy_path.display()))
+                .await
+                .unwrap();
+            sqlx::query("CREATE TABLE conversations (id TEXT PRIMARY KEY, title TEXT)")
+                .execute(&legacy)
+                .await
+                .unwrap();
+            sqlx::query("INSERT INTO conversations VALUES ('c1', 'hello')")
+                .execute(&legacy)
+                .await
+                .unwrap();
+            legacy.close().await;
+        }
+        let galley = crate::db::SqliteGalley::from_pool(pool.clone());
+        import_database(&galley, &legacy_path, None)
+            .await
+            .unwrap();
+
+        // The user renames the imported conversation locally, and the old
+        // app keeps running and writes one more conversation.
+        sqlx::query("UPDATE conversations SET title = 'renamed locally' WHERE id = 'c1'")
+            .execute(&pool)
+            .await
+            .unwrap();
+        {
+            let legacy: SqlitePool = SqlitePoolOptions::new()
+                .max_connections(1)
+                .connect(&format!("sqlite://{}?mode=rwc", legacy_path.display()))
+                .await
+                .unwrap();
+            sqlx::query("INSERT INTO conversations VALUES ('c2', 'written later')")
+                .execute(&legacy)
+                .await
+                .unwrap();
+            legacy.close().await;
+        }
+
+        // Second sync.
+        import_database(&galley, &legacy_path, None)
+            .await
+            .unwrap();
+
+        let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM conversations")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        assert_eq!(count, 2, "the new legacy row must be added");
+
+        let local: String = sqlx::query_scalar("SELECT title FROM conversations WHERE id = 'c1'")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        assert_eq!(
+            local, "renamed locally",
+            "rows already here must never be overwritten by a later sync"
+        );
+        pool.close().await;
+    }
+
+    /// The three answers a second click can get. This is the user-facing
+    /// contract: first run copies, an unchanged legacy side says "already
+    /// synced", a grown one offers an additive sync.
+    #[test]
+    fn classify_marker_covers_first_run_unchanged_and_grown() {
+        let fp = SourceFingerprint {
+            db_size: 100,
+            db_mtime: 1_700_000_000,
+            files: 5,
+            bytes: 2048,
+        };
+
+        // First click ever: nothing recorded yet.
+        assert_eq!(classify_marker(None, &fp), MarkerVerdict::FirstRun);
+
+        // Second click, old app wrote nothing new.
+        let same = MigrationMarker {
+            fingerprint: Some(fp.clone()),
+        };
+        assert_eq!(
+            classify_marker(Some(&same), &fp),
+            MarkerVerdict::AlreadySynced
+        );
+
+        // Second click after the old app added a conversation: the size
+        // or mtime moves, so the fingerprint no longer matches.
+        let grown = SourceFingerprint {
+            db_size: fp.db_size + 4096,
+            ..fp.clone()
+        };
+        assert_eq!(
+            classify_marker(Some(&same), &grown),
+            MarkerVerdict::OutOfDate
+        );
+
+        // A marker from a build without fingerprints cannot prove the
+        // legacy side is unchanged, so it must stay syncable.
+        let legacy_marker = MigrationMarker { fingerprint: None };
+        assert_eq!(
+            classify_marker(Some(&legacy_marker), &fp),
+            MarkerVerdict::OutOfDate
+        );
+    }
+
+    #[test]
+    fn copy_files_never_overwrites_what_is_already_there() {
+        let dir = TempDir::new().unwrap();
+        let src = dir.path().join("src");
+        let dst = dir.path().join("dst");
+
+        write_file(&src.join("sop").join("keep.md"), b"legacy version");
+        write_file(&src.join("sop").join("only-legacy.md"), b"new from legacy");
+        // A file the user edited inside Sirius after the first migration.
+        write_file(&dst.join("sop").join("keep.md"), b"edited locally");
+
+        let mut copied = 0u64;
+        let mut last = 0u32;
+        let total = estimate_files_only(&src, EXCLUDED_DIRS).unwrap();
+        copy_files_with_progress(
+            &src,
+            &dst,
+            Path::new(""),
+            EXCLUDED_DIRS,
+            &mut copied,
+            total,
+            None,
+            &mut last,
+        )
+        .unwrap();
+
+        let kept = fs::read_to_string(dst.join("sop").join("keep.md")).unwrap();
+        assert_eq!(kept, "edited locally", "local edits must survive a sync");
+        assert_eq!(
+            fs::read_to_string(dst.join("sop").join("only-legacy.md")).unwrap(),
+            "new from legacy",
+            "files only present in the legacy folder must be added"
+        );
+    }
+
     /// matching rows plus things that must NOT travel (a table the
     /// current schema lacks, and the migration ledger). Proves rows
     /// land, unrelated tables are skipped, and the ledger is untouched.

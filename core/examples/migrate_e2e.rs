@@ -43,12 +43,25 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // A brand-new install: the schema is created by tauri-plugin-sql on
     // first launch, which `apply_all_migrations_for_tests` replays here
-    // (same list, same order).
+    // (same list, same order). A target that already has tables is a
+    // second run (the sync case) — replaying the migrations would fail
+    // with "table ... already exists", exactly like tauri-plugin-sql
+    // would skip already-applied versions.
     let opts = SqliteConnectOptions::new()
         .filename(&target_db)
         .create_if_missing(true);
     let pool = SqlitePool::connect_with(opts).await?;
-    galley_core_lib::apply_all_migrations_for_tests(&pool).await?;
+    let existing: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'",
+    )
+    .fetch_one(&pool)
+    .await?;
+    if existing == 0 {
+        galley_core_lib::apply_all_migrations_for_tests(&pool).await?;
+        println!("fresh target: schema created");
+    } else {
+        println!("existing target: reusing schema ({existing} tables), this is a sync run");
+    }
 
     let galley = SqliteGalley::from_pool(pool.clone());
 

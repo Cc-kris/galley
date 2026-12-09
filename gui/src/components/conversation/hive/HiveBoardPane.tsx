@@ -60,6 +60,7 @@ import {
 import {
   autoBindPendingHive,
   bindInstance,
+  bindSoleRunningInstance,
   countRunningBound,
   hasPendingHive,
   HIVE_PENDING_EVENT,
@@ -213,6 +214,25 @@ export function HiveBoardPane({
           setBindings(currentBindings);
         }
         autoBound = resolved.bound;
+        // No `/hive` pending mark (the BBS was started from a shell, another
+        // agent or a launch script) but exactly one running board this
+        // conversation has not claimed: opening 群聊看板 is the request to see
+        // it, so adopt it instead of showing "no running instance" next to a
+        // live board. Two candidates still land on the picker.
+        if (!autoBound) {
+          const sole = bindSoleRunningInstance(
+            window.localStorage,
+            list,
+            currentBindings,
+            sessionId,
+          );
+          if (sole.bindings !== currentBindings) {
+            currentBindings = sole.bindings;
+            bindingsRef.current = currentBindings;
+            setBindings(currentBindings);
+          }
+          autoBound = sole.bound;
+        }
         setPendingHive(hasPendingHive(window.localStorage, sessionId));
       } catch {
         setPendingHive(false);
@@ -666,31 +686,6 @@ export function HiveBoardPane({
           <p className="mt-1 max-w-xs text-xs leading-relaxed text-ink-soft">
             {pendingHive ? copy.startingHint : copy.joinHint}
           </p>
-          {instances.length > 0 && (
-            <select
-              aria-label={copy.joinPick}
-              value=""
-              onChange={(event) => {
-                const picked = instances.find(
-                  (item) => item.id === event.target.value,
-                );
-                if (!picked) return;
-                rememberBinding(picked);
-                setSelectedId(picked.id);
-                setSnapshot(null);
-                shouldAutoScrollRef.current = true;
-                void refreshAll();
-              }}
-              className="mt-4 max-w-xs rounded-md border border-line bg-app px-2 py-1.5 text-xs text-ink outline-none focus:border-brand"
-            >
-              <option value="">{copy.joinPick}</option>
-              {instances.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.label} (:{item.port})
-                </option>
-              ))}
-            </select>
-          )}
           {historyDays.length > 0 && (
             <Button
               variant="secondary"
@@ -706,32 +701,6 @@ export function HiveBoardPane({
       ) : (
         <div className="flex min-h-0 flex-1 flex-col">
           <div className="flex items-center gap-2 border-b border-line bg-elevated px-4 py-2">
-            {instances.length > 1 && (
-              <select
-                aria-label={copy.instanceLabel}
-                value={selectedInstance.id}
-                onChange={(event) => {
-                  const picked = instances.find(
-                    (item) => item.id === event.target.value,
-                  );
-                  if (!picked) return;
-                  rememberBinding(picked);
-                  setSelectedId(picked.id);
-                  setSnapshot(null);
-                  setAuthorFilter("");
-                  closeMentionMenu();
-                  shouldAutoScrollRef.current = true;
-                  void refreshAll();
-                }}
-                className="rounded-md border border-line bg-app px-2 py-1 text-xs text-ink outline-none focus:border-brand"
-              >
-                {instances.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.label} (:{item.port})
-                  </option>
-                ))}
-              </select>
-            )}
 
             <select
               aria-label={copy.filterAll}

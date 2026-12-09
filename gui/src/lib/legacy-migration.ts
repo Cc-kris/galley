@@ -22,6 +22,12 @@ export type LegacyMigrationProbe =
       bytes: number;
       /** Target already holds files: the copy merges instead of refusing. */
       targetOccupied: boolean;
+      /**
+       * A migration already ran here and the legacy folder has changed
+       * since. The copy stays additive (nothing here is overwritten) —
+       * the UI relabels the button as a sync.
+       */
+      incremental: boolean;
     }
   | { status: "sourceIncomplete"; source: string };
 

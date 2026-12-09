@@ -57,10 +57,16 @@ export interface ModeUiCopy {
   noLimit: string;
   /** Hive remote select: run on this machine. */
   local: string;
-  /** Hive remote select: label. */
+  /** Hive remote select: option text for a remote machine. */
   remote: string;
+  /** Hive remote field label (工作机器) — the machine picker, not the option. */
+  machine: string;
   /** Hive worker-count field label. */
   workers: string;
+  /** Hive worker model field label (工蜂模型). */
+  model: string;
+  /** Hive worker model: inherit the conversation's own model. */
+  modelInherit: string;
   /** Morphling target placeholder. */
   urlOrSkill: string;
   /** Autopilot seed placeholder. */
@@ -93,7 +99,10 @@ const MODE_UI_ZH: ModeUiCopy = {
   noLimit: "不限",
   local: "本机",
   remote: "远端",
-  workers: "worker 数",
+  machine: "工作机器",
+  workers: "工蜂数",
+  model: "工蜂模型",
+  modelInherit: "跟随本会话",
   urlOrSkill: "URL 或技能名",
   optional: "可选",
   taskName: "任务名",
@@ -113,7 +122,10 @@ const MODE_UI_EN: ModeUiCopy = {
   noLimit: "No limit",
   local: "Local",
   remote: "Remote",
+  machine: "Machine",
   workers: "Workers",
+  model: "Worker model",
+  modelInherit: "Same as this chat",
   urlOrSkill: "URL or skill",
   optional: "Optional",
   taskName: "Task name",
@@ -131,6 +143,17 @@ const MODE_UI_EN: ModeUiCopy = {
 
 export function modeUiForLanguage(language: ResolvedLanguage): ModeUiCopy {
   return language === "en-US" ? MODE_UI_EN : MODE_UI_ZH;
+}
+
+/**
+ * Field caption for one parameter. `remote`'s option text ("远端") is not its
+ * caption ("工作机器"), so the select cannot read `mui[label]` directly.
+ */
+export function modeParamLabel(
+  mui: ModeUiCopy,
+  label: "workers" | "remote" | "model",
+): string {
+  return label === "remote" ? mui.machine : mui[label];
 }
 
 /** Mode-row / run-marker copy for the current subtree. */

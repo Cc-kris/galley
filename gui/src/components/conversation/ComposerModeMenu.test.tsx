@@ -131,26 +131,69 @@ it("keeps mode selection unavailable for a busy session without an armed mode", 
 });
 
 describe("ComposerModeMenu arming", () => {
-  // 2026-12-04: clicking a row used to only fill the draft, leaving `onArm`
-  // for the footer button. Users reported "the other modes don't work" —
-  // they clicked, the menu kept the mode off, and the footer button was
-  // easy to miss. One click must arm.
-  it("arms on a single click and closes the menu", () => {
+  // 2026-12-09 (user): picking a mode opens a second step with its fields
+  // (工蜂数 / 工作机器 / 工蜂模型), and 启用 arms it. Goal keeps its native
+  // single-click path.
+  const armButton = () =>
+    document.querySelector<HTMLButtonElement>('[data-testid="mode-arm"]')!;
+
+  it("opens the parameter step instead of arming on the first click", () => {
     const onArm = vi.fn();
     renderMenu({ gaRuntimeReady: true, onArm });
     fireEvent.click(document.querySelector('[aria-haspopup="menu"]')!);
-    fireEvent.click(document.querySelector('[data-mode-id="plan"]')!);
-    expect(onArm).toHaveBeenCalledWith("plan", "");
+    fireEvent.click(document.querySelector('[data-mode-id="hive"]')!);
+    expect(onArm).not.toHaveBeenCalled();
+    // Second step: labelled fields, no free-form-only box.
+    expect(screen.getByText("工蜂数：")).toBeTruthy();
+    expect(screen.getByText("工作机器：")).toBeTruthy();
+    expect(screen.getByText("工蜂模型：")).toBeTruthy();
   });
 
-  it("carries the typed argument into the arm call", () => {
+  it("arms with the picked parameters from the second step", () => {
+    const onArm = vi.fn();
+    renderMenu({ gaRuntimeReady: true, onArm, remotes: ["nora"] });
+    fireEvent.click(document.querySelector('[aria-haspopup="menu"]')!);
+    fireEvent.click(document.querySelector('[data-mode-id="hive"]')!);
+    fireEvent.change(screen.getByLabelText("工蜂数"), {
+      target: { value: "5" },
+    });
+    fireEvent.change(screen.getByLabelText("工作机器"), {
+      target: { value: "nora" },
+    });
+    fireEvent.click(armButton());
+    expect(onArm).toHaveBeenCalledWith(
+      "hive",
+      "",
+      expect.objectContaining({ workers: 5, remote: "nora" }),
+    );
+  });
+
+  it("carries the typed objective into the arm call", () => {
     const onArm = vi.fn();
     renderMenu({ gaRuntimeReady: true, armedMode: null, onArm });
     fireEvent.click(document.querySelector('[aria-haspopup="menu"]')!);
     fireEvent.click(document.querySelector('[data-mode-id="hive"]')!);
-    // Clicking the row arms with the (empty) draft; the eyebrow box owns
-    // the follow-up edit.
-    expect(onArm).toHaveBeenCalledWith("hive", "");
+    fireEvent.change(document.getElementById("composer-mode-arg")!, {
+      target: { value: "整理 docs" },
+    });
+    fireEvent.click(armButton());
+    expect(onArm).toHaveBeenCalledWith(
+      "hive",
+      "整理 docs",
+      expect.any(Object),
+    );
+  });
+
+  it("walks back to the list without arming", () => {
+    const onArm = vi.fn();
+    renderMenu({ gaRuntimeReady: true, onArm });
+    fireEvent.click(document.querySelector('[aria-haspopup="menu"]')!);
+    fireEvent.click(document.querySelector('[data-mode-id="hive"]')!);
+    fireEvent.click(
+      document.querySelector('[aria-label="返回模式列表"]') as HTMLElement,
+    );
+    expect(rows().length).toBe(MODES.length);
+    expect(onArm).not.toHaveBeenCalled();
   });
 
   it("reopening the armed mode does not re-arm it", () => {
@@ -158,6 +201,9 @@ describe("ComposerModeMenu arming", () => {
     renderMenu({ gaRuntimeReady: true, armedMode: "hive", modeArg: "task", onArm });
     fireEvent.click(document.querySelector('[aria-haspopup="menu"]')!);
     fireEvent.click(document.querySelector('[data-mode-id="hive"]')!);
+    // Already armed: the second step shows 退出模式, not a second 启用, so a
+    // stray click cannot reset the parameter bag.
+    expect(armButton()).toBeNull();
     expect(onArm).not.toHaveBeenCalled();
   });
 });

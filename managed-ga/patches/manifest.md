@@ -1,6 +1,6 @@
 # Managed GA Patch Stack
 
-Patch stack id: `galley-managed-ga-patches-v1`
+Patch stack id: `sirius-managed-ga-patches-v1`
 
 Last replay verified: `2026-10-06` against upstream
 `f308ee7eb079cc402edf5a934fa65f6d71a4c7ad` (27-patch stack, through `0028`;
