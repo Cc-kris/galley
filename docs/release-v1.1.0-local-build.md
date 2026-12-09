@@ -54,3 +54,22 @@ node scripts/generate-tauri-update-manifest.mjs --artifacts <dir> --repo Cc-kris
 验证方式：`cd core && cargo test --lib legacy_migration -- --test-threads=1` → 10 passed。
 本机真实旧库：`workbench.db` 814M / 33 表 / sessions 464 / messages 76001。
 release notes 已加「⚠️ 从旧版 Galley 升级的用户请先读这里」三段式指引（`gh release edit --notes-file`）。
+
+### 真机全量演练结果（2026-12-09，`examples/migrate_e2e`）
+
+做法：把真实 `app.galley`（3.5G）迁到 `/tmp/mig_e2e/app.sirius`，验完即清理，**未触碰正在使用的 `app.sirius`**。
+
+| 项目 | 结果 |
+| --- | --- |
+| sessions | 464 → 464，缺失 0 |
+| messages（截止时刻边界内） | 76048 → 76048，缺失 0 / 多余 0 |
+| 重复 id | 0 组 |
+| 正文抽检 | 8/8 完全一致 |
+| 文件 | 34632 个 / 2441.1MB，缺失 0 |
+| conversation-attachments | 94 个 / 11.1MB，逐一对齐 |
+| 幂等重跑 | 再跑一次仍 76056 条（无重复）、464 会话、缺失 0 |
+
+**避坑：不要用裸 count 判断迁移是否丢数据。**
+1. 源库在主应用运行时持续写入（实测 76050→76051→76052)，两边计数永远对不齐 → 用「迁移截止时刻（目的库 max(created_at)）为界的 id 集合」比对。
+2. `messages_fts` 行数天然小于 `messages`（源库自身就是 57397 vs 76051）——FTS 只是索引，覆盖比例不变即正常；用 `INSERT INTO messages_fts(messages_fts) VALUES('integrity-check')` 验完整性。
+3. `messages_fts_data` / `_idx` / `_docsize` 等影子表行数是内部 B-tree 结构，**不能**做源目对比。
