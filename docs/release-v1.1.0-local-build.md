@@ -36,3 +36,21 @@ node scripts/generate-tauri-update-manifest.mjs --artifacts <dir> --repo Cc-kris
 
 ## 升级路径注意
 应用标识/产品名改为 `Sirius`（数据目录 `app.sirius`），旧 Galley 用户不会自动跨版本更新，需手动装一次。
+
+---
+
+## 附：旧数据迁移（app.galley → app.sirius）验证记录（2026-12-09）
+
+代码：`core/src/legacy_migration.rs`，Tauri command `probe_legacy_migration` / `run_legacy_migration`（`core/src/lib.rs:277-278`）。
+
+要点：
+- 旧目录 = `BaseDirs::config_dir()/app.galley`（macOS: `~/Library/Application Support/app.galley`）
+- 排除 `EXCLUDED_DIRS = managed-ga-state/temp`（:187）
+- 只复制不删除；已有文件不覆盖（`copy_files_never_overwrites_what_is_already_there`）
+- 数据库导入幂等（`import_database_is_idempotent`），二次运行补新增并保留本地编辑
+- **启动时不自动迁移** —— 必须在 设置 → 运行环境 →「从 Galley 迁移」手动点一次
+  （`gui/src/components/screens/settings/runtime/LegacyMigrationSection.tsx`，挂在 `SettingsRuntime.tsx:181`）
+
+验证方式：`cd core && cargo test --lib legacy_migration -- --test-threads=1` → 10 passed。
+本机真实旧库：`workbench.db` 814M / 33 表 / sessions 464 / messages 76001。
+release notes 已加「⚠️ 从旧版 Galley 升级的用户请先读这里」三段式指引（`gh release edit --notes-file`）。
