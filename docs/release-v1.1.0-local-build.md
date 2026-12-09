@@ -73,3 +73,9 @@ release notes 已加「⚠️ 从旧版 Galley 升级的用户请先读这里」
 1. 源库在主应用运行时持续写入（实测 76050→76051→76052)，两边计数永远对不齐 → 用「迁移截止时刻（目的库 max(created_at)）为界的 id 集合」比对。
 2. `messages_fts` 行数天然小于 `messages`（源库自身就是 57397 vs 76051）——FTS 只是索引，覆盖比例不变即正常；用 `INSERT INTO messages_fts(messages_fts) VALUES('integrity-check')` 验完整性。
 3. `messages_fts_data` / `_idx` / `_docsize` 等影子表行数是内部 B-tree 结构，**不能**做源目对比。
+   —— 实测踩到：5 轮比对里影子表 `_data` src=90009 / dst=20814，看着像丢了三分之二，其实只是两端 FTS 段的压缩/合并状态不同，`integrity-check` 通过即正常。
+
+**已修 bug（v1.1.1 合入）：重复「同步新增数据」会让全文索引条目翻倍。**
+`INSERT OR IGNORE` 只在目标表有 UNIQUE 约束时才去重；普通表有主键，FTS5 虚拟表没有，所以第二次同步把 57411 条索引整批再插一遍（→ 114822，57411 组重复），搜索结果每条命中出现两次，且影子表被跳过所以任何行数检查都看不出异常。
+修法：对虚拟表按自然键（`message_id`，退回 `id`）加 `NOT IN` 子查询过滤；回归测试 `a_second_run_does_not_duplicate_full_text_index_rows` 同时断言「索引不累积」和「新增消息仍能同步进来」。
+**验证 FTS 别只看比例**：翻倍后比例是 1.509，单独的覆盖率断言反而会误判成「数据更多」；必须断言 `count(*) == count(distinct message_id)`。
