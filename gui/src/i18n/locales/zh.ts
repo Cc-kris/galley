@@ -694,6 +694,7 @@ export const zhCopy = {
     modeDisarm: "退出模式",
     modeRequiresRuntime: "需要 GA 运行时",
     modeSwitchBlocked: "模式运行中，暂时无法切换",
+    modeBack: "返回模式列表",
     modeArgLabel: "参数（可选）",
     modeArgOptional: "可不填，模式会先问你",
     modeArgTooLong: (limit: number) => `参数最多 ${limit} 字`,
@@ -975,13 +976,17 @@ export const zhCopy = {
       legacyMigration: {
         title: "从 Galley 迁移",
         description:
-          "把旧版 Galley 的会话、附件与设置导入到 Sirius。选一个数据目录，或直接用自动检测到的位置；旧目录始终保持原样，不删不改。",
+          "把旧版 Galley 的会话、附件与设置导入到 Sirius。下方是自动检测到的位置；检测失败可以重新检测，或手动选择目录。旧目录始终保持原样，不删不改。",
+        detectedLabel: "自动检测到的位置",
+        detectedFailed: "自动检测失败",
+        retryDetect: "再次检测",
+        notFoundHint:
+          "没有在这个位置找到旧版 Galley 的数据。可以在下面重新检测，或者用「选择目录」指到别处（另一个磁盘、备份、旧 home 目录）。",
+        alreadyMigratedHint: "迁移已完成，不需要再导入一次。",
         foundHint: (size: string) =>
           `检测到旧版 Galley 的数据（约 ${size}）。迁移会复制会话、附件与设置，旧目录保持原样不动。`,
         foundMergeHint: (size: string) =>
           `检测到旧版 Galley 的数据（约 ${size}）。当前已有一些数据，迁移只补充缺少的部分，不会覆盖已有的会话与设置。`,
-        notFoundHint:
-          "没有在默认位置找到旧版 Galley 的数据。如果它在别的盘或备份里，用「选择目录」指过去。",
         pickFolder: "选择目录",
         incompleteHint:
           "这个目录里没有 workbench.db，看起来不是 Galley 的数据目录。",

@@ -79,4 +79,34 @@ describe("Settings → Runtime → Galley migration", () => {
       "Migrate from Galley",
     );
   });
+
+  it("always says where the probe looked, and offers a re-detect", () => {
+    const copy = zhCopy.settings.runtime.legacyMigration;
+    // 「自动检测到的位置」「自动检测失败」and 「再次检测」are all wired
+    // to user-facing labels, so "nothing found" is never a dead end.
+    expect(copy.detectedLabel.length).toBeGreaterThan(0);
+    expect(copy.detectedFailed.length).toBeGreaterThan(0);
+    expect(copy.retryDetect.length).toBeGreaterThan(0);
+    expect(
+      enCopy.settings.runtime.legacyMigration.retryDetect.length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("prints the detected path on its own bold line, in every probe state", async () => {
+    // Source-level assertion: the path is rendered by a <p> whose class
+    // list carries `font-semibold`, on the line right after the label,
+    // and each probe branch feeds it a different field.
+    const src = await import("node:fs").then((fs) =>
+      fs.readFileSync(
+        new URL(
+          "./runtime/LegacyMigrationSection.tsx",
+          import.meta.url,
+        ).pathname,
+        "utf8",
+      ),
+    );
+    expect(src).toMatch(/probe\?\.status === "nothingToMigrate"\s*\?\s*probe\.detected/);
+    expect(src).toContain("font-semibold");
+    expect(src).toMatch(/\{detectedPath \? \(/);
+  });
 });

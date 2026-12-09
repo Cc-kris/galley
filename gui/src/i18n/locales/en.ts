@@ -716,6 +716,7 @@ export const enCopy: AppCopy = {
     modeDisarm: "Exit mode",
     modeRequiresRuntime: "GA runtime required",
     modeSwitchBlocked: "A mode is running; switching is unavailable",
+    modeBack: "Back to modes",
     modeArgLabel: "Argument (optional)",
     modeArgOptional: "Optional — the mode asks you first",
     modeArgTooLong: (limit: number) => `At most ${limit} characters`,
@@ -996,13 +997,17 @@ export const enCopy: AppCopy = {
       legacyMigration: {
         title: "Migrate from Galley",
         description:
-          "Bring conversations, attachments and settings from an older Galley install into Sirius. Pick a data folder, or use the detected one; the old folder is never modified or deleted.",
+          "Bring conversations, attachments and settings from an older Galley install into Sirius. The detected location is shown below; if detection fails you can retry or pick a folder. The old folder is never modified or deleted.",
+        detectedLabel: "Detected location",
+        detectedFailed: "Automatic detection failed",
+        retryDetect: "Detect again",
+        notFoundHint:
+          "No previous Galley data at this location. Detect again below, or point to it with Choose Folder (another drive, a backup, an old home directory).",
+        alreadyMigratedHint: "Migration is already complete — nothing to import.",
         foundHint: (size: string) =>
           `Found data from a previous Galley install (${size}). The migration copies conversations, attachments and settings; the old folder is left untouched.`,
         foundMergeHint: (size: string) =>
           `Found data from a previous Galley install (${size}). Some data already exists here, so the migration only fills in what is missing and never overwrites existing conversations or settings.`,
-        notFoundHint:
-          "No previous Galley data found in the default location. If it lives on another drive or in a backup, point to it with Choose Folder.",
         pickFolder: "Choose Folder",
         incompleteHint:
           "That folder holds no workbench.db — it does not look like a Galley data folder.",

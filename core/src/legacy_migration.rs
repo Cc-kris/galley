@@ -20,6 +20,7 @@
 //!   the caller surfaces it to the user instead of leaving a half-filled
 //!   directory behind.
 
+use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -50,7 +51,21 @@ const EXCLUDED_DIRS: &[&[&str]] = &[&["managed-ga-state", "temp"]];
 pub enum LegacyMigrationProbe {
     /// Nothing to do — either no legacy directory exists, or the
     /// migration already completed on a previous run.
-    NothingToMigrate { reason: String },
+    ///
+    /// `detected` is the location the probe actually looked at (the
+    /// default legacy data directory, or the folder the user picked).
+    /// The GUI prints it verbatim so "nothing found" is actionable
+    /// instead of a dead end: the user can see *where* we looked.
+    NothingToMigrate {
+        /// Machine-readable reason, one of `alreadyMigrated`,
+        /// `notDetected`, `unresolved`. The GUI branches on it to pick
+        /// between "nothing left to do" and "we could not find the old
+        /// data — try again or pick a folder yourself"; `reason` stays
+        /// the human sentence.
+        kind: String,
+        reason: String,
+        detected: String,
+    },
     /// A legacy data directory exists and holds a database; the copy
     /// can start. `bytes` is the total size to transfer.
     ///
@@ -80,8 +95,7 @@ pub struct LegacyMigrationProgress {
 }
 
 impl LegacyMigrationProgress {
-    fn emit<R: Runtime>(app: Option<&AppHandle<R>>, percent: u32, phase: &str) {
-        let Some(app) = app else { return };
+    fn emit<R: Runtime>(app: &AppHandle<R>, percent: u32, phase: &str) {
         let _ = app.emit(
             PROGRESS_EVENT,
             LegacyMigrationProgress {
@@ -89,6 +103,25 @@ impl LegacyMigrationProgress {
                 phase: phase.to_string(),
             },
         );
+    }
+}
+
+/// Progress sink threaded through the migration core.
+///
+/// `None` means "nobody is listening" — a headless CLI run or a unit
+/// test passes `None` and the work proceeds silently. The Tauri command
+/// passes a closure that broadcasts `legacy-migration-progress` events,
+/// so the GUI and headless runs share one code path.
+pub type ProgressSink<'a> = Option<&'a (dyn Fn(u32, &str) + Sync)>;
+
+/// Adapt an `AppHandle` into a [`ProgressSink`].
+fn gui_progress<R: Runtime>(app: &AppHandle<R>) -> impl Fn(u32, &str) + Sync + '_ {
+    move |percent, phase| LegacyMigrationProgress::emit(app, percent, phase)
+}
+
+fn report(progress: ProgressSink<'_>, percent: u32, phase: &str) {
+    if let Some(sink) = progress {
+        sink(percent, phase);
     }
 }
 
@@ -150,25 +183,34 @@ fn estimate_size(source: &Path, excluded: &[&[&str]]) -> Option<u64> {
 pub fn probe_legacy_migration(source_dir: Option<String>) -> LegacyMigrationProbe {
     let Some(target) = current_config_dir() else {
         return LegacyMigrationProbe::NothingToMigrate {
+            kind: "unresolved".into(),
             reason: "无法解析当前数据目录".into(),
+            detected: String::new(),
         };
     };
     let Some(source) = resolve_source(source_dir.as_deref()) else {
         return LegacyMigrationProbe::NothingToMigrate {
+            kind: "unresolved".into(),
             reason: "无法解析遗留数据目录".into(),
+            detected: String::new(),
         };
     };
+    let detected = source.display().to_string();
 
     // Already migrated?
     if target.join(MIGRATION_MARKER).exists() {
         return LegacyMigrationProbe::NothingToMigrate {
+            kind: "alreadyMigrated".into(),
             reason: "迁移已完成".into(),
+            detected,
         };
     }
     // Legacy directory not present at all.
     if !source.exists() {
         return LegacyMigrationProbe::NothingToMigrate {
-            reason: "未检测到 Sirius 数据目录".into(),
+            kind: "notDetected".into(),
+            reason: "未检测到旧版数据目录".into(),
+            detected,
         };
     }
     // A legacy directory without a database is not user data.
@@ -190,7 +232,9 @@ pub fn probe_legacy_migration(source_dir: Option<String>) -> LegacyMigrationProb
         Some(bytes) => bytes,
         None => {
             return LegacyMigrationProbe::NothingToMigrate {
+                kind: "notDetected".into(),
                 reason: "无法统计遗留数据大小".into(),
+                detected,
             }
         }
     };
@@ -243,6 +287,63 @@ fn resolve_source(source_dir: Option<&str>) -> Option<PathBuf> {
 ///
 /// Fails fast if the probe conditions are not met, so the GUI can
 /// surface a meaningful error instead of a half-completed directory.
+/// The migration itself, free of Tauri types so the headless CLI (and
+/// tests) can drive the exact same code path the GUI uses.
+///
+/// `progress` receives `(percent, phase)` updates; pass `None` for a
+/// silent run.
+pub async fn migrate_legacy_data(
+    galley: &SqliteGalley,
+    source: &Path,
+    target: &Path,
+    progress: ProgressSink<'_>,
+) -> Result<u64, String> {
+    if target.join(MIGRATION_MARKER).exists() {
+        return Err("迁移已完成，无需重复执行".to_string());
+    }
+    if !source.exists() {
+        return Err("未检测到 galley 数据目录".to_string());
+    }
+    let source_db = source.join(app_paths::DB_FILENAME);
+    if !source_db.exists() {
+        return Err("galley 数据目录中没有 workbench.db，无法迁移".to_string());
+    }
+
+    // The legacy scratch tree is never user data; skip it so the copy
+    // cannot pick up gigabytes of throwaway state.
+    let file_bytes = estimate_files_only(source, EXCLUDED_DIRS).unwrap_or(0);
+
+    report(progress, 0, "database");
+    let rows = import_database(galley, &source_db, progress)
+        .await
+        .map_err(|e| format!("导入数据库失败：{e}"))?;
+
+    report(progress, 40, "copying");
+    let mut copied = 0_u64;
+    let total = file_bytes.max(1);
+    let mut last_emitted = 40_u32;
+    copy_files_with_progress(
+        source,
+        target,
+        Path::new(""),
+        EXCLUDED_DIRS,
+        &mut copied,
+        total,
+        progress,
+        &mut last_emitted,
+    )
+    .map_err(|e| format!("复制文件失败：{e}"))?;
+
+    fs::write(target.join(MIGRATION_MARKER), "migrated\n")
+        .map_err(|e| format!("写入标记失败：{e}"))?;
+
+    report(progress, 100, "done");
+    Ok(rows)
+}
+
+/// Copy the legacy data directory into the current one, broadcasting
+/// percentage progress as it goes. See [`migrate_legacy_data`] for the
+/// `workbench.db`-is-copied-row-by-row rationale.
 #[tauri::command]
 pub async fn run_legacy_migration<R: Runtime>(
     app: AppHandle<R>,
@@ -252,50 +353,10 @@ pub async fn run_legacy_migration<R: Runtime>(
     let source =
         resolve_source(source_dir.as_deref()).ok_or_else(|| "无法定位要迁移的数据目录".to_string())?;
     let target = current_config_dir().ok_or_else(|| "无法定位 Sirius 数据目录".to_string())?;
-
-    if target.join(MIGRATION_MARKER).exists() {
-        return Err("迁移已完成，无需重复执行".to_string());
-    }
-    if !source.exists() {
-        return Err("未检测到 Sirius 数据目录".to_string());
-    }
-    let source_db = source.join(app_paths::DB_FILENAME);
-    if !source_db.exists() {
-        return Err("Sirius 数据目录中没有 workbench.db，无法迁移".to_string());
-    }
-
-    // The legacy scratch tree is never user data; skip it so the copy
-    // cannot pick up gigabytes of throwaway state.
-    let file_bytes = estimate_files_only(&source, EXCLUDED_DIRS).unwrap_or(0);
-    let emitter = Some(&app);
-
-    LegacyMigrationProgress::emit(emitter, 0, "database");
-    let rows = import_database(&galley, &source_db, emitter)
+    let sink = gui_progress(&app);
+    migrate_legacy_data(&galley, &source, &target, Some(&sink))
         .await
-        .map_err(|e| format!("导入数据库失败：{e}"))?;
-    let _ = rows;
-
-    LegacyMigrationProgress::emit(emitter, 40, "copying");
-    let mut copied = 0_u64;
-    let total = file_bytes.max(1);
-    let mut last_emitted = 40_u32;
-    copy_files_with_progress(
-        &source,
-        &target,
-        Path::new(""),
-        EXCLUDED_DIRS,
-        &mut copied,
-        total,
-        emitter,
-        &mut last_emitted,
-    )
-    .map_err(|e| format!("复制文件失败：{e}"))?;
-
-    fs::write(target.join(MIGRATION_MARKER), "migrated\n")
-        .map_err(|e| format!("写入标记失败：{e}"))?;
-
-    LegacyMigrationProgress::emit(emitter, 100, "done");
-    Ok(())
+        .map(|_| ())
 }
 
 /// Tables that must never travel between databases: the migration
@@ -340,10 +401,10 @@ fn estimate_files_only(source: &Path, excluded: &[&[&str]]) -> Option<u64> {
 /// a failure leaves nothing half-imported.
 ///
 /// Returns the number of rows inserted.
-async fn import_database<R: Runtime>(
+async fn import_database(
     galley: &SqliteGalley,
     legacy_db: &Path,
-    app: Option<&AppHandle<R>>,
+    progress: ProgressSink<'_>,
 ) -> Result<u64, sqlx::Error> {
     let pool = galley.pool();
     let mut conn = pool.acquire().await?;
@@ -356,7 +417,7 @@ async fn import_database<R: Runtime>(
         .execute(&mut *conn)
         .await?;
 
-    let result = copy_all_tables(&mut conn, app).await;
+    let result = copy_all_tables(&mut conn, progress).await;
 
     // Detach regardless of outcome so a retry starts from a clean
     // connection (the pool hands the same connection back out).
@@ -369,9 +430,9 @@ async fn import_database<R: Runtime>(
 
 /// The body of the import, factored out so `import_database` can always
 /// detach — including on the error path.
-async fn copy_all_tables<R: Runtime>(
+async fn copy_all_tables(
     conn: &mut sqlx::SqliteConnection,
-    app: Option<&AppHandle<R>>,
+    progress: ProgressSink<'_>,
 ) -> Result<u64, sqlx::Error> {
     let tables: Vec<String> = sqlx::query_scalar(
         "SELECT name FROM main.sqlite_master \
@@ -404,13 +465,48 @@ async fn copy_all_tables<R: Runtime>(
         total_rows += count;
     }
 
+    // FTS5 virtual tables keep their data in `"<name>_data"`,
+    // `_idx`, `_content`, `_docsize` and `_config` shadow tables. Those
+    // are an implementation detail of the index: writing them directly
+    // corrupts it. The virtual table itself accepts plain INSERTs and
+    // rebuilds the index, so we copy that one and skip its shadows.
+    let virtual_tables: Vec<String> = sqlx::query_scalar(
+        "SELECT name FROM main.sqlite_master \
+         WHERE type = 'table' AND sql LIKE 'CREATE VIRTUAL TABLE%'",
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+    let mut shadow_tables: HashSet<String> = HashSet::new();
+    for name in &virtual_tables {
+        for suffix in ["_data", "_idx", "_content", "_docsize", "_config"] {
+            shadow_tables.insert(format!("{name}{suffix}"));
+        }
+    }
+
+    // Rows arrive in `sqlite_master` order, which is not a valid
+    // dependency order: `messages` sorts before `sessions`, so any
+    // child row whose parent is not copied yet trips a foreign-key
+    // error mid-import. PRAGMA foreign_keys cannot be toggled inside a
+    // transaction, so turn enforcement off for this connection and
+    // verify the whole database with `foreign_key_check` before
+    // committing — a broken import still fails, but with a clear
+    // diagnosis instead of an opaque constraint error.
+    let fk_was_on: i64 = sqlx::query_scalar("PRAGMA foreign_keys")
+        .fetch_one(&mut *conn)
+        .await?;
+    if fk_was_on != 0 {
+        sqlx::query("PRAGMA foreign_keys = OFF")
+            .execute(&mut *conn)
+            .await?;
+    }
+
     let mut tx = conn.begin().await?;
     let mut done = 0_i64;
     let denom = total_rows.max(1);
     let mut last_emitted = 0_u32;
 
     for table in &tables {
-        if NEVER_COPY_TABLES.contains(&table.as_str()) {
+        if NEVER_COPY_TABLES.contains(&table.as_str()) || shadow_tables.contains(table) {
             continue;
         }
         let exists: Option<i64> = sqlx::query_scalar(
@@ -460,12 +556,33 @@ async fn copy_all_tables<R: Runtime>(
         // handoff point the file copy continues from".
         let percent = ((done * 40 / denom).clamp(0, 40)) as u32;
         if percent >= last_emitted + 2 {
-            LegacyMigrationProgress::emit(app, percent, "database");
+            report(progress, percent, "database");
             last_emitted = percent;
         }
     }
 
+    // Verify before committing: with enforcement off during the copy,
+    // the check below is the only thing standing between a bad import
+    // and a corrupt target. Any violation aborts the transaction.
+    let violations: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM pragma_foreign_key_check")
+        .fetch_one(&mut *tx)
+        .await?;
+    if violations > 0 {
+        tx.rollback().await?;
+        if fk_was_on != 0 {
+            let _ = sqlx::query("PRAGMA foreign_keys = ON").execute(&mut *conn).await;
+        }
+        return Err(sqlx::Error::Protocol(format!(
+            "导入后外键校验失败：{violations} 行引用了不存在的父行"
+        )));
+    }
+
     tx.commit().await?;
+    if fk_was_on != 0 {
+        sqlx::query("PRAGMA foreign_keys = ON")
+            .execute(&mut *conn)
+            .await?;
+    }
     Ok(done.max(0) as u64)
 }
 
@@ -473,14 +590,14 @@ async fn copy_all_tables<R: Runtime>(
 /// band. Skips the database sidecars (transferred via SQL) and any
 /// excluded subtree. Existing destination files are never overwritten,
 /// so a retry after a partial run cannot clobber newer data.
-fn copy_files_with_progress<R: Runtime>(
+fn copy_files_with_progress(
     src: &Path,
     dst: &Path,
     rel: &Path,
     excluded: &[&[&str]],
     copied: &mut u64,
     total: u64,
-    app: Option<&AppHandle<R>>,
+    progress: ProgressSink<'_>,
     last_emitted: &mut u32,
 ) -> std::io::Result<()> {
     fs::create_dir_all(dst)?;
@@ -503,7 +620,7 @@ fn copy_files_with_progress<R: Runtime>(
                 excluded,
                 copied,
                 total,
-                app,
+                progress,
                 last_emitted,
             )?;
         } else if file_type.is_file() {
@@ -517,7 +634,7 @@ fn copy_files_with_progress<R: Runtime>(
             *copied = copied.saturating_add(size);
             let percent = 40 + ((*copied as u128 * 59 / total as u128) as u32).min(59);
             if percent >= *last_emitted + 2 || (percent >= 99 && *last_emitted < 99) {
-                LegacyMigrationProgress::emit(app, percent, "copying");
+                report(progress, percent, "copying");
                 *last_emitted = percent;
             }
         }
@@ -649,7 +766,7 @@ mod tests {
         }
 
         let galley = crate::db::SqliteGalley::from_pool(pool.clone());
-        let moved = import_database::<tauri::Wry>(&galley, &legacy_path, None)
+        let moved = import_database(&galley, &legacy_path, None)
             .await
             .expect("import should succeed");
         assert_eq!(moved, 2, "only the two conversation rows travel");
@@ -718,10 +835,10 @@ mod tests {
         }
 
         let galley = crate::db::SqliteGalley::from_pool(pool.clone());
-        import_database::<tauri::Wry>(&galley, &legacy_path, None)
+        import_database(&galley, &legacy_path, None)
             .await
             .unwrap();
-        import_database::<tauri::Wry>(&galley, &legacy_path, None)
+        import_database(&galley, &legacy_path, None)
             .await
             .unwrap();
 

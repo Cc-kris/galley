@@ -659,7 +659,7 @@ async fn session_watch_socket_error_emits_single_cli_error() {
     let pool = seeded_db_at(&db).await;
     drop(pool);
 
-    let socket_path = td.path().join(format!("galley-{}.sock", current_uid()));
+    let socket_path = td.path().join(format!("sirius-{}.sock", current_uid()));
     let listener = UnixListener::bind(&socket_path).expect("bind fake socket");
     let server = tokio::spawn(async move {
         let (stream, _) = listener.accept().await.expect("accept");
@@ -759,7 +759,7 @@ async fn session_brief_attaches_live_from_core() {
     seed_session(&pool, "s-live", "busy one", "idle", "2026-05-18T00:00:00Z").await;
     drop(pool);
 
-    let socket_path = td.path().join(format!("galley-{}.sock", current_uid()));
+    let socket_path = td.path().join(format!("sirius-{}.sock", current_uid()));
     let server = fake_run_state_server(
         socket_path,
         serde_json::json!({"sessions": [{
@@ -801,7 +801,7 @@ async fn status_attaches_live_busy_and_queued_counts() {
     seed_session(&pool, "s1", "one", "idle", "2026-05-18T00:00:00Z").await;
     drop(pool);
 
-    let socket_path = td.path().join(format!("galley-{}.sock", current_uid()));
+    let socket_path = td.path().join(format!("sirius-{}.sock", current_uid()));
     let server = fake_run_state_server(
         socket_path,
         serde_json::json!({"sessions": [
@@ -963,7 +963,7 @@ async fn session_wait_frames_carry_live_and_default_mode_ignores_it() {
     .await;
     drop(pool);
 
-    let socket_path = td.path().join(format!("galley-{}.sock", current_uid()));
+    let socket_path = td.path().join(format!("sirius-{}.sock", current_uid()));
     let (server, seen) =
         fake_run_state_server_seq(socket_path, vec![run_state_answer("s-run", true, false, 0)]);
     let (stdout, code) = run_galley_with_tmpdir(
@@ -1019,7 +1019,7 @@ async fn session_wait_until_idle_waits_for_the_run_to_end() {
     .await;
     drop(pool);
 
-    let socket_path = td.path().join(format!("galley-{}.sock", current_uid()));
+    let socket_path = td.path().join(format!("sirius-{}.sock", current_uid()));
     let (server, seen) = fake_run_state_server_seq(
         socket_path,
         vec![
@@ -1082,7 +1082,7 @@ async fn session_wait_until_idle_keeps_polling_when_the_recheck_sees_a_new_run()
     .await;
     drop(pool);
 
-    let socket_path = td.path().join(format!("galley-{}.sock", current_uid()));
+    let socket_path = td.path().join(format!("sirius-{}.sock", current_uid()));
     let (server, seen) = fake_run_state_server_seq(
         socket_path,
         vec![
@@ -1143,7 +1143,7 @@ async fn session_wait_until_idle_final_frame_includes_a_row_that_landed_during_t
     .await;
     drop(pool);
 
-    let socket_path = td.path().join(format!("galley-{}.sock", current_uid()));
+    let socket_path = td.path().join(format!("sirius-{}.sock", current_uid()));
     let (server, seen) = fake_run_state_server_with_write(
         socket_path,
         vec![run_state_answer("s-late", false, false, 0)],
@@ -1207,7 +1207,7 @@ async fn session_wait_until_idle_completes_on_a_pending_question() {
     .await;
     drop(pool);
 
-    let socket_path = td.path().join(format!("galley-{}.sock", current_uid()));
+    let socket_path = td.path().join(format!("sirius-{}.sock", current_uid()));
     let (server, _seen) =
         fake_run_state_server_seq(socket_path, vec![run_state_answer("s-ask", false, true, 2)]);
     let (stdout, code) = run_galley_with_tmpdir(

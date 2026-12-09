@@ -7,7 +7,14 @@ import { listen } from "@tauri-apps/api/event";
  * the tag is the discriminator, and the other fields are flattened in.
  */
 export type LegacyMigrationProbe =
-  | { status: "nothingToMigrate"; reason: string }
+  | {
+      status: "nothingToMigrate";
+      /** `alreadyMigrated` | `notDetected` | `unresolved`. */
+      kind: string;
+      reason: string;
+      /** Where the probe looked. Empty when the platform dir is unknown. */
+      detected: string;
+    }
   | {
       status: "migratable";
       source: string;

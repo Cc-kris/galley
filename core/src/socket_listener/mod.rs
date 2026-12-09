@@ -139,17 +139,31 @@ pub(crate) async fn ensure_runner_for_session(
 }
 
 
+/// Stem of the per-user socket/pipe name.
+///
+/// Deliberately **not** `galley`: an old Galley install can sit next to
+/// Sirius on the same machine (that is the whole point of the migration
+/// flow). With a shared name, starting Sirius would find Galley's live
+/// socket, treat it as "another instance", forward an activation request
+/// and exit — so clicking Sirius would surface the old Galley window.
+pub const SOCKET_STEM: &str = "sirius";
+
 /// Resolve the per-user socket path.
 ///
-/// - macOS/Linux: `${TMPDIR:-/tmp}/galley-${UID}.sock`
-/// - Windows: `\\.\pipe\galley-${USERNAME}`
+/// - macOS/Linux: `${TMPDIR:-/tmp}/sirius-${UID}.sock`
+/// - Windows: `\\.\pipe\sirius-${USERNAME}`
 pub fn socket_path() -> PathBuf {
     #[cfg(unix)]
     {
         let tmp = std::env::var("TMPDIR").unwrap_or_else(|_| "/tmp".to_string());
         // SAFETY: getuid is always safe — POSIX guarantees it can't fail.
         let uid = unsafe { libc_getuid() };
-        PathBuf::from(format!("{}/galley-{}.sock", tmp.trim_end_matches('/'), uid))
+        PathBuf::from(format!(
+            "{}/{}-{}.sock",
+            tmp.trim_end_matches('/'),
+            SOCKET_STEM,
+            uid
+        ))
     }
     #[cfg(windows)]
     {
@@ -158,7 +172,7 @@ pub fn socket_path() -> PathBuf {
             .unwrap_or_else(|_| "unknown".to_string());
         // Sanitize: Windows named-pipe names can't contain '\\' or '/'.
         let safe = user.replace(['\\', '/'], "_");
-        PathBuf::from(format!(r"\\.\pipe\galley-{}", safe))
+        PathBuf::from(format!(r"\\.\pipe\{}-{}", SOCKET_STEM, safe))
     }
 }
 
@@ -817,7 +831,7 @@ mod tests {
             }
             let path = socket_path();
             let s = path.to_string_lossy();
-            assert!(s.starts_with("/tmp/test-socket-path/galley-"));
+            assert!(s.starts_with("/tmp/test-socket-path/sirius-"));
             assert!(s.ends_with(".sock"));
             // Restore
             unsafe {
@@ -835,7 +849,7 @@ mod tests {
         {
             let path = socket_path();
             let s = path.to_string_lossy();
-            assert!(s.starts_with(r"\\.\pipe\galley-"));
+            assert!(s.starts_with(r"\\.\pipe\sirius-"));
         }
     }
 
