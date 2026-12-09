@@ -103,3 +103,6 @@ verify_torn_live.py
 tray-color*.png
 tray_mac_*.png
 tray_preview.py
+
+# local release artifacts (built by hand when CI mac runners are unavailable)
+artifacts-local/
