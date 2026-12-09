@@ -706,11 +706,38 @@ async fn copy_all_tables(
             .map(|c| format!("\"{}\"", c.replace('"', "\"\"")))
             .collect::<Vec<_>>()
             .join(", ");
-        let sql = format!(
-            "INSERT OR IGNORE INTO main.\"{t}\" ({list}) SELECT {list} FROM legacy_galley.\"{t}\"",
-            t = table.replace('"', "\"\""),
-            list = list
-        );
+        // `INSERT OR IGNORE` only dedupes when the target has a UNIQUE
+        // constraint. Ordinary tables have one (a primary key), but FTS5
+        // virtual tables do not: they accept every row we hand them. On
+        // the second run — the "sync new data" path users hit after the
+        // first import — that appended a second copy of all 57k index
+        // rows and every search hit came back twice, while the shadow
+        // tables (skipped below) stayed consistent so nothing looked
+        // wrong. Filter on the natural key instead.
+        let table_ident = table.replace('"', "\"\"");
+        let natural_key = if virtual_tables.iter().any(|v| v == table) {
+            ["message_id", "id"]
+                .iter()
+                .find(|c| shared.iter().any(|s| s == *c))
+                .map(|c| c.replace('"', "\"\""))
+        } else {
+            None
+        };
+        let sql = match natural_key {
+            Some(col) => format!(
+                "INSERT OR IGNORE INTO main.\"{t}\" ({list}) \
+                 SELECT {list} FROM legacy_galley.\"{t}\" \
+                 WHERE \"{c}\" NOT IN (SELECT \"{c}\" FROM main.\"{t}\")",
+                t = table_ident,
+                list = list,
+                c = col
+            ),
+            None => format!(
+                "INSERT OR IGNORE INTO main.\"{t}\" ({list}) SELECT {list} FROM legacy_galley.\"{t}\"",
+                t = table_ident,
+                list = list
+            ),
+        };
         let inserted = sqlx::query::<Sqlite>(&sql).execute(&mut *tx).await?;
         done += inserted.rows_affected() as i64;
 
@@ -888,6 +915,94 @@ mod tests {
         write_marker(&target, fp.clone()).unwrap();
         let fresh = read_marker(&target).unwrap();
         assert_eq!(fresh.fingerprint.as_ref(), Some(&fp));
+    }
+
+    /// FTS5 virtual tables have no UNIQUE constraint, so `INSERT OR
+    /// IGNORE` does not dedupe them. Re-running the import (the "sync
+    /// new data" button) appended a second copy of every index row and
+    /// each search hit came back twice. Guard the natural key instead.
+    #[tokio::test]
+    async fn a_second_run_does_not_duplicate_full_text_index_rows() {
+        use sqlx::sqlite::SqlitePoolOptions;
+        use sqlx::SqlitePool;
+
+        let dir = TempDir::new().unwrap();
+        let current_path = dir.path().join("current_fts.db");
+        let legacy_path = dir.path().join("legacy_fts.db");
+
+        let pool: SqlitePool = SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect(&format!("sqlite://{}?mode=rwc", current_path.display()))
+            .await
+            .unwrap();
+        for sql in [
+            "CREATE TABLE messages (id TEXT PRIMARY KEY, content TEXT)",
+            "CREATE VIRTUAL TABLE messages_fts USING fts5(\
+                 message_id UNINDEXED, body, tokenize = 'trigram')",
+        ] {
+            sqlx::query(sql).execute(&pool).await.unwrap();
+        }
+
+        {
+            let legacy: SqlitePool = SqlitePoolOptions::new()
+                .max_connections(1)
+                .connect(&format!("sqlite://{}?mode=rwc", legacy_path.display()))
+                .await
+                .unwrap();
+            for sql in [
+                "CREATE TABLE messages (id TEXT PRIMARY KEY, content TEXT)",
+                "CREATE VIRTUAL TABLE messages_fts USING fts5(\
+                     message_id UNINDEXED, body, tokenize = 'trigram')",
+                "INSERT INTO messages VALUES ('m1', 'first')",
+                "INSERT INTO messages_fts (message_id, body) VALUES ('m1', 'first')",
+            ] {
+                sqlx::query(sql).execute(&legacy).await.unwrap();
+            }
+            legacy.close().await;
+        }
+
+        let galley = crate::db::SqliteGalley::from_pool(pool.clone());
+        import_database(&galley, &legacy_path, None)
+            .await
+            .unwrap();
+        // Second click, with the old app having written one more message.
+        {
+            let legacy: SqlitePool = SqlitePoolOptions::new()
+                .max_connections(1)
+                .connect(&format!("sqlite://{}?mode=rwc", legacy_path.display()))
+                .await
+                .unwrap();
+            sqlx::query("INSERT INTO messages VALUES ('m2', 'second')")
+                .execute(&legacy)
+                .await
+                .unwrap();
+            sqlx::query("INSERT INTO messages_fts (message_id, body) VALUES ('m2', 'second')")
+                .execute(&legacy)
+                .await
+                .unwrap();
+            legacy.close().await;
+        }
+        import_database(&galley, &legacy_path, None)
+            .await
+            .unwrap();
+
+        let fts_rows: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM messages_fts")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        let distinct: i64 = sqlx::query_scalar("SELECT COUNT(DISTINCT message_id) FROM messages_fts")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        assert_eq!(fts_rows, 2, "index rows must not accumulate per sync");
+        assert_eq!(distinct, 2, "the new legacy message must still arrive");
+
+        // The index must stay queryable, which rules out the shadow tables
+        // having been written twice as well.
+        sqlx::query("INSERT INTO messages_fts(messages_fts) VALUES('integrity-check')")
+            .execute(&pool)
+            .await
+            .unwrap();
     }
 
     /// The second run must top up, not overwrite: rows added to the
