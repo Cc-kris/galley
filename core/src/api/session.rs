@@ -43,7 +43,7 @@ pub enum SessionStatus {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum RuntimeKind {
-    /// Galley-owned managed / bundled GA runtime.
+    /// Sirius-owned managed / bundled GA runtime.
     Managed,
     /// User-owned attached GenericAgent checkout.
     External,
@@ -52,7 +52,7 @@ pub enum RuntimeKind {
 impl RuntimeKind {
     pub fn label(self) -> &'static str {
         match self {
-            RuntimeKind::Managed => "Galley",
+            RuntimeKind::Managed => "Sirius",
             RuntimeKind::External => "Attached GenericAgent",
         }
     }
@@ -95,7 +95,7 @@ pub struct SessionBrief {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub selected_llm_index: Option<u32>,
     /// Stable LLM identity for this session. Managed runtime stores
-    /// Galley's `managed_models.id`; external runtime stores GA's raw
+    /// Sirius's `managed_models.id`; external runtime stores GA's raw
     /// `agent.list_llms()` name. This survives model reordering.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub selected_llm_key: Option<String>,
@@ -118,7 +118,7 @@ pub struct SessionBrief {
     /// Per-session reasoning-effort override (`none` / `minimal` / `low` /
     /// `medium` / `high` / `xhigh` / `max`). Absent / None = the session
     /// follows the selected model's configured effort. Set from the
-    /// composer LLM pill; Galley Core replays it to the runner on spawn
+    /// composer LLM pill; Sirius Core replays it to the runner on spawn
     /// and forwards changes to a live runner. Additive read-only field
     /// for agents (2026-09-22).
     #[serde(skip_serializing_if = "Option::is_none")]

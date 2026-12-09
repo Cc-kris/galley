@@ -47,7 +47,7 @@ import {
  * The text itself is built in ./feedback-payload.ts.
  */
 
-const REPO_NEW_ISSUE_URL = "https://github.com/wangjc683/galley/issues/new";
+const REPO_NEW_ISSUE_URL = "https://github.com/Cc-kris/galley/issues/new";
 
 /** Verbatim dropdown option strings from bug-report.yml. */
 const OS_OPTIONS = {

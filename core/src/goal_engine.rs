@@ -845,7 +845,7 @@ mod tests {
         let sent = h.runner.sent_texts();
         assert_eq!(sent.len(), 1);
         assert!(sent[0].contains("<objective>\nShip the thing\n</objective>"));
-        assert!(sent[0].contains("starting a Galley Goal"));
+        assert!(sent[0].contains("starting a Sirius Goal"));
         assert_eq!(
             h.internal_rows().await,
             0,

@@ -51,6 +51,10 @@ pub enum LocalFileAction {
     ReadImage,
     Reveal,
     Open,
+    /// Overwrite an existing text file with the reader's edits. Only text
+    /// kinds qualify, and the file must already exist — this is an edit
+    /// affordance for what the panel is showing, not a way to create files.
+    Write,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -58,6 +62,9 @@ pub enum LocalFileAction {
 pub struct LocalFileRequest {
     pub path: String,
     pub action: LocalFileAction,
+    /// New contents for [`LocalFileAction::Write`]; ignored otherwise.
+    #[serde(default)]
+    pub content: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -195,8 +202,33 @@ fn access_sync(request: LocalFileRequest) -> Result<LocalFileResult> {
         kind: kind.into(),
         content: None,
     };
+    // Edits go to disk before anything is read back: the caller then sees
+    // what the file actually contains, not what it asked us to store.
+    if matches!(request.action, LocalFileAction::Write) {
+        let body = request
+            .content
+            .ok_or_else(|| invalid("local_file_unsupported"))?;
+        if body.len() as u64 > MAX_TEXT_BYTES {
+            return Err(invalid("local_file_too_large"));
+        }
+        // Markdown counts as text here: it is the file the panel most often
+        // shows, and refusing it would make "edit source" refuse the very
+        // documents the reading panel is built around.
+        let kind = classify_file(&path);
+        if !metadata.is_file() || !matches!(kind, "text" | "markdown") {
+            return Err(invalid("local_file_unsupported"));
+        }
+        std::fs::write(&path, body.as_bytes()).map_err(io_error)?;
+        // The caller gets the text as it now sits on disk, so an editor can
+        // adopt it as its new baseline without a second read.
+        return Ok(LocalFileResult {
+            path: path.to_string_lossy().into_owned(),
+            kind: kind.to_string(),
+            content: Some(body),
+        });
+    }
     match request.action {
-        LocalFileAction::Inspect => {}
+        LocalFileAction::Inspect | LocalFileAction::Write => {}
         LocalFileAction::ReadImage => {
             let Some(mime) = image_mime(&path) else {
                 return Err(invalid("local_file_unsupported"));
@@ -307,6 +339,7 @@ mod tests {
         LocalFileRequest {
             path: path.to_string_lossy().into_owned(),
             action,
+            content: None,
         }
     }
 
@@ -324,6 +357,47 @@ mod tests {
             .contains("local_file_encoding"));
         std::fs::write(&path, vec![b'x'; MAX_TEXT_BYTES as usize + 1]).unwrap();
         assert!(access_sync(request(&path, LocalFileAction::Read))
+            .unwrap_err()
+            .to_string()
+            .contains("local_file_too_large"));
+    }
+
+    fn write_request(path: &Path, body: &str) -> LocalFileRequest {
+        LocalFileRequest {
+            path: path.to_string_lossy().into_owned(),
+            action: LocalFileAction::Write,
+            content: Some(body.to_string()),
+        }
+    }
+
+    #[test]
+    fn writes_text_back_and_only_to_existing_text_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let md = dir.path().join("notes.md");
+        std::fs::write(&md, "old\n").unwrap();
+        let result = access_sync(write_request(&md, "new 内容\n")).unwrap();
+        assert_eq!(result.kind, "markdown");
+        assert_eq!(std::fs::read_to_string(&md).unwrap(), "new 内容\n");
+        assert_eq!(result.content.as_deref(), Some("new 内容\n"));
+
+        // A missing file is a read error, not a "create it for me" request:
+        // the panel only ever edits what it is showing.
+        let absent = dir.path().join("missing.md");
+        assert!(access_sync(write_request(&absent, "x"))
+            .unwrap_err()
+            .to_string()
+            .contains("local_file_missing"));
+        assert!(!absent.exists());
+
+        // Non-text kinds and oversized bodies are refused by the same rules
+        // that decide what the panel is willing to display.
+        let blob = dir.path().join("image.png");
+        std::fs::write(&blob, [0x89, b'P', b'N', b'G']).unwrap();
+        assert!(access_sync(write_request(&blob, "x"))
+            .unwrap_err()
+            .to_string()
+            .contains("local_file_unsupported"));
+        assert!(access_sync(write_request(&md, &"x".repeat(MAX_TEXT_BYTES as usize + 1)))
             .unwrap_err()
             .to_string()
             .contains("local_file_too_large"));

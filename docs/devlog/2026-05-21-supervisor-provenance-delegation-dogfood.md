@@ -7,7 +7,7 @@
   message level; `session new` now starts real delegated work; GLM 5.1,
   concurrent delegation, error paths, and lifecycle actions were tested.
 - **Related**:
-  - [Supervisor SOP](../integrations/galley-supervisor-sop.md)
+  - [Supervisor SOP](../integrations/sirius-supervisor-sop.md)
   - [agent-api](../agent-api.md)
   - Commits: `70e37c8`, `f468e09`, `5467667`
 

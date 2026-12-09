@@ -71,12 +71,22 @@ describe("parseUltraplanReply", () => {
     expect(parseUltraplanReply(reply)).toEqual(["读 PRD", "改接线", "跑测试"]);
   });
 
-  it("accepts numbered items and an unfenced list", () => {
-    expect(parseUltraplanReply("1. 甲\n2. 乙")).toEqual(["甲", "乙"]);
+  it("accepts numbered items inside the fence", () => {
+    expect(parseUltraplanReply("```ultraplan\n1. 甲\n2. 乙\n```")).toEqual(["甲", "乙"]);
   });
 
-  it("falls back to another fence when the tag is forgotten", () => {
-    expect(parseUltraplanReply("```markdown\n- A\n- B\n```")).toEqual(["A", "B"]);
+  it("does not invent a plan from a bare list or another fence tag", () => {
+    // Both of these used to come back as plans: a run of bullets in prose,
+    // and a reply wrapped in some other fence. That is exactly what put cards
+    // on ordinary answers and on error text ("1. 检查网络 / 2. 重试").
+    expect(parseUltraplanReply("1. 甲\n2. 乙")).toEqual([]);
+    expect(parseUltraplanReply("```markdown\n- A\n- B\n```")).toEqual([]);
+    expect(parseUltraplanReply("```\n- A\n- B\n```")).toEqual([]);
+  });
+
+  it("never reads an error reply as a plan", () => {
+    const err = "!!!Error: HTTP 502: {\"error\":{\"message\":\"bad gateway\"}}\n检查网络\n重试\n若持续失败联系管理员";
+    expect(parseUltraplanReply(err)).toEqual([]);
   });
 
   it("returns nothing rather than inventing a plan", () => {

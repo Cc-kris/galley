@@ -30,7 +30,7 @@ urllib3_typed.connection = types.SimpleNamespace(
 sys.modules.setdefault("urllib3", urllib3_stub)
 
 try:
-    import llmcore  # type: ignore[import-not-found]  # noqa: E402
+    import llmcore  # noqa: E402
 finally:
     sys.dont_write_bytecode = _PREVIOUS_DONT_WRITE_BYTECODE
 

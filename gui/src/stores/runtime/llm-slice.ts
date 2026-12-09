@@ -327,7 +327,7 @@ export const createLlmSlice: RuntimeSliceCreator<LlmSlice> = (set, get) => ({
     // Cache external GA's LLM list to prefs so future cold-starts (before any
     // bridge has spawned) can show the real model names instead
     // of the DEFAULT_LLMS seed. Managed model options come from
-    // Galley's model store instead; caching them here would leak one
+    // Sirius's model store instead; caching them here would leak one
     // runtime's model list into the other runtime's empty state.
     if (shouldCache) {
       void setPref("llm_list", llms).catch((e) => {

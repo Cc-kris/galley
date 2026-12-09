@@ -5,7 +5,7 @@ import type { GitReviewFile } from "@/lib/git-review";
 import { cn } from "@/lib/utils";
 
 /**
- * Galley's own changed-file picker (the first increment used a native
+ * Sirius's own changed-file picker (the first increment used a native
  * <select>, which the design rules reserve against: it cannot carry a
  * status chip, a mono path, or the panel's selected-row register).
  * Two groups under eyebrow headers, one row per file: status chip +

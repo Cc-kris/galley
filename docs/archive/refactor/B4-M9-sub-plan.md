@@ -145,7 +145,7 @@ README 受众包括第一次看到的人（GitHub 浏览者 / 社交分享点进
 
 | Candidate | 评估 | 决策 |
 |---|---|---|
-| "给 Supervisor Agent 用：装 Skill / SOP" mini-section | ✅ v0.2 卖点直接关联 | **加**，2-3 段，链接到 docs/integrations/galley-supervisor-sop.md + .claude/skills/galley-supervisor/README.md |
+| "给 Supervisor Agent 用：装 Skill / SOP" mini-section | ✅ v0.2 卖点直接关联 | **加**，2-3 段，链接到 docs/integrations/sirius-supervisor-sop.md + .claude/skills/galley-supervisor/README.md |
 | "Galley CLI 速查表" | ❌ 完整 CLI doc 在 docs/agent-api.md | **不加**，README 不重复 |
 | "Roadmap (v0.6+)" | ❌ 未确定，过早 | **不加** |
 | "比较 X / Y / Z" 竞品对照 | ❌ 招黑 | **不加** |

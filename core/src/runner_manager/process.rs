@@ -92,7 +92,7 @@ pub struct SpawnArgs {
     pub llm_key: Option<String>,
     /// Persisted per-session reasoning-effort override (forwarded as
     /// `--reasoning-effort`). None = follow the model configuration.
-    /// Galley Core fills it from `sessions.reasoning_effort` so a
+    /// Sirius Core fills it from `sessions.reasoning_effort` so a
     /// restored or re-spawned session keeps its tier without the GUI
     /// having to replay anything.
     pub reasoning_effort: Option<String>,
@@ -113,7 +113,7 @@ pub struct RunnerProcess {
     /// to decide whether the session is eviction-protected. Shared with the
     /// reader task via `Arc`.
     agent_running: Arc<AtomicBool>,
-    /// True once shutdown/kill is user-initiated by Galley. The stdout reader
+    /// True once shutdown/kill is user-initiated by Sirius. The stdout reader
     /// still emits a close event, but maps it to a clean close so GUI does not
     /// show a crash toast for deliberate lifecycle transitions.
     expected_close: Arc<AtomicBool>,

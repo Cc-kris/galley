@@ -5,11 +5,11 @@ const GA_TAG_PATTERNS: RegExp[] = [
   /<summary>[\s\S]*?<\/summary>/g,
   /<tool_use>[\s\S]*?<\/tool_use>/g,
   /<file_content[^>]*>[\s\S]*?<\/file_content>/g,
-  // Galley's own tag (managed prompt profile, not upstream GA): the
+  // Sirius's own tag (managed prompt profile, not upstream GA): the
   // user-voice next-step suggestion. Surfaced as composer ghost text
   // via turn_end.nextSuggestion — never as answer prose.
   /<next-suggestion>[\s\S]*?<\/next-suggestion>/g,
-  // Galley's own tag (goal v2, .scratch/goal-simplify/PRD.md §3.4): the
+  // Sirius's own tag (goal v2, .scratch/goal-simplify/PRD.md §3.4): the
   // model's completion verdict on a Goal turn. Consumed by Core through
   // turn_end.goalStatus — never rendered as answer prose.
   /<goal-status>[\s\S]*?<\/goal-status>/g,
@@ -81,7 +81,7 @@ const TOOL_DISPATCH_MARKER_PARTIAL = /🛠️?\s+\w+\(/;
 
 /**
  * Verbose-mode tool dispatch marker — emitted by `agent_loop.py:72`
- * when GA runs with `verbose=True` (which Galley's bridge sets so
+ * when GA runs with `verbose=True` (which Sirius's bridge sets so
  * the LLM streams per-token). Format:
  *
  *   🛠️ Tool: `tool_name`  📥 args:
@@ -92,7 +92,7 @@ const TOOL_DISPATCH_MARKER_PARTIAL = /🛠️?\s+\w+\(/;
  * Different shape from the compact form (above) — multi-line, with
  * a 4-backtick fenced args block. Same role though: this is GA's
  * terminal-frontend chrome, not content the user should read in
- * Galley's document register. ToolCallout renders the structured
+ * Sirius's document register. ToolCallout renders the structured
  * version on turn_end.
  */
 const TOOL_DISPATCH_VERBOSE_BLOCK =
@@ -240,7 +240,7 @@ export function cleanPartialContent(text: string): string {
   out = out.replace(LLM_RUNNING_MARKER, "");
 
   // 1c. Strip GA's compact `🛠️ tool_name(args)` dispatch markers.
-  //     Emitted by `agent_loop.py:73` in verbose=False mode. Galley
+  //     Emitted by `agent_loop.py:73` in verbose=False mode. Sirius
   //     now runs verbose=True so these don't appear in practice, but
   //     the stripper stays as backstop in case the user runs against
   //     an older GA baseline where the bridge still falls back.
@@ -355,7 +355,7 @@ export function cleanPartialContent(text: string): string {
  *
  * On GA's side that fallback is defensible — the summary feeds
  * `history_info`, the agent's working memory, where the real prose
- * beats a generic placeholder. But Galley also renders it as the
+ * beats a generic placeholder. But Sirius also renders it as the
  * TurnMarker subtitle directly above the identical final answer, so
  * the user reads the same sentence twice. Which models trip it is a
  * compliance question, not a protocol one: models that reliably emit
@@ -574,7 +574,7 @@ export function extractPreamble(text: string): string | undefined {
   // care about the ones that produce text noise).
   segment = segment.replace(LLM_RUNNING_MARKER, "");
   segment = segment.replace(TOOL_DISPATCH_MARKER_LINE, "");
-  // Verbose-mode dispatch marker (the shape Galley's bridge actually
+  // Verbose-mode dispatch marker (the shape Sirius's bridge actually
   // produces): complete blocks stripped, a partial one truncated at
   // its leading 🛠 — otherwise "Tool: `web_execute_js` 📥 args:"
   // surfaces as the live step status (2026-09-16).

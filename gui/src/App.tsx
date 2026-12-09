@@ -541,6 +541,15 @@ function App() {
   // 项目要点新对话再点输入框下的 ×，逃生出口不再恒定。
   const openSession = (id: string) => {
     setActiveProjectFilter(undefined);
+    // A plan card belongs to the conversation that produced it. Carrying
+    // `ultraplanOpen` (and the request index into the old transcript) across
+    // a session switch left the card showing — with a stale index that made
+    // the panel scan the new session's history from 0 — in every conversation
+    // the user opened afterward. Reset it on every entry.
+    setUltraplanOpen(false);
+    setUltraplanArmed(false);
+    setUltraplanGoal("");
+    setUltraplanRequestIndex(0);
     void activateSession(id);
     setScreen("main");
   };
@@ -724,7 +733,7 @@ function App() {
       }
     }
     // One place opens the plan card, whichever reason got us here: the user
-    // asked for a plan, or Galley judged the request too big to run blind.
+    // asked for a plan, or Sirius judged the request too big to run blind.
     // `decidedByApp` only changes what we say about it.
     const openPlanCard = (goal: string, decidedByApp: boolean) => {
       const trimmed = goal.trim();

@@ -210,7 +210,7 @@ pub struct P2pRuntime {
 }
 
 impl P2pRuntime {
-    /// `pool` is Galley's own SQLite pool — the peer table lives beside the
+    /// `pool` is Sirius's own SQLite pool — the peer table lives beside the
     /// sessions so a single backup captures both.
     pub fn new(identity: DeviceIdentity, pool: sqlx::SqlitePool) -> Self {
         Self {

@@ -11,8 +11,8 @@ import argparse
 import importlib.metadata
 import json
 import sys
-from dataclasses import asdict, dataclass
-from typing import Callable
+from collections.abc import Callable
+from dataclasses import dataclass
 
 
 @dataclass(frozen=True)

@@ -3,11 +3,11 @@
 > Maintainer-facing document. Contributors touching GenericAgent integration
 > should read this; most users do not need it.
 
-Galley integrates with GenericAgent in two different ways:
+Sirius integrates with GenericAgent in two different ways:
 
-- **External / attach GA**: user-owned GenericAgent. Galley audits
+- **External / attach GA**: user-owned GenericAgent. Sirius audits
   compatibility but never upgrades or modifies that checkout.
-- **Managed / bundled GA**: Galley-owned GenericAgent runtime. Galley vendors
+- **Managed / bundled GA**: Sirius-owned GenericAgent runtime. Sirius vendors
   the audited upstream commit and reapplies its managed-runtime patch stack.
 
 The baseline records the upstream GenericAgent commit that both paths have been
@@ -49,7 +49,7 @@ Locked commit: `f308ee7eb079cc402edf5a934fa65f6d71a4c7ad`
   changes what the engine writes into user state.
 - Standing guard re-run: `grep -rn "hub.connect" managed-ga/code/` still
   shows only `agentmain.py --reflect`, `hub.py` itself and `stapp.py` —
-  none on Galley's path.
+  none on Sirius's path.
 - Devlog: [GA upstream upgrade 1b6442f -> f308ee7](./devlog/2026-10-06-ga-upstream-upgrade-1b6442f-to-f308ee7.md)
 
 New in the `1b6442f` -> `f308ee7` range:
@@ -63,7 +63,7 @@ New in the `1b6442f` -> `f308ee7` range:
   rewrite existing entries (merge, compress), not only add the new fact.
   Also new: "不得将模型推测或建议记作用户要求", "记忆整理仅是内部收尾；
   完成或跳过后，仍须向用户报告原任务结果", and `get_global_memory()` now
-  comes before the instructions instead of after. Galley coupling: none
+  comes before the instructions instead of after. Sirius coupling: none
   in code. The GUI callout reads the call's arguments only
   (`gui/src/components/conversation/ToolCallout.tsx`), and the tool's
   `[Info] Start distilling…` line is unchanged. Rule 1 reading: the
@@ -79,7 +79,7 @@ New in the `1b6442f` -> `f308ee7` range:
   restoring "最小局部修改". Not taken now: upstream behavior is the
   default, and no loss has been seen.
 - `llmcore.py` — Claude-CLI `default_ua` / `native_ua` `2.1.251 →
-  2.1.280` (`f308ee7`). Galley's managed model config does not set
+  2.1.280` (`f308ee7`). Sirius's managed model config does not set
   `user_agent`, so managed native-Claude sessions send the new string.
   Core's connection probe (`core/src/managed_model_probe.rs`) sends its own
   `claude-cli/2.1.113`, unchanged since 2026-05-25 through three upstream
@@ -87,7 +87,7 @@ New in the `1b6442f` -> `f308ee7` range:
   sync surface, noted only.
 - `agentmain.py` — reflect mode: a reflect script's module-level `LLM`
   name picks the backend before each trigger (`c913871`). Inside
-  `if __name__ == '__main__':`, and Galley starts `--reflect` in neither
+  `if __name__ == '__main__':`, and Sirius starts `--reflect` in neither
   mode (see the 2026-10-01 GA-scheduler devlog). Inert.
 - `frontends/hub.py` — `inject` op (`intervene` / `keyinfo` mid-run
   steering, written to `agent.intervene` / `agent.extrakeyinfo`, which
@@ -108,7 +108,7 @@ New in the `1b6442f` -> `f308ee7` range:
 - `frontends/stapp.py` (unbounded Streamlit WS send queue, long-answer
   folding), `frontends/tuiapp_v2.py` (upstream TUI rendering / history
   preview, `e86ca72`), README + `assets/images/wechat_group22.jpg`
-  (WeChat group 23 QR). Inert on Galley's path.
+  (WeChat group 23 QR). Inert on Sirius's path.
 
 Carried forward from the `efb3bc6` -> `1b6442f` range (2026-09-18):
 
@@ -121,21 +121,21 @@ Carried forward from the `efb3bc6` -> `1b6442f` range (2026-09-18):
   `pyproject.toml` had **zero diff** (`[project.dependencies]` unchanged →
   `GA_DEPS` untouched). The rest is upstream's hub / p2p relay line
   (`frontends/hub*.py`, `p2p_ws_client.py`, `conductor.py`) and three
-  `memory/` seed files — none on Galley's path.
+  `memory/` seed files — none on Sirius's path.
 - Result: no bridge protocol or dependency break. Engine delta is
-  Galley-positive again (abort now wakes a `recv()` that is still waiting
+  Sirius-positive again (abort now wakes a `recv()` that is still waiting
   for response headers) plus one default-constant nudge (`context_win`
   35000 → 38000) whose only observable effect is a ~8% tool-output-limit
   shrink, same inversion as last time (details below). Patch-stack rebase
   had **two trivial conflicts** (`0006` / `ga.py` and `0007` /
-  `llmcore.py`, each an upstream one-line edit adjacent to a Galley
+  `llmcore.py`, each an upstream one-line edit adjacent to a Sirius
   insertion — composed both sides, see
   [patch manifest](../managed-ga/patches/manifest.md)); seven more patches
   (`0001`, `0002`, `0003`, `0008`, `0016`, `0017`, `0021`, `0022`) drifted
   purely positionally.
 - Standing guard re-run: `grep -rn "hub.connect" managed-ga/code/` still
   shows only `agentmain.py --reflect`, `hub.py` itself and `stapp.py` —
-  none on Galley's path.
+  none on Sirius's path.
 - Devlog: [GA upstream upgrade efb3bc6 -> 1b6442f](./devlog/2026-09-18-ga-upstream-upgrade-efb3bc6-to-1b6442f.md)
 
 New in the `efb3bc6` -> `1b6442f` range:
@@ -148,7 +148,7 @@ New in the `efb3bc6` -> `1b6442f` range:
   `agentmain.abort()` looks the socket up there instead of walking
   `active_response.raw` (which only exists once headers have arrived).
   Still wrapped in the broad `try/except`, so a session with no in-flight
-  request is a no-op. **Galley-positive**: Force Stop during a slow
+  request is a no-op. **Sirius-positive**: Force Stop during a slow
   prefill / a relay that has not answered yet now tears the connection
   down instead of waiting for the read timeout. **Correction
   (2026-09-30)**: on macOS that held only some of the time — the
@@ -168,11 +168,11 @@ New in the `efb3bc6` -> `1b6442f` range:
 - `llmcore.py` — **TTFT counts hidden thinking** (upstream `0fd024b`):
   `r.iter_lines` is wrapped so `STATS['t_ttft']` is stamped on the first
   SSE line rather than the first visible chunk. Upstream's own metric,
-  Galley does not read `STATS`. Inert.
+  Sirius does not read `STATS`. Inert.
 - `llmcore.py` — **context defaults nudged** (`0fd024b`):
   `default_context_win` `35000 → 38000`, `default_cut_msg_interval`
   `7 → 8`. This is the line `0007` conflicted on, again. Same analysis as
-  the `30000 → 35000` bump below: Galley pins `context_win = 90000`, so
+  the `30000 → 35000` bump below: Sirius pins `context_win = 90000`, so
   the trim cap stays 270000 chars; what moves is `maxlen_multiplier`
   (`90000/35000*0.75 = 1.93` → `90000/38000*0.75 = 1.78`, −8%), so the
   tool-output limits shrink again: `code_run` 19285 → 17763, `file_read`
@@ -181,18 +181,18 @@ New in the `efb3bc6` -> `1b6442f` range:
   `int(7*1.93)=13` → `int(8*1.78)=14`. Watch for `...[Truncated]...`
   slightly sooner; nothing else changes.
 - `llmcore.py` — Claude-CLI `default_ua` / `native_ua` bumped `2.1.152 →
-  2.1.251` (`71cf559`). Galley's managed model config does not set
+  2.1.251` (`71cf559`). Sirius's managed model config does not set
   `user_agent`, so managed native-Claude sessions pick the new string up.
 - `ga.py` + `TMWebDriver.py` — `switch_tab_id` / `default_session_id`
   coerced with `str()` (`71cf559`), fixing a numeric tab id from the
   model failing the extension's session lookup. `0006`'s
   `browser_control_empty_msg()` line sits directly above the `ga.py`
-  edit (the trivial conflict). Galley-positive for the browser-control
+  edit (the trivial conflict). Sirius-positive for the browser-control
   path.
 - `ga.py` — `remember` tool prompt now also says "only after the task
   succeeded or reached a checkpoint" (`1b6442f`); `assets/insight_fixed_
   structure*.txt` constitution rule 3 drops "3 failures → ask for help"
-  as duplicated in RULES. Prompt-only; Galley does not patch either.
+  as duplicated in RULES. Prompt-only; Sirius does not patch either.
 - `memory/` seed: `subagent.md` loses its 26-line "subagent 内部
   plan_mode" section (`71cf559`); `vision_sop.md` flips the documented
   default backend to `openai` (`96be945`); `ganet_pc_setup_sop.md` adds
@@ -201,13 +201,13 @@ New in the `efb3bc6` -> `1b6442f` range:
   installs get these.
 - `frontends/wechatapp.py` — conductor poll passes `mark_read=false`
   (`7fa5fa4`, the WeChat polling fix flagged at `v0.5.0`). Only reachable
-  in upstream's `conductor` mode; Galley pins `WECHAT_MANAGED_MODE =
+  in upstream's `conductor` mode; Sirius pins `WECHAT_MANAGED_MODE =
   "agent"` (`runner/managed_im_supervisor.py`), so inert. `0004` did not
   drift.
 - `frontends/hub.py` / `hub.html` / `hub_p2p.py` / `p2p_ws_client.py` /
   `conductor.py` — relay LLM-switch op, reconnect backoff with jitter,
   fast-fail ping. No new writes under `memory/`, `sop/`, `skills/`,
-  `temp/` or `model_responses/` (grepped). Not on Galley's path.
+  `temp/` or `model_responses/` (grepped). Not on Sirius's path.
 
 New in the `30b24ad` -> `efb3bc6` range:
 
@@ -216,33 +216,33 @@ New in the `30b24ad` -> `efb3bc6` range:
   0.2s-granularity loop polling `sess.should_stop()`, each attempt starts
   with a stop check, and the chunk loop checks stop before every `next()`.
   Previously a user stop during a retry-backoff window (up to 30s, or a
-  server `Retry-After`) waited the sleep out. **Galley-positive**: managed
+  server `Retry-After`) waited the sleep out. **Sirius-positive**: managed
   sessions abort faster during provider flakiness; directly relevant to
   the deferred "Goal 停止立即 abort" item's responsiveness half. `0007`'s
   codex insertions in the same function rebased clean.
 - `llmcore.py` — **runtime stream metrics** (upstream `13eef20` /
   `3327a6c`): `STATS` gains `t_start` / `t_ttft` / `t_end` / `tps`
   (decode TPS computed at stream end). Additive to upstream's `STATS`
-  dict, which Galley does not read. Inert.
+  dict, which Sirius does not read. Inert.
 - `llmcore.py` — **`trim_messages_history` made linear** (upstream
   `0c235a8`): the drop-from-front loop precomputes per-message costs
   instead of re-serializing the whole tail per iteration. Same trim
   semantics and history shape (drops to the same target, still sanitizes
-  the leading user message), so Galley's restore-time history injection is
+  the leading user message), so Sirius's restore-time history injection is
   unaffected; long-session trim just stops being quadratic.
 - `agentmain.py` — **`abort()` force-wakes a blocked stream `recv()`**
   (upstream `3d62523`): reaches through the live response to the
   underlying socket and calls `shutdown()` + CPython-internal
   `_real_close()` (upstream verified `shutdown`/`close` alone do not wake
   a blocked `recv` on Windows). Wrapped in a broad `try/except`.
-  **Galley-positive**: abort during a hung stream actually tears it down;
+  **Sirius-positive**: abort during a hung stream actually tears it down;
   pairs with the `_stream_with_retry` stop checks above. Patch `0001`'s
   `agentmain.py` hunks sit elsewhere and drifted +11 lines.
 - `frontends/cost_tracker.py` — **per-call token ledger**
   (`temp/token_ledger.jsonl`, 10MB compaction, legacy-JSON migration) for
-  upstream's Desktop 2.0 `/token-history`. **Inert on Galley's path by
+  upstream's Desktop 2.0 `/token-history`. **Inert on Sirius's path by
   construction**: `_append_ledger` no-ops while `init_ledger` has not been
-  called, and only upstream's desktop bridge calls it — Galley's
+  called, and only upstream's desktop bridge calls it — Sirius's
   `workbench_bridge` installs the in-memory tracker only. Rule-4 note:
   were it ever activated, the ledger writes under the state root's `temp/`
   (engine-internal runtime state per the 2026-08-13 interpretation). This
@@ -252,21 +252,21 @@ New in the `30b24ad` -> `efb3bc6` range:
   but a different spawn site (`_start_conductor`); `0020`'s removal
   condition is unmet and `0004` rebased with +4 positional drift.
   Correction (2026-09-08): this audit and the 2026-08-03 one both claimed
-  Galley never reaches `_start_conductor`. Wrong — upstream `a1f7368`
+  Sirius never reaches `_start_conductor`. Wrong — upstream `a1f7368`
   (2026-07-25, in the baseline since 08-03) defaults `wechatapp._MODE` to
   `"conductor"`, so every managed WeChat message was forwarded into a
   detached `conductor.py` child that has no managed mykey loader and no
-  Galley prompt, and never replied. The supervisor now pins `_MODE = "agent"`
+  Sirius prompt, and never replied. The supervisor now pins `_MODE = "agent"`
   and refuses `/switch`; see
   [the devlog](./devlog/2026-09-08-wechat-conductor-mode-dead-path.md).
   Audit rule going forward: a frontend's module-level defaults are part of
-  Galley's path whenever the supervisor imports that module.
+  Sirius's path whenever the supervisor imports that module.
 - `frontends/desktop*` / `frontends/tests/` / release-qualification
   tooling — upstream Desktop 2.0 v0.2.x line: compiled React dist,
   Tauri shell (`src-tauri/lib.rs` +3.8k), bridge growth
   (`desktop_bridge.py` +1411), `desktop_settings.py`, ~5k lines of
   upstream tests and platform qualification scripts. Vendored into the
-  payload as inert upstream code; not on any Galley path.
+  payload as inert upstream code; not on any Sirius path.
 - `memory/ganet_pc_setup_sop.md` — new PC device-link SOP for upstream's
   ganet/hub line (+207). Seeded missing-only into managed state like every
   `memory/` doc; the hub product-direction signal from earlier ranges
@@ -275,7 +275,7 @@ New in the `30b24ad` -> `efb3bc6` range:
   related tweaks. Inert.
 - `assets/sys_prompt.txt` / `sys_prompt_en.txt` — the `<summary>` mandate
   tightened: now asked for at the **head** of the reply text and under
-  ~30 words/tokens. Galley's couplings (`ga.py` summary extraction, the
+  ~30 words/tokens. Sirius's couplings (`ga.py` summary extraction, the
   bridge's tag strip) are position- and length-agnostic; net effect is
   shorter sidebar recaps. Prompt tuning, benign.
 
@@ -309,7 +309,7 @@ New in the `f06d550` -> `30b24ad` range:
   `{"edits": [{"type": "clear_thinking_20251015", "keep": "all"}]}`; that
   line is disabled, while `context-management-2025-06-27` stays in the
   `anthropic-beta` header. Upstream gave no reason in the commit message.
-  Payload-only change with no Galley coupling: patches `0016` (native
+  Payload-only change with no Sirius coupling: patches `0016` (native
   thinking tags) and `0017` (usage accounting) both read the SSE stream in
   `_parse_claude_sse`, not the request body. **The one item in this range
   worth watching in dogfood** — native-Claude sessions no longer ask the
@@ -321,7 +321,7 @@ New in the `f06d550` -> `30b24ad` range:
   behavior) / `x-api-key` / `bearer`. It exists for relays that speak the
   Anthropic `/v1/messages` shape but issue non-`sk-ant-` keys and only
   accept `x-api-key`, where `auto` sends `Bearer` and gets a 401.
-  **Already reachable from Galley with no runner change**:
+  **Already reachable from Sirius with no runner change**:
   `managed_runtime.managed_model_config_from_env` does `cfg.update(advanced)`,
   so anything in a model's `advancedOptions` passes through verbatim. The
   Settings -> Models advanced panel edits a curated field set that does not
@@ -335,12 +335,12 @@ New in the `f06d550` -> `30b24ad` range:
   `!!!Error: HTTP 4xx: {body}` already fell through before this commit.
   Net effect is consistency — a short hard failure now surfaces its error
   text on the first try instead of burning `_retry_or_exit`'s three
-  regenerations first. Galley's model probe is unaffected: `probe.rs`
+  regenerations first. Sirius's model probe is unaffected: `probe.rs`
   calls `backend.raw_ask` directly and never enters `do_no_tool`.
 - `frontends/hub.py` — `put` / `api_put` reject non-string `text` with
-  `{'code': 'badop'}` (upstream `3f39e2b`). Inert on Galley's path; the
+  `{'code': 'badop'}` (upstream `3f39e2b`). Inert on Sirius's path; the
   standing `grep -rn "hub.connect" managed-ga/code/` guard still shows
-  only `agentmain.py --reflect` and `stapp.py`, neither of which Galley
+  only `agentmain.py --reflect` and `stapp.py`, neither of which Sirius
   runs.
 - `frontends/stapp.py` + `pyproject.toml` — Streamlit fragment / rerun
   fixes, with the `ui` extra's floor raised `streamlit>=1.28` ->
@@ -379,7 +379,7 @@ New in the `308153b` -> `f06d550` range:
   `(content.endswith('</summary>') and len(content) < 100)`. Upstream's
   own `sys_prompt` asks the model to emit `<summary>`, so any final
   answer that legitimately *ended* with its summary block was being
-  classified as a truncated stream and force-regenerated. Galley-positive
+  classified as a truncated stream and force-regenerated. Sirius-positive
   and observable in managed mode: fewer spurious regenerations on final
   answers. This supersedes the carried-forward `do_no_tool` note below.
 - `ga.py` — `turn_end_callback` unified its summary extraction:
@@ -390,14 +390,14 @@ New in the `308153b` -> `f06d550` range:
   firing on every summary-less turn.
 
   **Coupling point, benign but worth knowing.** `ga.py:599` dispatches
-  turn-end hooks as `hook(locals())`, so Galley's
+  turn-end hooks as `hook(locals())`, so Sirius's
   `workbench_bridge._on_turn_end` reads the callback's *local variable
   table* — and `summary` is now bound inside `if raw:`. When a turn's
   reply carries no text outside code fences / thinking (common on native
   tool-use backends, where the model goes straight to a `tool_use`
   block), the name never exists and `ctx.get("summary")` returns `None`
   where it used to return a synthesized `"code_run, args: {...}"` recap.
-  Galley already absorbs this: `bump_session_after_turn_db` skips the
+  Sirius already absorbs this: `bump_session_after_turn_db` skips the
   `summary` column on an empty value specifically so the sidebar row does
   not blank out mid-conversation, and `session.summary` is the only
   consumer. Net effect is a *better* row (the previous real recap is kept
@@ -421,7 +421,7 @@ New in the `308153b` -> `f06d550` range:
   `disconnected` broadcast from a new `setStatus`). Those are two of the
   three defects `0015` cited on 2026-07-20 when it removed the badge
   outright. Direction verified by `git log -S`: upstream-authored, ~3.5
-  weeks after Galley's patch, with no shared code — convergence, not
+  weeks after Sirius's patch, with no shared code — convergence, not
   adoption in either direction. `0015`'s removal condition ("upstream
   drops its in-page indicator and ships an equivalent truthful toolbar
   status") is still **not** met — the badge is in-page, and `0015` also
@@ -431,16 +431,16 @@ New in the `308153b` -> `f06d550` range:
 - `frontends/continue_cmd.py` — `_derive_hist_info` mirrored the same
   `ga.py` summary rule (skip empty, `<summary>` first else full text).
   Patch-stack file (`0019` territory is `chatapp_common.py` / `fsapp.py`,
-  not this), inert on Galley's path — Galley does not run `continue_cmd`.
+  not this), inert on Sirius's path — Sirius does not run `continue_cmd`.
 - `frontends/p2p_ws_client.py` / `hub_p2p.py` — P2P transport hardening
   (rebuild the socket after signaling loss, keep the relay available
-  during a direct upgrade). Still inert on Galley's path and still the
+  during a direct upgrade). Still inert on Sirius's path and still the
   standing product-direction signal recorded in the `308153b` range
   below; the `grep -rn "hub.connect" managed-ga/code/` guard remains the
   cheap defense.
 - `frontends/conductor.py` (`conductor.html`) — raw HTML is escaped
   before `marked` renders it, closing a stored-XSS hole in upstream's own
-  frontend. Inert on Galley's path.
+  frontend. Inert on Sirius's path.
 - `assets/global_mem_insight_template*.txt` — RULES text softened
   (drops the `es`-mandatory file search, the duckduckgo ban, the `win32gui`
   specificity, and the "Git 完整闭环" clause). Regenerated into the state
@@ -452,7 +452,7 @@ Carried forward from the `d8d90ee` -> `308153b` range (2026-08-10):
   (tree `d457b6e8b02c7895504c888da5e7ee064fb43f1a`)
 - Delta (`d8d90ee..308153b` = 15 commits): 20 files, ~1661 insertions /
   ~305 deletions. Roughly 90% of the diff is upstream's own frontends and is
-  inert on Galley's path: the new P2P stack (`frontends/p2p_ws_client.py`
+  inert on Sirius's path: the new P2P stack (`frontends/p2p_ws_client.py`
   +1045, `hub_p2p.py` +103), hub iteration (`hub.py` +103, `hub.html`),
   `stapp.py` (297), `desktop_pet_v2.pyw`, the community desktop app
   (`frontends/desktop/**`), and the TUI trio. Engine-core delta is only
@@ -484,8 +484,8 @@ New in the `d8d90ee` -> `308153b` range:
   `trim_messages_history`'s `cut_msg_interval` fallback `5 → 7`. This is the
   line `0007` conflicted on.
 
-  **Trimming does not change for Galley, and the real effect runs the other
-  way.** The trim budget is `cap = sess.context_win * 3`, and Galley sets
+  **Trimming does not change for Sirius, and the real effect runs the other
+  way.** The trim budget is `cap = sess.context_win * 3`, and Sirius sets
   `context_win` explicitly (`MANAGED_MODEL_DEFAULT_CONTEXT_WIN = 90_000`), so
   the cap stays 270000 chars regardless of what upstream's default is. What
   moves is `maxlen_multiplier`, which takes `default_context_win` as its
@@ -514,16 +514,16 @@ New in the `d8d90ee` -> `308153b` range:
   reading `a1e470b`; `0017` stays.
 - `agentmain.py` — `hub.connect()` wired into the `--reflect` branch, so a
   reflect script becomes an addressable hub peer accepting `put_task`. **Inert
-  on Galley's path and structurally unreachable**: the call sits inside
-  `if __name__ == '__main__':`, and Galley imports `agentmain` as a module
+  on Sirius's path and structurally unreachable**: the call sits inside
+  `if __name__ == '__main__':`, and Sirius imports `agentmain` as a module
   (`runner/workbench_bridge.py:638`) rather than executing it. Worth a guard at
   the next upgrade — see the hub note below.
 - `ga.py` — prompt-tag renames only: `[System]` → `[ERROR]` on the three
   `_retry_or_exit` strings, `[SYSTEM]` → `[TIPS]` on the summary reminder, and
-  the turn-13 / turn-31 checkpoint nudges → `[DANGER]`. Galley greps none of
+  the turn-13 / turn-31 checkpoint nudges → `[DANGER]`. Sirius greps none of
   these strings (verified); pure prompt tuning.
 - `assets/tools_schema.json` — `code_run`'s `script` description simplified to
-  `"script"`. Inert: Galley reads `assets/tool_usable_history.json`, not this
+  `"script"`. Inert: Sirius reads `assets/tool_usable_history.json`, not this
   file.
 - `memory/memory_management_sop.md` — L3 guidance now says not to store
   project-specific facts. Regenerated into the state seed, missing-only, so
@@ -535,10 +535,10 @@ New in the `d8d90ee` -> `308153b` range:
   (falling back to an encrypted relay at a hard-coded third-party signal
   server). Plus incremental polling (`since=` skeleton delta, `nt` rewind
   marker, `seg ?off` tail fetch, `psig` peer-list delta) to cut relay traffic.
-  All inert on Galley's path — TCP/HTTP/outbound tunnels are outside Rule 2 —
+  All inert on Sirius's path — TCP/HTTP/outbound tunnels are outside Rule 2 —
   but this is now a standing product-direction signal, not a curiosity: hub is
   a federated peer bus with `put`/`abort` on any attached agent, which would
-  bypass Core's audit and confirmation gates if a Galley session ever attached
+  bypass Core's audit and confirmation gates if a Sirius session ever attached
   to it. The isolation today is structural but incidental; a `grep -rn
   "hub.connect" managed-ga/code/` guard at each upgrade is the cheap defense.
 
@@ -581,11 +581,11 @@ Detail for that range:
   `content_block_stop`; since 2026-09-23 it streams the reasoning live inside
   the tag and also tags chat_completions `reasoning_content`). See
   [the devlog](./devlog/2026-08-03-ga-upstream-upgrade-4086d5c-to-d8d90ee.md)
-  for the full chain. Short version: the `<thinking>` tags Galley strips are a
+  for the full chain. Short version: the `<thinking>` tags Sirius strips are a
   *prompted convention* (GA's system prompt at `llmcore.py:894` asks the model
   to wrap its reasoning in them, and it arrives as ordinary `text_delta`),
   which is a different channel from the Anthropic API's native thinking blocks
-  that arrive as `thinking_delta`. Galley's
+  that arrive as `thinking_delta`. Sirius's
   `core/src/commands/managed_model.rs` ships `"thinking_type": "adaptive"` as
   the Anthropic-protocol default; GA's `_apply_claude_thinking` sends any
   non-`enabled` value straight through, so thinking is requested on every
@@ -597,9 +597,9 @@ Detail for that range:
 - `llmcore.py` — `_fix_messages` no longer inserts a `{"type":"text","text":"\n"}`
   separator when merging same-role messages, and now drops empty text blocks
   (substituting `"."` when a message would end up empty) to avoid HTTP 400.
-  Relevant to Galley's history injection on restore.
+  Relevant to Sirius's history injection on restore.
 - `llmcore.py` — new module-level `STATS` dict feeding upstream `stapp`
-  runtime stats; additive, unused by Galley. `reasoning_effort: 'max'` now
+  runtime stats; additive, unused by Sirius. `reasoning_effort: 'max'` now
   maps to Claude `output_config.effort` alongside `xhigh`.
 - `agentmain.py` — `abort()` reaches into `llmclient.backend._sessions` to set
   `should_stop` and close the live response. Guarded by
@@ -607,7 +607,7 @@ Detail for that range:
   initial state is not reachable here. New `all_outputs` accumulator (input +
   outputs per turn, capped 10000 → trimmed to 5000) and `_current_queue` let a
   refreshed upstream UI re-attach to a live task; both are memory growth in
-  Galley's long-lived per-session child processes.
+  Sirius's long-lived per-session child processes.
 - `ga.py` — `code_run` refuses `timeout > 600` with a message telling the model
   to background long work; `file_patch` error strings changed from Chinese to
   English.
@@ -617,7 +617,7 @@ Detail for that range:
   (First change to this file since the `5257dec` baseline.)
 - `frontends/hub.py` + `hub.html` (new) — upstream WS peer hub: multiple
   frontends attach to one agent with a shared composer, busy-reject and abort;
-  `stapp` adopts hub tasks as real bubbles. Inert on Galley's path (WS/TCP is
+  `stapp` adopts hub tasks as real bubbles. Inert on Sirius's path (WS/TCP is
   outside Rule 2) but a product-direction signal worth tracking.
 
 Carried forward from the `8a75b39` -> `4086d5c` range (2026-07-23):
@@ -639,14 +639,14 @@ Carried forward from the `8a75b39` -> `4086d5c` range (2026-07-23):
   `assets/tools_schema.json` (`related_sop` param removed,
   `start_long_term_update` refused before turn 10). The rest is upstream
   frontends (`stapp.py`, `conductor.*`, `desktop/`) and `ga_install.ps1`,
-  all inert on Galley's path, plus a one-line `tmwebdriver_sop.md` login-flow
+  all inert on Sirius's path, plus a one-line `tmwebdriver_sop.md` login-flow
   edit.
 - Result: no bridge protocol or dependency break; `agent_loop.py` and
   `pyproject.toml` did not change at all. One real compat point:
   `get_llm_name()` dropped the `Session` suffix from the class segment
   (`NativeClaudeSession/x` → `NativeClaude/x`), which broke
   `_initial_llm_index`'s exact-match restore of persisted LLM names —
-  Galley now normalizes both sides (strip `Session`) so names persisted by
+  Sirius now normalizes both sides (strip `Session`) so names persisted by
   either GA generation keep resolving in both managed and attach modes.
   Patch-stack rebase had one real conflict (`0001` `agentmain.py`: upstream's
   `self.llmclient = None` on the patched `log_path` line — both kept).
@@ -675,7 +675,7 @@ Detail for that range:
   (`assets/tmwd_cdp_bridge/`) did not change in this range.
 - `frontends/stapp.py` / `conductor.*` / `desktop/`, `assets/ga_install.ps1`:
   portal/desktop UX and mainland-China no-Git install — all inert on
-  Galley's path.
+  Sirius's path.
 
 Baseline history note (2026-07-23): upstream rewrote `main` history once
 (force push). If a recorded SHA stops resolving, diff by tree equivalence
@@ -692,15 +692,15 @@ against pre-rewrite SHAs; equivalent new-history tip `8a75b39`):
   `llmcore.py` trim factor) plus the legacy CDP DOM bridge removal; the rest
   is `memory/` + insight templates (plan-mode deprecation), the tmwebdriver
   extension, and upstream frontends (`conductor.py`, `stapp.py`,
-  `frontends/desktop*`) that are inert on Galley's path.
+  `frontends/desktop*`) that are inert on Sirius's path.
 - Result: no external bridge protocol or dependency break; `agent_loop.py`,
   `ga.py`, and `pyproject.toml` did not change at all. Headline change is
   **upstream formally deprecating plan mode** (`plan_sop.md` gains a
   deprecation banner: do not enter plan mode, file will be deleted; replacement
-  routing is ultraplan / project_mode / direct execution) — Galley removed its
+  routing is ultraplan / project_mode / direct execution) — Sirius removed its
   plan-mode visibility chain in the same change set. Managed runtime also
   picked up: unique long-prompt temp filenames under concurrency
-  (`pid`+`nanos` — directly relevant to Galley's multi-session use),
+  (`pid`+`nanos` — directly relevant to Sirius's multi-session use),
   tmwebdriver HTTP-origin guard + legacy DOM bridge removal, a more
   aggressive context-trim factor (`maxlen_multiplier` 0.85 → 0.75), and
   `project_mode_sop` indexed in the L1 templates. Patch-stack rebase had two
@@ -717,10 +717,10 @@ New in the `5257dec` -> `1d3c1a09` range:
   `project_mode_sop` joined the L1 template index. The `ga.py` plan-mode
   machinery (`enter_plan_mode`, `in_plan_mode` stash, 📌 step injection,
   `frontends/plan_state.py`) is still present upstream but has lost its only
-  trigger source for newly seeded state. Galley's plan-visibility chain
+  trigger source for newly seeded state. Sirius's plan-visibility chain
   (`plan_watch.py` → `plan_update` IPC → PlanContextBar) was removed with
-  this upgrade; no Galley code couples to plan state anymore, so upstream
-  deleting the machinery later requires no Galley action. Existing seeded
+  this upgrade; no Sirius code couples to plan state anymore, so upstream
+  deleting the machinery later requires no Sirius action. Existing seeded
   user state keeps the old SOP (missing-only seed copy) — residual triggers
   are possible but rare, and now simply render as ordinary turns.
 - `agentmain.py`: long-prompt temp filename is now
@@ -737,7 +737,7 @@ New in the `5257dec` -> `1d3c1a09` range:
   `0006`/`0015` rebased over it (both deletions kept in `content.js`).
 - `frontends/conductor.py` / `stapp.py` / `frontends/desktop*`: conductor now
   notifies on user chat messages; stapp/desktop UX tweaks. All inert on
-  Galley's path (Galley does not bridge these frontends).
+  Sirius's path (Sirius does not bridge these frontends).
 
 Carried forward from earlier ranges (unchanged this range, still describes
 the current surface — `ga.py` items below were last touched in `1e89c3e` ->
@@ -750,7 +750,7 @@ the current surface — `ga.py` items below were last touched in `1e89c3e` ->
   incomplete-response check catches `content.endswith('</summary>')` — as of
   `f06d550` only when the whole reply is under 100 chars, see the current
   range above. Internal to the handler's response handling, not the dispatch
-  signature or Galley's approval gate. Init signature and import path
+  signature or Sirius's approval gate. Init signature and import path
   unchanged.
 - `llmcore.py`: `NativeClaudeSession.ask()` carries the three Anthropic beta
   headers (`thinking-token-count-2026-05-13`, `mid-conversation-system-2026-04-07`,
@@ -760,7 +760,7 @@ the current surface — `ga.py` items below were last touched in `1e89c3e` ->
   (action-as-cognition, autonomous-closure, completion-in-reality,
   deliver-on-block) are unchanged.
 
-- `ga.py`: upstream sets `stdin=subprocess.DEVNULL` in `code_run` (Galley's
+- `ga.py`: upstream sets `stdin=subprocess.DEVNULL` in `code_run` (Sirius's
   `0005` patch verbatim → removed). `file_write` / `file_patch` preserve the
   target file's existing newline style. Tool handlers use `_arg` type coercion
   and scale output limits via the additive `GenericAgent.get_ctx_multiplier()`.
@@ -768,16 +768,16 @@ the current surface — `ga.py` items below were last touched in `1e89c3e` ->
   `maxlen_multiplier` derived from `context_win`. `MixinSession` is a routed
   facade: `history` is facade-owned state (still plain get/set — GaSession
   semantics preserved; the class stays outside the validated restore set), but
-  its `__setattr__` **raises** on node-specific attributes. Galley's managed
+  its `__setattr__` **raises** on node-specific attributes. Sirius's managed
   model config never emits mixin configs, so `install_managed_prompt_profile`'s
   `extra_sys_prompt` write is unaffected; revisit if managed mode ever grows
   channel-group models.
 - `plugins/project_mode.py` + `memory/project_mode_sop.md`: upstream replaced
   the pid-anchor files with the `_ga_project_mode_name` agent attribute — the
-  seam its TUI introduced in June (PR #607) and Galley already sets in
+  seam its TUI introduced in June (PR #607) and Sirius already sets in
   `runner/ga_session.py::set_project_mode` (`ga.py` gained
   `handler.enter_project_mode()` writing the same attribute).
-  `_ga_project_mode_workspace_path` remains Galley-only. `0001`'s project-mode
+  `_ga_project_mode_workspace_path` remains Sirius-only. `0001`'s project-mode
   hunk shrank to the `GALLEY_GA_STATE_ROOT` temp redirect.
 - `memory/`: `verify_sop.md` renamed to `deliverable_audit_sop.md` (plus
   `plan_sop.md` reference updates). The state seed regenerates from upstream,
@@ -788,7 +788,7 @@ the current surface — `ga.py` items below were last touched in `1e89c3e` ->
 - `mykey_template.py`: comment/doc updates only — no key renames; the managed
   model config generator is unaffected.
 - `frontends/desktop/` and packaging CI: upstream community desktop app,
-  vendored into the payload as inert upstream code; not on any Galley path.
+  vendored into the payload as inert upstream code; not on any Sirius path.
 - `pyproject.toml`: no dependency diff in this range; bundled Python
   dependencies did not need changes.
 
@@ -798,7 +798,7 @@ When auditing a GenericAgent upgrade, focus on these surfaces:
 
 1. `BaseHandler.dispatch` signature and generator protocol
 2. Whether `BaseHandler.dispatch` calls callbacks or `plugins.hooks`
-3. Galley's `WorkbenchHandler.dispatch` wrapper around `super()`: turn-signal
+3. Sirius's `WorkbenchHandler.dispatch` wrapper around `super()`: turn-signal
    synthesis and `tool_num` forwarding only (the pre-dispatch approval gate
    was removed 2026-10-05; tools always run directly)
 4. `BaseHandler.turn_end_callback`
@@ -898,7 +898,7 @@ When auditing a GenericAgent upgrade, focus on these surfaces:
     completion reporter (`runner/im_reporter.py` `_deliver`) also reads
     `done` off `put_task`'s queue.
 16. The single-agent IM channels' restart continuity (Feishu, Telegram,
-    WeChat; 2026-09-30, `.scratch/im-restart-continuity/`): Galley-owned
+    WeChat; 2026-09-30, `.scratch/im-restart-continuity/`): Sirius-owned
     code in `runner/im_resume.py`, wired by
     `runner/managed_im_supervisor.py`, no managed patch. It rests on the
     same engine-log contract as 15 (f) (`agent.log_path` and its
@@ -940,7 +940,7 @@ When auditing a GenericAgent upgrade, focus on these surfaces:
     without that piece, so nothing but the restart checks in Step 8 catch
     it; (d) upstream's IM `/new` (`reset_conversation`) and `/continue N`
     (`handle_frontend_command`) still not retargeting `agent.log_path`:
-    Galley moves the log after them (`begin_fresh_session` /
+    Sirius moves the log after them (`begin_fresh_session` /
     `continue_copy`, as `0026` does); drop those two wrappers once
     upstream retargets.
 17. How a run ends when nothing reports an exit (2026-10-01, galley#29;
@@ -949,7 +949,7 @@ When auditing a GenericAgent upgrade, focus on these surfaces:
     in-loop `turn_end_callback` is the last one: the post-loop callback
     is guarded by `if exit_reason:` (`agent_loop.py:104`) and the
     `MAX_TURNS_EXCEEDED` the generator returns is dropped by
-    `agentmain.run()`'s `for chunk in gen:`. Galley relies on two things:
+    `agentmain.run()`'s `for chunk in gen:`. Sirius relies on two things:
     (a) `runner/workbench_bridge.py::_on_turn_end` reads
     `ctx["self"].max_turns` read-only (the handler attribute
     `agent_runner_loop` sets, lowered mid-run by `enter_plan_mode`) and
@@ -981,10 +981,10 @@ When auditing a GenericAgent upgrade, focus on these surfaces:
     green); known gap outside this item: Core strips a trailing `/models` /
     `/responses` / `/messages` before joining, the engine does not.
 
-Galley may read GenericAgent public APIs and stable in-memory objects. Galley
+Sirius may read GenericAgent public APIs and stable in-memory objects. Sirius
 must not write GenericAgent source, memory, venv, PATH, or runtime state.
 
-### Where each coupling lives in Galley (audit entry points)
+### Where each coupling lives in Sirius (audit entry points)
 
 Since 2026-07-11 the agent-object couplings have a single code home —
 start the audit there instead of grepping the bridge:
@@ -1037,14 +1037,14 @@ start the audit there instead of grepping the bridge:
 
 GA *public* API usage (items 8, plus `next_llm` / `verbose` / `inc_out`
 / `put_task`) is deliberately not wrapped — verify against upstream
-changelog, not a Galley file.
+changelog, not a Sirius file.
 
 ## Upgrade Triggers
 
 Upgrade is event-driven, not calendar-driven.
 
-- Before a Galley minor or patch release, normally audit and bump the baseline.
-- If users report that a new GenericAgent behavior does not work in Galley,
+- Before a Sirius minor or patch release, normally audit and bump the baseline.
+- If users report that a new GenericAgent behavior does not work in Sirius,
   audit immediately.
 - If upstream ships a critical stability or security fix, audit immediately.
 - If upstream rewrites published history so the recorded baseline SHA is no
@@ -1073,7 +1073,7 @@ git -C /tmp/galley-ga-upgrade status --short
 
 3. Triage the delta shape BEFORE reading any diff. Raw commit counts
    mislead (the 2026-07-15 range was "362 commits" of which ~350 were an
-   upstream frontend merge Galley never touches):
+   upstream frontend merge Sirius never touches):
 
 ```bash
 git -C /tmp/galley-ga-upgrade diff <current_baseline>..<target_sha> --stat
@@ -1135,8 +1135,8 @@ Then inspect the managed patch stack semantically, not just mechanically:
 - Did upstream add new writes to `memory/`, `sop/`, `skills/`, `temp/`, or
   `model_responses/` that bypass `GALLEY_GA_STATE_ROOT`?
 - Did upstream add an official state-root/profile option that should replace a
-  Galley patch?
-- Did upstream rename a key that Galley's managed model config emits?
+  Sirius patch?
+- Did upstream rename a key that Sirius's managed model config emits?
 
 6. Run the compatibility matrix:
 
@@ -1163,13 +1163,13 @@ managed-GA smoke; run `check-bundled-python-managed-ga.sh` again when checking a
 already-generated bundle without rebuilding it. The smoke must verify
 `managed-ga/code`, not `~/Documents/GenericAgent`.
 
-8. Start Galley dev mode and run a real multi-step task in both runtime modes
+8. Start Sirius dev mode and run a real multi-step task in both runtime modes
    when possible:
 
 - External GA: streaming, thinking state, tool dispatch, LLM display.
 - Managed GA: model config injection, streaming, tools, state under app data,
   restart / restore behavior.
-- Managed Discord channel (item 15; quit any installed Galley first, or both
+- Managed Discord channel (item 15; quit any installed Sirius first, or both
   bots answer on the same token): a multi-step request (status message
   edits in place, then only the answer remains under its `-# N 步 · 用时 X`
   line), an ask_user question answered by a button, and `/stop` during a
@@ -1178,7 +1178,7 @@ already-generated bundle without rebuilding it. The smoke must verify
   the already-active channel without `@`: it answers with no activation
   notice and picks up what was said before the restart (item 15 (f)).
 - Managed Telegram channel (item 15; same caveat about an installed
-  Galley): a multi-step request in the private chat (the silent status
+  Sirius): a multi-step request in the private chat (the silent status
   message edits in place, then only the answer remains, under its fold
   header), an ask_user question answered by a button, and `/stop` during a
   long step (the status message freezes into `⏹ 已停止 · …`, and no other
@@ -1223,7 +1223,7 @@ docs/devlog/YYYY-MM-DD-ga-upstream-upgrade-<old>-to-<new>.md
 ```
 
     Origin discipline: any "upstream absorbed / adopted / converged with a
-    Galley capability" claim must be backed by git archaeology first
+    Sirius capability" claim must be backed by git archaeology first
     (`git log -S '<code>' --format='%h %an %ad %s'` in the upstream
     checkout) and the devlog must name the source commit/PR. The
     2026-07-15 upgrade initially recorded the `_ga_project_mode_name`
@@ -1231,12 +1231,12 @@ docs/devlog/YYYY-MM-DD-ga-upstream-upgrade-<old>-to-<new>.md
     corrected it.
 
 12. Keep the upstream upgrade as an independent commit when possible. If the
-    upgrade forces a Galley adapter or packaging guard, include that adapter in
+    upgrade forces a Sirius adapter or packaging guard, include that adapter in
     the same branch and document the product impact.
 
 ## Bundled Python Dependency Audit
 
-Galley releases bundle CPython plus the GenericAgent core runtime dependencies.
+Sirius releases bundle CPython plus the GenericAgent core runtime dependencies.
 Every baseline upgrade must check GenericAgent `pyproject.toml`:
 
 - If `[project.dependencies]` changes, update `scripts/bundle-python.sh`.
@@ -1245,7 +1245,7 @@ Every baseline upgrade must check GenericAgent `pyproject.toml`:
   bundle. Managed GA must not depend on the maintainer's `.venv` or external
   `~/Documents/GenericAgent` checkout.
 - `optional-dependencies` for GenericAgent UI/frontends are not automatically in
-  Galley scope. Galley only bundles frontend deps when a managed product
+  Sirius scope. Sirius only bundles frontend deps when a managed product
   surface owns that frontend.
 
 Current bundled GenericAgent core deps:
@@ -1264,10 +1264,10 @@ Current bundled GenericAgent core deps:
 
 Runtime packaging details live in [desktop runtime](./desktop-runtime.md).
 
-## Things Galley Does Not Do
+## Things Sirius Does Not Do
 
-- Galley does not automatically upgrade a user's GenericAgent checkout.
-- Galley does not prompt users to pull GenericAgent just because upstream moved.
-- Galley does not policy-manage GenericAgent's release cadence.
+- Sirius does not automatically upgrade a user's GenericAgent checkout.
+- Sirius does not prompt users to pull GenericAgent just because upstream moved.
+- Sirius does not policy-manage GenericAgent's release cadence.
 - The Settings GA Version state is informational: aligned / user has upgraded /
   user has older checkout.

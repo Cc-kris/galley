@@ -1,4 +1,4 @@
-# Galley 架构原则 · code-level demo
+# Sirius 架构原则 · code-level demo
 
 > Verification-facing document. For the readable architecture overview, start
 > with [architecture](./architecture.md).
@@ -12,8 +12,8 @@
 
 ## 1. Localhost only
 
-> Galley Core 永远只 listen on AF_UNIX socket / named pipe，不开 TCP，不持有 token。
-> 远程访问通过 Supervisor Agent 在外部传输层完成，**不是 Galley 的责任**。
+> Sirius Core 永远只 listen on AF_UNIX socket / named pipe，不开 TCP，不持有 token。
+> 远程访问通过 Supervisor Agent 在外部传输层完成，**不是 Sirius 的责任**。
 
 ### Code references
 
@@ -48,7 +48,7 @@ grep -rin "jwt\|oauth\|api[_-]key\|bearer" core/src/ | grep -v "//\|test"
 
 ## 2. CLI surface 是公开契约面
 
-> Galley CLI 的 JSON 输出 schema 是 Galley 对 agent 生态的公开承诺。
+> Sirius CLI 的 JSON 输出 schema 是 Sirius 对 agent 生态的公开承诺。
 > schema_version 内 additive-only；breaking 强制 bump；exit code 5 类稳定；error enum stable。
 
 ### Code references
@@ -60,9 +60,9 @@ grep -rin "jwt\|oauth\|api[_-]key\|bearer" core/src/ | grep -v "//\|test"
   - 1 = internal
   - 2 = invalid_args (includes schema mismatch)
   - 3 = not_found
-  - 4 = db_unavailable (Galley Core not running)
+  - 4 = db_unavailable (Sirius Core not running)
   - 5 = runner_error (B4 M1 — bridge unreachable / IPC dispatch failure)
-- **Error enum stable identifiers** — [`core/src/error.rs`](../core/src/error.rs) `GalleyError` 5 variants with stable snake_case tag via serde `#[serde(tag = "error", rename_all = "snake_case")]`; the full wire-tag set is `ErrorTag` in [`core/src/protocol/error_tag.rs`](../core/src/protocol/error_tag.rs)
+- **Error enum stable identifiers** — [`core/src/error.rs`](../core/src/error.rs) `SiriusError` 5 variants with stable snake_case tag via serde `#[serde(tag = "error", rename_all = "snake_case")]`; the full wire-tag set is `ErrorTag` in [`core/src/protocol/error_tag.rs`](../core/src/protocol/error_tag.rs)
 - **Origin enum stable** — [`core/src/api/origin.rs`](../core/src/api/origin.rs) `OriginVia { Gui, Cli, Supervisor, System }` SQL CHECK constraint pinned
 
 ### Document references
@@ -78,10 +78,10 @@ grep -rin "jwt\|oauth\|api[_-]key\|bearer" core/src/ | grep -v "//\|test"
 
 ---
 
-## 3. 数据不离开 Galley
+## 3. 数据不离开 Sirius
 
-> Galley 不存 Supervisor ↔ human 的对话内容。
-> Supervisor 通过 CLI 发的命令、命令的 `--reason` 标注存进 Galley（per-session 行动日志），但 supervisor 跟 user 在 IM 里聊的对话不存。
+> Sirius 不存 Supervisor ↔ human 的对话内容。
+> Supervisor 通过 CLI 发的命令、命令的 `--reason` 标注存进 Sirius（per-session 行动日志），但 supervisor 跟 user 在 IM 里聊的对话不存。
 
 ### Code references — 存的（per-action origin triple）
 
@@ -100,7 +100,7 @@ grep -rin "jwt\|oauth\|api[_-]key\|bearer" core/src/ | grep -v "//\|test"
   # 006_messages_origin.sql 007_sessions_origin.sql
   ```
   None of these create supervisor-conversation storage.
-- **No Galley → supervisor pull** — Galley CLI / socket has zero command that fetches supervisor-side state (Claude session / GA conversation history / IM messages)
+- **No Sirius → supervisor pull** — Sirius CLI / socket has zero command that fetches supervisor-side state (Claude session / GA conversation history / IM messages)
 
 ### Grep gates (all should return 0)
 
@@ -111,15 +111,15 @@ grep -rn "supervisor_chat\|conversation_log\|supervisor_history\|im_messages" co
 
 ### Document references
 
-- [`docs/agent-api.md`](./agent-api.md) §6A — Origin fields per-via semantics: only what supervisor SENDS to Galley is persisted, never what they receive externally
-- [`docs/integrations/galley-supervisor-sop.md`](./integrations/galley-supervisor-sop.md) hard rules and [`galley-supervisor-reference.md`](./integrations/galley-supervisor-reference.md) Origin Fields — Supervisor guidance explicitly tells bots to pass identity + reason via CLI flags, not push conversation logs
+- [`docs/agent-api.md`](./agent-api.md) §6A — Origin fields per-via semantics: only what supervisor SENDS to Sirius is persisted, never what they receive externally
+- [`docs/integrations/sirius-supervisor-sop.md`](./integrations/sirius-supervisor-sop.md) hard rules and [`sirius-supervisor-reference.md`](./integrations/sirius-supervisor-reference.md) Origin Fields — Supervisor guidance explicitly tells bots to pass identity + reason via CLI flags, not push conversation logs
 
 ---
 
 ## 4. 路径 B 不可逆迁移
 
 Local-file presentation proof (2026-09-08):
-[`GalleyApi::access_local_file`](../core/src/api.rs) delegates to
+[`SiriusApi::access_local_file`](../core/src/api.rs) delegates to
 [`local_file::access`](../core/src/local_file.rs); the Tauri wrapper in
 [`commands/system.rs`](../core/src/commands/system.rs) and socket dispatch in
 [`socket_listener/mod.rs`](../core/src/socket_listener/mod.rs) share that method.
@@ -128,7 +128,7 @@ Local-file presentation proof (2026-09-08):
 compares direct API and wire results. Neither transport scans user directories,
 persists document content, or starts a runner for this feature.
 
-Git-review proof (2026-09-08): `GalleyApi::review_git` delegates to
+Git-review proof (2026-09-08): `SiriusApi::review_git` delegates to
 [`git_review::review`](../core/src/git_review.rs). Both `commands/system.rs`
 and `socket_listener/mod.rs` thin-wrap it; `git_review_uses_shared_api_and_existing_error_categories`
 in `socket_write_handlers_test.rs` verifies transport parity. Module tests use
@@ -136,23 +136,23 @@ temporary repositories to cover combined staged/unstaged changes, index
 preservation, unborn branches, worktrees, path literals, stale HEAD, conflicts,
 submodules, untracked symlinks, size limits, and disabled external filters.
 
-> v0.2 起，业务逻辑权威全部在 Rust 端 Galley Core：SQLite 写 / Bridge subprocess ownership / Session 生命周期 / 命令调度。
+> v0.2 起，业务逻辑权威全部在 Rust 端 Sirius Core：SQLite 写 / Bridge subprocess ownership / Session 生命周期 / 命令调度。
 > 前端（GUI / CLI / 未来扩展）：stateless presenter，订阅 event + invoke 命令。
 
 ### Code references — Rust 持有权威
 
-- **SQLite writes via trait** — [`core/src/api.rs`](../core/src/api.rs) `GalleyApi` trait with 17 trait methods spanning sessions / messages / projects / origin
-- **Trait impl** — [`core/src/db/`](../core/src/db/mod.rs) `SqliteGalley` is the only writer with `SqlitePool` connection
+- **SQLite writes via trait** — [`core/src/api.rs`](../core/src/api.rs) `SiriusApi` trait with 17 trait methods spanning sessions / messages / projects / origin
+- **Trait impl** — [`core/src/db/`](../core/src/db/mod.rs) `SqliteSirius` is the only writer with `SqlitePool` connection
 - **Bridge subprocess ownership** — [`core/src/runner_manager/manager.rs`](../core/src/runner_manager/manager.rs) `RunnerManager` owns `tokio::process::Child` handles; B2 prototype pattern productionized
 - **Session lifecycle** — [`core/src/runner_manager/process.rs`](../core/src/runner_manager/process.rs) `BridgeProcess` Drop sends SIGKILL on unwind panic (B2 invariant I11)
-- **Command dispatch** — `dispatch_line_with` in [`core/src/socket_listener/mod.rs`](../core/src/socket_listener/mod.rs) routes CLI commands to the same `GalleyApi` trait surface as Tauri commands; handlers receive dependencies via `HandlerCtx` (2026-07-11 seam, see `socket_listener/ctx.rs`)
+- **Command dispatch** — `dispatch_line_with` in [`core/src/socket_listener/mod.rs`](../core/src/socket_listener/mod.rs) routes CLI commands to the same `SiriusApi` trait surface as Tauri commands; handlers receive dependencies via `HandlerCtx` (2026-07-11 seam, see `socket_listener/ctx.rs`)
 
 ### Code references — 前端是 presenter
 
 - **GUI store slices** — [`gui/src/stores/`](../gui/src/stores) — ui / runtime / sessions / messages / prefs slices; **no direct SQL** writes since B3 M4 / M5
 - **`useAppStore.ts` deleted entirely** — B3 M6 (2026-05-20). The TS-side authoritative state pre-B3 era no longer exists
 - **bridge.ts thin shim** — [`gui/src/lib/bridge.ts`](../gui/src/lib/bridge.ts) all functions `invoke()` Tauri commands; **0 direct Python subprocess spawn**
-- **CLI uses same trait** — read commands (`cli/src/session.rs`, `cli/src/project.rs`, …) open `SqliteGalley` directly; write commands route through the socket via `SocketClient` ([`cli/src/client.rs`](../cli/src/client.rs)) with typed args from `core/src/protocol/`; never opens a Python subprocess
+- **CLI uses same trait** — read commands (`cli/src/session.rs`, `cli/src/project.rs`, …) open `SqliteSirius` directly; write commands route through the socket via `SocketClient` ([`cli/src/client.rs`](../cli/src/client.rs)) with typed args from `core/src/protocol/`; never opens a Python subprocess
 - **Event subscription pattern** — GUI listens to Tauri `runner-event` / `user-message-persisted` / `runner-closed` events; receives state updates without managing state
 
 ### Grep gates (all should return 0)

@@ -3,7 +3,7 @@
 日期：2026-09-30
 关联：`cli/src/llm.rs`、`core/src/api/model.rs`（`managed_llm_choices`）、
 [Agent API §5.17 / §7.1](../agent-api/project-and-llm-commands.md)、
-[Supervisor SOP「Switch Model」](../integrations/galley-supervisor-sop.md)、
+[Supervisor SOP「Switch Model」](../integrations/sirius-supervisor-sop.md)、
 [Discord 对话体验](./2026-09-30-discord-conversation-ux.md)（同日真机时发现）
 
 ## 现象

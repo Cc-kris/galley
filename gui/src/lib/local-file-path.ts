@@ -45,6 +45,13 @@ export function isMarkdownPath(path: string): boolean {
   return /\.(?:md|markdown)$/i.test(path);
 }
 
+/** Pages the reading panel can show rendered (source ⇄ display mode).
+ * They stay in `TEXT_EXTENSIONS`, so Core still reads them as text; the
+ * panel only offers an extra rendered view, it does not change the kind. */
+export function isHtmlPath(path: string): boolean {
+  return /\.(?:html|htm)$/i.test(path);
+}
+
 export type PreviewKind = "markdown" | "image" | "text";
 
 // Mirrors of Core's `local_file.rs` classification lists. The GUI only

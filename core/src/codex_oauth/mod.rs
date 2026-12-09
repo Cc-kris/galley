@@ -1,6 +1,6 @@
 //! ChatGPT / Codex OAuth and managed credential IPC support.
 //!
-//! This module is intentionally Core-owned: refresh/API keys stay in Galley's
+//! This module is intentionally Core-owned: refresh/API keys stay in Sirius's
 //! encrypted local store and managed GA requests runtime credentials over a
 //! localhost-only IPC channel.
 //!
@@ -57,7 +57,7 @@ const CODEX_AUTH_ISSUER: &str = "https://auth.openai.com";
 const CODEX_DEVICE_URL: &str = "https://auth.openai.com/codex/device";
 const CODEX_WHAM_USAGE_URL: &str = "https://chatgpt.com/backend-api/wham/usage";
 const CODEX_PROBE_INSTRUCTIONS: &str =
-    "This is a Galley model health check. Reply with a short acknowledgement.";
+    "This is a Sirius model health check. Reply with a short acknowledgement.";
 const REFRESH_SKEW_SECONDS: i64 = 120;
 const HTTP_TIMEOUT_SECS: u64 = 20;
 const WHAM_TIMEOUT_SECS: u64 = 5;

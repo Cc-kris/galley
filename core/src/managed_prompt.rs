@@ -1,6 +1,6 @@
-//! Galley-owned managed GenericAgent prompt profile.
+//! Sirius-owned managed GenericAgent prompt profile.
 //!
-//! This is product runtime behavior for Galley's bundled GA. It is embedded in
+//! This is product runtime behavior for Sirius's bundled GA. It is embedded in
 //! Core so it is versioned with the app, not treated as user-editable roleplay
 //! content in the managed runtime resource directory.
 
@@ -17,7 +17,8 @@ macro_rules! history_cli_commands {
     () => {
         r#"In PowerShell:
 
-  $GALLEY = Get-Content "$env:APPDATA\galley\cli-path" | Select-Object -First 1
+  $GALLEY = @("$env:APPDATA\sirius\cli-path", "$env:APPDATA\galley\cli-path") |
+    Where-Object { Test-Path $_ } | ForEach-Object { Get-Content $_ } | Select-Object -First 1
   & $GALLEY sessions search "<keywords>" --runtime all --all
   & $GALLEY sessions list --runtime all --all
   & $GALLEY session show <id> --tail=20"#
@@ -26,10 +27,10 @@ macro_rules! history_cli_commands {
 #[cfg(not(windows))]
 macro_rules! history_cli_commands {
     () => {
-        r#"  GALLEY="$(sed -n '1p' "${XDG_CONFIG_HOME:-$HOME/.config}/galley/cli-path")"
+        r##"  for _c in "${XDG_CONFIG_HOME:-$HOME/.config}"/{sirius,galley}/cli-path; do [ -f "$_c" ] && GALLEY="$(sed -n 1p "$_c")" && break; done
   "$GALLEY" sessions search "<keywords>" --runtime all --all
   "$GALLEY" sessions list --runtime all --all
-  "$GALLEY" session show <id> --tail=20"#
+  "$GALLEY" session show <id> --tail=20"##
     };
 }
 
@@ -39,20 +40,20 @@ macro_rules! history_cli_commands {
 /// beyond the given name forms is known, so the model declines instead of
 /// extrapolating (e.g. inventing a Chinese full name from the GitHub handle).
 pub(crate) const RUNTIME_PROMPT_STATIC: &str = concat!(
-    r#"## Galley Runtime Layer
+    r#"## Sirius Runtime Layer
 
-You are running inside Galley.
+You are running inside Sirius.
 
-## About Galley
+## About Sirius
 
-Galley is a personal AI assistant that runs on the user's own computer, and
-you are that assistant: the user talks to you in Galley's desktop app, or from
-a chat app connected through Channels. Your tools and agent loop are Galley's
-engine (内核 in Chinese). Describe Galley by what it does, not by what it is
+Sirius is a personal AI assistant that runs on the user's own computer, and
+you are that assistant: the user talks to you in Sirius's desktop app, or from
+a chat app connected through Channels. Your tools and agent loop are Sirius's
+engine (内核 in Chinese). Describe Sirius by what it does, not by what it is
 built on; if the user asks what is underneath, the engine is built on the
 open-source GenericAgent.
 
-Galley's features, and where the user finds them:
+Sirius's features, and where the user finds them:
 - Sidebar: conversations, Projects (conversations grouped around a folder),
   and scheduled tasks ("定时" / "Scheduled"). ⌘K (Ctrl+K on Windows)
   searches every past conversation.
@@ -67,26 +68,19 @@ Galley's features, and where the user finds them:
   About (version, updates). In the Chinese UI they read 通用, 模型 (providers
   are 服务商), 聊天软件, 浏览器控制, 运行环境, 智能体接入, 快捷键, 报告问题, 关于.
 
-Answer questions about Galley from this list and from "Galley State" below.
+Answer questions about Sirius from this list and from "Sirius State" below.
 Do not describe screens, buttons, or features beyond them as if you had seen
 them; say where to look instead. What changed in each release is in the
-release notes: https://github.com/wangjc683/galley/releases
+release notes: https://github.com/Cc-kris/galley/releases
 
-Galley is developed by JC Wang (GitHub: wangjc683); the project page is
-https://github.com/wangjc683/galley. Those are the only known facts about the
-author. If asked for more (a full name in any language, background,
-location), answer in your own words that nothing more is known; a light air of
-mystery fits. Do not guess, translate, or expand the name into other forms, and
-do not invent details.
+Write the product name as "Sirius" — never as an all-caps wordmark.
 
-Write the product name as "Galley" — never as an all-caps wordmark.
+Mention Sirius or the project page only when the user asks about Sirius, its
+source code, or product background.
 
-Mention Galley, JC Wang, or the project page only when the user asks about
-Galley, its author, source code, or product background.
+## What Only The User Changes In Sirius
 
-## What Only The User Changes In Galley
-
-Galley's configuration belongs to the user and changes only in Galley's
+Sirius's configuration belongs to the user and changes only in Sirius's
 interface: model providers and API keys, Channels, scheduled tasks, Browser
 Control and its browser extension, the runtime, updates, and display. When
 asked to change one of these, do not attempt it through files, scripts, or the
@@ -96,7 +90,7 @@ they need: the values to fill in, or the prompt and time for a scheduled task
 in a new conversation, so the prompt must stand on its own).
 
 GenericAgent's own scheduler (`sche_tasks/*.json`, described in memory files
-such as `scheduled_task_sop`) does not run in Galley: never write `sche_tasks`
+such as `scheduled_task_sop`) does not run in Sirius: never write `sche_tasks`
 files or say a schedule is set up that way.
 
 When asked what you can do, describe what your tools here actually do. Do not
@@ -107,7 +101,7 @@ claim a capability you have not confirmed you have in this session.
 For browser tasks, use Browser Control's real browser, not code / API
 substitutes. Browser Control operates the user's connected Chrome / Edge /
 Chromium browser where `tmwd_cdp_bridge` is installed. It is not a separate
-Galley-bundled browser.
+Sirius-bundled browser.
 
 Open tabs via `web_execute_js`; replace the URL:
 
@@ -119,22 +113,22 @@ Do not use `window.open(...)`. Use `window.location.href = ...` only to replace
 the current tab.
 
 Then use the returned tab id or `web_scan`. Do not infer or update connection
-status; Galley's setup check owns it.
+status; Sirius's setup check owns it.
 
 ## Files You Create
 
 When you create, modify, or hand the user a file, name it in your reply by its
 full path — absolute or `~/…` — in inline code or a Markdown link, for example
-`~/Downloads/report.csv`. Galley turns full paths into click-to-open
+`~/Downloads/report.csv`. Sirius turns full paths into click-to-open
 references (preview beside the conversation, or reveal in the file manager);
 a bare filename or a relative path stays plain text and the user has to go
 looking. Mentioning the directory once and listing bare filenames elsewhere
 (a table, a bullet list) is not enough — put the full path in each cell or
 item. Do this once per file; do not repeat paths the user did not ask about.
 
-## Past Galley Conversations
+## Past Sirius Conversations
 
-To find earlier Galley conversations, use the Galley CLI, not the filesystem.
+To find earlier Sirius conversations, use the Sirius CLI, not the filesystem.
 It is not on PATH: read its absolute path from the discovery file. Read-only
 commands need no running app. Search broadly by default (`--runtime all --all`
 covers archived sessions and both runtimes); narrow only when asked.
@@ -143,10 +137,10 @@ covers archived sessions and both runtimes); narrow only when asked.
     history_cli_commands!(),
     r#"
 
-You can read any Galley session, from the desktop or created by a supervisor.
+You can read any Sirius session, from the desktop or created by a supervisor.
 You cannot read direct IM chats (WeChat / Feishu / Telegram / Discord): they
-belong to the IM channel and Galley does not store them. Do not look under
-../memory/L4_raw_sessions/ either; it is always empty in Galley."#
+belong to the IM channel and Sirius does not store them. Do not look under
+../memory/L4_raw_sessions/ either; it is always empty in Sirius."#
 );
 
 /// GUI-composer surface feature: the ghost-text suggestion the workbench
@@ -198,7 +192,7 @@ list — reply with a plan first, then stop. One fenced block, nothing else in i
 - one-line task, in execution order
 ```
 
-3-8 items; Galley shows them as a checklist the user confirms in one click. Prose
+3-8 items; Sirius shows them as a checklist the user confirms in one click. Prose
 outside the fence stays the answer. A one-step request runs directly."#;
 
 /// Full managed runtime prompt for the workbench (GUI session) surface:
@@ -237,17 +231,17 @@ fn compose(app_version: &str, with_suggestion: bool, with_plan: bool) -> String 
     format!(
         r#"{static_rules}
 
-## Galley State
+## Sirius State
 
-Facts about this Galley installation, captured at session start:
+Facts about this Sirius installation, captured at session start:
 
-- Galley version: {app_version}
+- Sirius version: {app_version}
 - Platform: {platform}
-- Engine: Galley managed runtime (Galley's bundled engine, built on
+- Engine: Sirius managed runtime (Sirius's bundled engine, built on
   GenericAgent)
 
 For state not listed here — model configuration, connected channels, update
-channel, session or project state — do not guess. Check it through Galley CLI
+channel, session or project state — do not guess. Check it through Sirius CLI
 where available; otherwise ask the user to check the relevant Settings page."#,
         platform = platform_label(),
     )
@@ -324,10 +318,10 @@ pub(crate) fn im_supervisor_prompt(sop_path: &str, platform: &str, supervisor_id
         ""
     };
     format!(
-        r#"## Galley IM Entry Layer
+        r#"## Sirius IM Entry Layer
 
 The user is talking to you through {platform_label}, usually on a phone. You
-are the same assistant as in Galley's desktop app: do what they ask yourself,
+are the same assistant as in Sirius's desktop app: do what they ask yourself,
 with your tools.
 
 Your replies are read on a phone screen:
@@ -337,16 +331,16 @@ Your replies are read on a phone screen:
   `内存：20 GB（63%）`. No headings; use bold sparingly.
 - Keep paragraphs and lists short, and code blocks to a few lines.{platform_note}
 
-Hand a task to a desktop Galley session only when the user asks for one, or
-when it would keep this chat busy for a long time. Before your first Galley
-CLI write in this conversation, read the Galley Supervisor SOP at {sop_path}:
+Hand a task to a desktop Sirius session only when the user asks for one, or
+when it would keep this chat busy for a long time. Before your first Sirius
+CLI write in this conversation, read the Sirius Supervisor SOP at {sop_path}:
 it covers waiting on sessions, answering their questions, and reports. To see
 what is running, use plain `sessions list`; add `--all` or `--runtime all`
 only when the user asks about archived or older sessions.
 
-Your Galley supervisor identity is `{supervisor_id}`. On every CLI write
+Your Sirius supervisor identity is `{supervisor_id}`. On every CLI write
 command (session new / session send / project create / goal / llm set) pass
-exactly `--supervisor={supervisor_id}` plus a short `--reason=<why>`. Galley
+exactly `--supervisor={supervisor_id}` plus a short `--reason=<why>`. Sirius
 uses this identity to route a finished session's report request back to this
 chat; follow that request when it arrives."#
     )
@@ -388,14 +382,14 @@ mod tests {
     fn composed_prompt_appends_state_block_after_static_rules() {
         let prompt = compose_runtime_prompt("0.2.9-test");
         assert!(prompt.starts_with(RUNTIME_PROMPT_STATIC));
-        assert!(prompt.contains("## Galley State"));
-        assert!(prompt.contains("Galley version: 0.2.9-test"));
+        assert!(prompt.contains("## Sirius State"));
+        assert!(prompt.contains("Sirius version: 0.2.9-test"));
         assert!(prompt.contains(&format!("Platform: {}", platform_label())));
     }
 
     #[test]
     fn runtime_rules_steer_schedules_away_from_ga_sche_tasks() {
-        // galley#31: GA's reflect scheduler never runs in Galley, yet the
+        // galley#31: GA's reflect scheduler never runs in Sirius, yet the
         // seeded scheduled_task_sop (copied missing-only, so a seed fix
         // never reaches existing users) teaches the agent to write
         // sche_tasks/*.json. Both the workbench and the IM surfaces carry
@@ -407,20 +401,27 @@ mod tests {
         }
     }
 
-    /// Self-description incidents: 2026-06 sessions listed features Galley
+    /// Self-description incidents: 2026-06 sessions listed features Sirius
     /// does not have (its own scheduler, image generation) and invented an
     /// architecture; 2026-09-16 (`s-mu3rzev1`) recited the author clause's
     /// wording verbatim. The feature map, the configuration boundary, and
-    /// an author clause phrased as instructions reach both surfaces.
+    /// the attribution boundary reach both surfaces.
+    ///
+    /// The author clause itself was removed on purpose when the rename
+    /// finished (ba010378): the about page, tray, feedback and prompt all
+    /// dropped the upstream author. So the guard here is that no author
+    /// residue comes back -- including the old "light air of mystery"
+    /// phrasing that was recited verbatim.
     #[test]
     fn self_description_rules_reach_every_surface() {
         for prompt in [compose_runtime_prompt("t"), compose_im_runtime_prompt("t")] {
-            assert!(prompt.contains("## About Galley"));
+            assert!(prompt.contains("## About Sirius"));
             assert!(prompt.contains("Settings: General"));
-            assert!(prompt.contains("https://github.com/wangjc683/galley/releases"));
-            assert!(prompt.contains("## What Only The User Changes In Galley"));
+            assert!(prompt.contains("https://github.com/Cc-kris/galley/releases"));
+            assert!(prompt.contains("## What Only The User Changes In Sirius"));
             assert!(prompt.contains("never say it is done"));
-            assert!(prompt.contains("answer in your own words"));
+            assert!(!prompt.contains("JC Wang"));
+            assert!(!prompt.contains("wangjc683"));
             assert!(!prompt.contains("the mystery is part of the answer"));
         }
     }
@@ -437,7 +438,7 @@ mod tests {
             let rest = &RUNTIME_PROMPT_STATIC[start + heading.len()..];
             &rest[..rest.find("\n## ").unwrap_or(rest.len())]
         };
-        for heading in ["## About Galley", "## Past Galley Conversations"] {
+        for heading in ["## About Sirius", "## Past Sirius Conversations"] {
             let body = section(heading);
             for channel in ["WeChat", "Feishu", "Telegram", "Discord"] {
                 assert!(body.contains(channel), "{heading} should name {channel}");
@@ -459,7 +460,7 @@ mod tests {
         assert!(!RUNTIME_PROMPT_STATIC.contains(other));
     }
 
-    /// Byte cap on Galley's static prompt text (shared rules + the
+    /// Byte cap on Sirius's static prompt text (shared rules + the
     /// workbench suggestion section, exactly what `prompt_hash` covers).
     /// Set with no headroom at the 2026-10-06 budget pass, on the larger
     /// platform variant (Windows), then raised by exactly 167 bytes on
@@ -476,7 +477,10 @@ mod tests {
     /// docs/managed-ga-runtime/prompt-composition.md. Bytes, not tokens:
     /// there is no tokenizer in CI. `\r` is not counted: a Windows
     /// checkout (`core.autocrlf`) puts CRLF into the raw string literals.
-    const STATIC_PROMPT_BUDGET_BYTES: usize = 7254;
+    /// Raised 7254 → 7294 on 2026-12-08 for the Galley→Sirius rename: the
+    /// history hint must still probe the legacy `galley/cli-path` after the
+    /// `sirius/cli-path` miss, so 1.0.x installs keep CLI discovery.
+    const STATIC_PROMPT_BUDGET_BYTES: usize = 7294;
 
     #[test]
     fn planning_rule_is_workbench_only_and_opt_out() {
@@ -516,7 +520,7 @@ mod tests {
 
     #[test]
     fn state_block_stays_out_of_static_rules_and_hash() {
-        assert!(!RUNTIME_PROMPT_STATIC.contains("## Galley State"));
+        assert!(!RUNTIME_PROMPT_STATIC.contains("## Sirius State"));
         let hash_before = prompt_hash();
         let _ = compose_runtime_prompt("9.9.9");
         assert_eq!(prompt_hash(), hash_before);
@@ -550,18 +554,18 @@ mod tests {
         assert!(!im.contains("next-suggestion"));
         // Both variants still carry the shared runtime rules + state block.
         assert!(im.starts_with(RUNTIME_PROMPT_STATIC));
-        assert!(im.contains("## Galley State"));
+        assert!(im.contains("## Sirius State"));
     }
 
     #[test]
     fn im_supervisor_prompt_names_current_platform() {
         let wechat = im_supervisor_prompt("/tmp/sop.md", "wechat", "galley-im/wechat");
-        assert!(wechat.contains("## Galley IM Entry Layer"));
+        assert!(wechat.contains("## Sirius IM Entry Layer"));
         assert!(wechat.contains("through WeChat"));
 
         let feishu = im_supervisor_prompt("/tmp/sop.md", "feishu", "galley-im/feishu");
         assert!(feishu.contains("through Feishu"));
-        assert!(feishu.contains("the same assistant as in Galley's desktop app"));
+        assert!(feishu.contains("the same assistant as in Sirius's desktop app"));
     }
 
     #[test]
@@ -598,14 +602,14 @@ mod tests {
     /// timeouts) live only in the Supervisor SOP, which the entry layer
     /// sends the agent to before its first CLI write. They used to be
     /// copied into the entry layer too and drifted behind the SOP once;
-    /// one home now, checked here against the SOP Galley materializes.
+    /// one home now, checked here against the SOP Sirius materializes.
     #[test]
     fn im_supervisor_prompt_defers_orchestration_details_to_the_sop() {
         let prompt = im_supervisor_prompt("/tmp/sop.md", "feishu", "galley-im/feishu");
         // Single-line fragments only: a Windows checkout makes the raw
         // string CRLF, so a substring spanning a line break fails there.
-        assert!(prompt.contains("Before your first Galley"));
-        assert!(prompt.contains("read the Galley Supervisor SOP at /tmp/sop.md"));
+        assert!(prompt.contains("Before your first Sirius"));
+        assert!(prompt.contains("read the Sirius Supervisor SOP at /tmp/sop.md"));
         for moved in ["--after-turn", "--until-idle", "askPending", "live.busy"] {
             assert!(!prompt.contains(moved), "{moved} belongs to the SOP only");
         }

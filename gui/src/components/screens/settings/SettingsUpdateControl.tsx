@@ -161,7 +161,7 @@ function UpdateNoteIcon({ tone }: { tone: UpdateControlNote["tone"] }) {
 /**
  * Same shape as the Channels error block (icon column, title, raw text
  * below, selectable and monospace), in the warning tone: a failed
- * update leaves the installed Galley working.
+ * update leaves the installed Sirius working.
  */
 function UpdateErrorBlock({
   error,

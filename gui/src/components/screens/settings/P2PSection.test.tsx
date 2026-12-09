@@ -67,7 +67,7 @@ describe("P2PSection — §1.2 three blocks", () => {
     const html = renderToStaticMarkup(<P2PSection client={stubClient()} />);
 
     expect(html).toContain("设备互联");
-    expect(html).toContain("同一网络下的 Galley 可以互相派活。");
+    expect(html).toContain("同一网络下的 Sirius 可以互相派活。");
     expect(html).toContain("本机");
     expect(html).toContain("配对");
     expect(html).toContain("节点");

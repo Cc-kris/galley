@@ -5,7 +5,7 @@ import { openExternalUrl } from "@/lib/open-external";
 import { cn } from "@/lib/utils";
 
 /**
- * The one "leaves Galley" glyph in Settings: ArrowSquareOut at 12px,
+ * The one "leaves Sirius" glyph in Settings: ArrowSquareOut at 12px,
  * thin. Used by inline links, the About link rows, and every Button
  * that opens something outside the app, so the mark reads the same
  * size wherever it appears.

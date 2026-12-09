@@ -78,7 +78,7 @@ export function buildFeedbackPayload(env: FeedbackEnv): FeedbackPayload {
   // Locale-independent keys on purpose: this text lands in a GitHub
   // issue, where stable ASCII keys outlive the reporter's UI language.
   const text = [
-    `galley_version: ${env.workbenchVersion}`,
+    `sirius_version: ${env.workbenchVersion}`,
     `os: ${env.os ?? "unknown"}`,
     `engine: ${env.activeRuntimeKind}`,
     ...engineLines,

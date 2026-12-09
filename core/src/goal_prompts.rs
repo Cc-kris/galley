@@ -37,7 +37,7 @@ fn objective_block(objective: &str) -> String {
 
 const SHARED_RULES: &str = "\
 Goal rules:
-- This is a persistent goal. Galley will keep re-prompting you after each turn until the \
+- This is a persistent goal. Sirius will keep re-prompting you after each turn until the \
 goal is achieved, so you do not have to finish everything in one turn — but do not shrink \
 the objective to what fits now. If it cannot be finished this turn, make concrete progress \
 toward the real requested end state and leave the goal active. Never redefine success \
@@ -48,7 +48,7 @@ memory. Improve, replace, or remove existing work as needed to satisfy the actua
 - Answer in the language of the objective. End every turn with a few lines saying what you \
 checked and what changed — the user is watching live — not the full work in progress.
 - Name every file you deliver by its full absolute path in inline code (for example \
-`/Users/me/Documents/report.md`), not a bare filename or a relative path — Galley makes \
+`/Users/me/Documents/report.md`), not a bare filename or a relative path — Sirius makes \
 full paths click-to-open; relative ones stay plain text.
 
 Completion audit — before claiming the goal is achieved, treat completion as unproven:
@@ -74,12 +74,12 @@ and you cannot make meaningful progress without user input or an external change
 plainly what is blocking you and what you need. Hard, slow, uncertain, incomplete, or \
 \"would benefit from clarification\" is not blocked. Once the threshold is met, tag it — do \
 not keep reporting a blocker while leaving the goal active.
-Otherwise end the turn with no tag and Galley will prompt you to continue.";
+Otherwise end the turn with no tag and Sirius will prompt you to continue.";
 
 fn budget_line(remaining: Option<Duration>) -> String {
     match remaining {
         Some(r) => format!(
-            "\nTime budget: about {} left before Galley asks you to wrap up.",
+            "\nTime budget: about {} left before Sirius asks you to wrap up.",
             human_minutes(r)
         ),
         None => String::new(),
@@ -98,7 +98,7 @@ fn human_minutes(d: Duration) -> String {
 /// Opening turn: the objective, dressed with the goal rules.
 pub fn objective_prompt(objective: &str, remaining: Option<Duration>) -> String {
     format!(
-        "You are starting a Galley Goal.\n\n{}\n{}\n\n{SHARED_RULES}\n\nBegin now.",
+        "You are starting a Sirius Goal.\n\n{}\n{}\n\n{SHARED_RULES}\n\nBegin now.",
         objective_block(objective),
         budget_line(remaining)
     )
@@ -127,8 +127,8 @@ stable-looking subset. Avoid repeating completed work.\n\n{SHARED_RULES}",
 /// The one wrap-up turn dispatched once the time ceiling is reached.
 pub fn budget_limit_prompt(objective: &str, elapsed: Duration) -> String {
     format!(
-        "The active Galley Goal has reached its time budget ({} elapsed).\n\n{}\n\n\
-Galley will mark the goal as budget-limited after this turn, so do not start new \
+        "The active Sirius Goal has reached its time budget ({} elapsed).\n\n{}\n\n\
+Sirius will mark the goal as budget-limited after this turn, so do not start new \
 substantive work. Wrap up now: summarize the useful progress, list what remains and any \
 blockers, and leave the user with one clear next step. Name every file you deliver by \
 its full absolute path in inline code. Answer in the language of the objective.\n\n\

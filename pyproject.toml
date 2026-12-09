@@ -10,6 +10,10 @@ dev = [
     "pytest>=7.0",
     "mypy>=1.0",
     "ruff>=0.1",
+    # The managed GA IM frontends (qq/dingtalk/wecom) import requests at module
+    # load; runner/tests/test_im_platforms.py spawns them for real, so the dev
+    # extra must carry the dependency or the suite fails with IM_RUNTIME_MISSING.
+    "requests>=2.31",
 ]
 
 [build-system]
@@ -32,7 +36,14 @@ disallow_untyped_decorators = false
 [[tool.mypy.overrides]]
 # GA is an external project without type stubs. We treat its modules as
 # opaque (Any) and rely on our own tests to catch interface drift.
-module = ["agent_loop", "ga", "agentmain"]
+module = [
+    "agent_loop",
+    "ga",
+    "agentmain",
+    "llmcore",
+    "frontends",
+    "frontends.*",
+]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

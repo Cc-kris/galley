@@ -9,7 +9,7 @@ import { resetStores } from "@/test/store-reset";
 /**
  * `setSessionReasoningEffort` has two jobs the composer row depends on:
  * deviation normalisation against the *runner-reported* configured tier,
- * and staying out of the bridge (Galley Core owns the write and the
+ * and staying out of the bridge (Sirius Core owns the write and the
  * push to a live runner — PRD 裁决 3 / Rule 5).
  */
 

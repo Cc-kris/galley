@@ -1,4 +1,4 @@
-import { Target } from "@phosphor-icons/react";
+import { Target, Power } from "@phosphor-icons/react";
 import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
 import {
   forwardRef,
@@ -35,6 +35,7 @@ import {
 import { ComposerImageStrip } from "@/components/conversation/ComposerImageStrip";
 import { ComposerQueueStrip } from "@/components/conversation/ComposerQueueStrip";
 import { ImagePreviewDialog } from "@/components/conversation/ImagePreviewDialog";
+import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
 import {
   EffortPill,
   type ComposerReasoningEffortState,
@@ -59,12 +60,23 @@ import {
 } from "@/lib/composer-draft";
 import { useCopy } from "@/lib/i18n";
 import { goalPillLabel } from "@/lib/goals";
+import {
+  readBindings,
+  runningBoundInstances,
+} from "@/lib/hive-binding";
+import {
+  listHiveInstances,
+  stopHiveInstance,
+  type HiveInstance,
+} from "@/lib/hive-board";
 import { isImeCompositionKeydown } from "@/lib/ime";
 import { findPromptFillSlot } from "@/lib/saved-prompts";
 import { isSideQuestion } from "@/lib/side-question";
 import { cn } from "@/lib/utils";
 import { useQueueStore } from "@/stores/queue";
 import { useSessionsStore } from "@/stores/sessions";
+import { useUiStore } from "@/stores/ui";
+import { makeAppError } from "@/types/app-error";
 import type { GoalBrief } from "@/types/goal";
 
 import type {
@@ -398,6 +410,22 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(
     // Structured params for the armed GA mode (eyebrow row, TASK-015);
     // folded into the free-text argument at send time (handleSubmit).
     const [modeParams, setModeParams] = useState<ModeParams>({});
+    // A second `/hive` on a conversation whose group chat still runs needs
+    // the user's go-ahead first: ending it kills Master + every Worker.
+    const [hiveConflict, setHiveConflict] = useState<{
+      running: HiveInstance[];
+      send: () => void;
+    } | null>(null);
+    // 「工蜂模型」 options: the models this chat can already reach. Display
+    // names are what the user recognises, deduped — two providers may share
+    // one model name.
+    const workerModelOptions = Array.from(
+      new Set(
+        (llms ?? [])
+          .map((l) => l.displayName || l.name || "")
+          .filter((n) => n !== ""),
+      ),
+    );
 
     const [promptsOpen, setPromptsOpen] = useState(false);
     const focusTextarea = () => {
@@ -512,12 +540,29 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(
         );
         const serialized = serializeModeInvocation(armedMode, argWithParams);
         if (!serialized.ok) return;
-        const acceptedMode = onSubmit?.(
-          serialized.invocation.text,
-          pendingImages,
-        );
-        if (acceptedMode === false) return;
-        resetDraftAfterSubmit();
+        const send = () => {
+          const accepted = onSubmit?.(
+            serialized.invocation.text,
+            pendingImages,
+          );
+          if (accepted === false) return;
+          resetDraftAfterSubmit();
+        };
+        if (armedMode !== "hive") {
+          send();
+          return;
+        }
+        // One running group chat per conversation (2026-12-09): a second
+        // `/hive` on a conversation whose bound instance still runs has to
+        // end that one first, and the user confirms before processes die.
+        void (async () => {
+          const running = await runningBoundHiveInstances(activeSessionId);
+          if (running.length === 0) {
+            send();
+            return;
+          }
+          setHiveConflict({ running, send });
+        })();
         return;
       }
       const submittedText = trimmed || copy.composer.imageOnlyFallback;
@@ -786,15 +831,33 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(
               <ComposerModeMenu
                 armedMode={armedMode}
                 modeArg={modeArg}
+                modeParams={modeParams}
+                models={workerModelOptions}
+                onParamsChange={(next) => {
+                  setModeParams(next);
+                  // Goal's ceiling lives in the composer's goal state; the
+                  // menu's second step edits it live (§4 of 2026-12-09).
+                  if (
+                    armedMode === "goal" &&
+                    (next.budgetMinutes === null ||
+                      typeof next.budgetMinutes === "number")
+                  ) {
+                    setGoalBudgetMinutes(next.budgetMinutes);
+                  }
+                }}
                 disabled={stopMode || goalSubmitting}
                 gaRuntimeReady={gaRuntimeReady}
-                onArm={(mode, arg) => {
+                onArm={(mode, arg, params) => {
                   if (mode === "goal") {
                     setArmedMode(null);
                     setModeArg("");
                     setModeParams({});
-                    // Native goal owns the budget wheel; hand off rather
-                    // than duplicating its launch path here.
+                    // The ceiling is picked in the menu now; hand the value
+                    // to the native goal path and arm it.
+                    const picked = params.budgetMinutes;
+                    if (picked === null || typeof picked === "number") {
+                      setGoalBudgetMinutes(picked);
+                    }
                     if (!effectiveGoalArmed) handleGoalArmToggle();
                     return;
                   }
@@ -867,12 +930,75 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(
           index={previewIndex}
           onIndexChange={setPreviewIndex}
         />
+        <ConfirmActionDialog
+          open={hiveConflict !== null}
+          onOpenChange={(open) => {
+            if (!open) setHiveConflict(null);
+          }}
+          title={copy.hiveBoard.replaceRunningTitle}
+          body={copy.hiveBoard.replaceRunningBody(
+            hiveConflict?.running[0]?.label ?? "",
+          )}
+          confirmLabel={copy.hiveBoard.replaceRunningAction}
+          confirmVariant="warning"
+          confirmIcon={<Power size={13} weight="thin" />}
+          onConfirm={() => {
+            const pending = hiveConflict;
+            setHiveConflict(null);
+            if (!pending) return;
+            void (async () => {
+              for (const instance of pending.running) {
+                try {
+                  await stopHiveInstance({
+                    port: instance.port,
+                    key: instance.key,
+                  });
+                } catch (err) {
+                  console.warn("[Composer] stop_hive_instance failed", err);
+                  useUiStore.getState().pushToast(
+                    makeAppError({
+                      category: "business",
+                      severity: "error",
+                      message: copy.hiveBoard.replaceRunningFailed,
+                      hint: null,
+                      retryable: true,
+                      context: "composer_hive_replace",
+                      traceback: null,
+                    }),
+                  );
+                  return;
+                }
+              }
+              pending.send();
+            })();
+          }}
+        />
       </>
     );
   },
 );
 
 const EMPTY_QUEUE: never[] = [];
+
+/**
+ * The bound instances of `sessionId` that are still running. One running group
+ * chat per conversation (2026-12-09), so a second `/hive` has to end these
+ * before it can start. Best-effort: a listing failure just means "no
+ * conflict", and the send goes ahead.
+ */
+async function runningBoundHiveInstances(
+  sessionId: string | undefined,
+): Promise<HiveInstance[]> {
+  if (!sessionId) return [];
+  try {
+    const bindings = readBindings(window.localStorage);
+    if ((bindings[sessionId] ?? []).length === 0) return [];
+    const instances = await listHiveInstances();
+    return runningBoundInstances(instances, bindings, sessionId);
+  } catch {
+    return [];
+  }
+}
 
 function GoalContextBadge({ goal }: { goal: GoalBrief }) {
   const copy = useCopy();

@@ -7,7 +7,7 @@
 //!
 //! The test payload deliberately carries one minimal tool definition in the
 //! protocol's native shape (Anthropic `input_schema` vs OpenAI `function`).
-//! Galley always runs as an agent, so every real request includes tools; a
+//! Sirius always runs as an agent, so every real request includes tools; a
 //! gateway that accepts plain chat but mistranslates tool schemas would
 //! otherwise pass a tool-free probe and only fail on the first real message.
 

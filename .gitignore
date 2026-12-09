@@ -61,6 +61,11 @@ core/python-bundle/
 .env.local
 *.log
 
+# ...but the archived E2E evidence cites one log as proof of the BBS run, and
+# the docs link gate checks every markdown link against the checkout. Keep
+# that single file (it is uvicorn access output, no credentials).
+!docs/v1.4/evidence/TASK-016/hive-e2e/bbs-server.log
+
 # Design handoff bundle: keep prototype, drop the uploads/ duplicates
 # (those are AGENTS.md / PRD.md / DESIGN.md copies the design agent
 # received as input; the canonical files live elsewhere in docs/).
@@ -71,3 +76,30 @@ workbench.db.before_*
 v0.6.*_handoff.md
 project_memory.md
 migrations_*_reapply.sql
+repo-v1.0/
+
+# ==== release 1.1: keep scratch out of the public repo ====
+# These were accidentally committed by 968b0656 (brand rename). They are
+# never needed to build or test the product; keep them locally.
+artifacts/
+e2e/home/
+e2e/app.pid
+e2e/ax_click.py
+e2e/probe_ax*.py
+bbs-demo/
+backup_icons_orig/
+backup_html_preview/
+v1-doc-review*/
+tasks/pw-e2e-1029/
+logs/
+notool_corpus.json
+analyze_notool.py
+analyze_continue.py
+app_e2e.py
+maskA.npy
+maskC.npy
+worker_pids.txt
+verify_torn_live.py
+tray-color*.png
+tray_mac_*.png
+tray_preview.py

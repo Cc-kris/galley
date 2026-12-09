@@ -2,7 +2,7 @@
 
 **Date:** 2026-05-27  
 **Status:** Implemented  
-**Related:** `docs/integrations/galley-supervisor-sop.md`, `gui/src/components/screens/settings/SettingsIntegration.tsx`
+**Related:** `docs/integrations/sirius-supervisor-sop.md`, `gui/src/components/screens/settings/SettingsIntegration.tsx`
 
 ## Context
 

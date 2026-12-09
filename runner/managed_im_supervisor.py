@@ -436,7 +436,7 @@ def _run_wechat(args: argparse.Namespace, out: IO[str]) -> int:
         os.chdir(managed_state_root)
 
     try:
-        import frontends.wechatapp as wechatapp  # type: ignore[import-not-found]
+        import frontends.wechatapp as wechatapp
     except Exception as e:
         _emit(out, platform="wechat", state="error", lastError=f"import failed: {e}")
         _flush_and_release_lock(logf, lock)
@@ -561,7 +561,7 @@ def _run_feishu(args: argparse.Namespace, out: IO[str]) -> int:
         os.chdir(managed_state_root)
 
     try:
-        import frontends.fsapp as fsapp  # type: ignore[import-not-found]
+        import frontends.fsapp as fsapp
     except Exception as e:
         _emit(out, platform="feishu", state="error", lastError=f"import failed: {e}")
         _flush_and_release_lock(logf, lock)
@@ -683,7 +683,7 @@ def _run_telegram(args: argparse.Namespace, out: IO[str]) -> int:
     # telegram dependency is missing — catch it so the status line still
     # reaches Core instead of a silent nonzero exit.
     try:
-        import frontends.tgapp as tgapp  # type: ignore[import-not-found]
+        import frontends.tgapp as tgapp
     except (Exception, SystemExit) as e:
         _emit(out, platform="telegram", state="error", lastError=f"import failed: {e}")
         _flush_and_release_lock(logf, lock)
@@ -787,7 +787,7 @@ def _run_discord(args: argparse.Namespace, out: IO[str]) -> int:
     # missing — catch it so the status line still reaches Core instead of
     # a silent nonzero exit.
     try:
-        import frontends.dcapp as dcapp  # type: ignore[import-not-found]
+        import frontends.dcapp as dcapp
     except (Exception, SystemExit) as e:
         # dcapp's SystemExit stringifies to its bare exit code ("1"),
         # which told the first dogfooder nothing. Name the by-far most
@@ -1000,7 +1000,7 @@ def _install_channel_mykeys(platform: str, config: Mapping[str, Any]) -> None:
     already carry the prefix the frontends expect, so they pass straight
     through; `*_mode` and `*_owner_bind_code` are Galley-only and dropped.
     """
-    import llmcore  # type: ignore[import-not-found]
+    import llmcore
 
     base_loader = llmcore._load_mykeys
     prefix = CHANNEL_SPECS[platform]["json_prefix"] + "_"
@@ -1227,7 +1227,9 @@ class _StubChannel:
             llm = self.agent.get_llm_name() if self.agent.llmclient else "未配置"
             return await self.send_text(
                 chat_id,
-                f"状态: {'🔴 运行中' if self.agent.is_running else '🟢 空闲'}\nLLM: [{self.agent.llm_no}] {llm}",
+                "状态: "
+                f"{'🔴 运行中' if self.agent.is_running else '🟢 空闲'}\n"
+                f"LLM: [{self.agent.llm_no}] {llm}",
                 **ctx,
             )
         if op == "/stop":
@@ -1244,12 +1246,12 @@ class _StubChannel:
         try:
             await self.send_text(chat_id, "思考中...", **ctx)
             dq = self.agent.put_task(text, source=self.source)
-            import queue as Q
+            import queue
 
             while state["running"]:
                 try:
                     item = await asyncio.to_thread(dq.get, True, 3)
-                except Q.Empty:
+                except queue.Empty:
                     continue
                 if "done" in item:
                     await self.send_done(chat_id, item.get("done", ""), **ctx)
@@ -1292,12 +1294,12 @@ def _run_channel_stub(
     channel can be exercised end to end without a vendor account.
     """
     import http.server
-    import queue as Q
+    import queue
     import socketserver
 
     spec = CHANNEL_SPECS[platform]
     log_path = state_dir / str(spec["log"])
-    inbound: "Q.Queue[dict[str, Any]]" = Q.Queue()
+    inbound: queue.Queue[dict[str, Any]] = queue.Queue()
 
     class _Handler(http.server.BaseHTTPRequestHandler):
         def log_message(self, *a: Any) -> None:  # keep the log clean
@@ -1337,7 +1339,7 @@ def _run_channel_stub(
             self._reply({"ok": True})
 
     try:
-        from frontends import chatapp_common  # type: ignore[import-not-found]
+        from frontends import chatapp_common
     except Exception as e:
         _emit(
             out,
@@ -1350,7 +1352,7 @@ def _run_channel_stub(
         return 1
 
     try:
-        from agentmain import GeneraticAgent  # type: ignore[import-not-found]
+        from agentmain import GeneraticAgent
     except Exception as e:
         _emit(
             out,
@@ -1390,7 +1392,7 @@ def _run_channel_stub(
             while True:
                 try:
                     payload = await asyncio.to_thread(inbound.get, True, 0.5)
-                except Q.Empty:
+                except queue.Empty:
                     continue
                 try:
                     await channel.on_message(payload)

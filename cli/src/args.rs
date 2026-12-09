@@ -2,9 +2,9 @@ use clap::{Parser, Subcommand, ValueEnum};
 
 #[derive(Parser, Debug)]
 #[command(
-    name = "galley",
+    name = "sirius",
     version,
-    about = "Agent-first interface to Galley (the local agent team orchestrator)."
+    about = "Agent-first interface to Sirius (the local agent team orchestrator)."
 )]
 pub(crate) struct Cli {
     /// Pin the schema version this caller expects. Current binaries speak

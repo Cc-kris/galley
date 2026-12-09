@@ -28,7 +28,7 @@ interface SystemMessageBubbleProps {
   content: string;
   variant: "side_question" | "system" | "goal";
   /**
-   * Goal-narration only: show the Galley register glyph. The renderer
+   * Goal-narration only: show the Sirius register glyph. The renderer
    * passes `false` for the 2nd+ callout in a consecutive narration
    * cluster so a multi-beat run shows the marker once, not on every
    * line. Default true (any standalone narration keeps its glyph).
@@ -57,14 +57,14 @@ export function SystemMessageBubble({
     );
   }
   if (variant === "goal") {
-    // Galley Goal narration is secondary running commentary, not the
+    // Sirius Goal narration is secondary running commentary, not the
     // answer to read. Now that the commission / terminal markers carry
     // the brand "this is a Goal" identity at the run's boundaries, the
     // narration in between can recede: drop the brand-soft fill + banner
     // header (which made it the heaviest block in the thread, inverting
     // hierarchy), keep only a thin brand left rule + a single small
     // Target glyph as a wordless register marker, and soften the body to
-    // ink-soft. The "Galley" attribution moves to the glyph's
+    // ink-soft. The "Sirius" attribution moves to the glyph's
     // aria-label — repeating the word on every beat was redundant chrome
     // with no per-callout information; the glyph still disambiguates
     // narration from an agent-answer blockquote (same brand-rule look).

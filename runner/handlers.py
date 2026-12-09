@@ -14,13 +14,13 @@ from __future__ import annotations
 import inspect
 import re
 from collections.abc import Callable, Generator
+from types import ModuleType
 from typing import Any
 
 # These imports require GA on sys.path. The bridge entrypoint and the
 # pytest conftest both arrange for that before this module loads.
 from agent_loop import BaseHandler, StepOutcome
 from ga import GenericAgentHandler
-
 
 # The voluntary-plan fence the workbench prompt asks for
 # (core/src/managed_prompt.rs → WORKBENCH_PLAN_PROMPT). One fenced block,
@@ -204,7 +204,7 @@ class WorkbenchHandler(GenericAgentHandler):  # type: ignore[misc]  # GA has no 
 _GA_FACADE_MODULE_NAME = "galley_facade"
 
 
-def _load_ga_facade():
+def _load_ga_facade() -> ModuleType | None:
     """Import GA's facade module, or return None when it is not available.
 
     Two shapes are supported: the module imported as `frontends.galley_facade`
@@ -286,7 +286,7 @@ class GaFacadeCommand:
             return self.LONG_TIMEOUT_S
         return self.DEFAULT_TIMEOUT_S
 
-    def execute(self, action: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    def execute(self, action: str, payload: object = None) -> dict[str, Any]:
         """Run one facade action; always returns a flat dict."""
         from concurrent.futures import ThreadPoolExecutor
         from concurrent.futures import TimeoutError as FutureTimeout

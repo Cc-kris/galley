@@ -1,6 +1,6 @@
-# Galley Docs
+# Sirius Docs
 
-This is the routing index for Galley documentation, and the **single source of
+This is the routing index for Sirius documentation, and the **single source of
 truth** for what to read when. `AGENTS.md` carries only the highest-frequency
 subset of the task table below; when the two disagree, this index wins and
 `AGENTS.md` needs the fix.
@@ -9,8 +9,8 @@ subset of the task table below; when the two disagree, this index wins and
 
 | Role | Start Here |
 |---|---|
-| User evaluating Galley | [README](../README.md), then [architecture](./architecture.md) |
-| Agent / Supervisor integrator | [Supervisor SOP](./integrations/galley-supervisor-sop.md), then [Supervisor reference](./integrations/galley-supervisor-reference.md) or [agent-api](./agent-api/README.md) |
+| User evaluating Sirius | [README](../README.md), then [architecture](./architecture.md) |
+| Agent / Supervisor integrator | [Supervisor SOP](./integrations/sirius-supervisor-sop.md), then [Supervisor reference](./integrations/sirius-supervisor-reference.md) or [agent-api](./agent-api/README.md) |
 | Contributor | [CONTRIBUTING](../CONTRIBUTING.md), then [engineering workflow](./engineering-workflow.md) |
 | Maintainer | [project status](./project-status.md), [release / update SOP](./release-update-sop.md), [release workflow](./release-workflow.md), [GA baseline](./ga-baseline.md) |
 | Historical reader | [devlog](./devlog/README.md), then [archive](./archive/README.md) |
@@ -25,8 +25,8 @@ subset of the task table below; when the two disagree, this index wins and
 | Change product behavior or roadmap | [PRD](./PRD.md) — product definition and roadmap |
 | Change CLI output or Agent API | [agent-api](./agent-api/README.md) — stable CLI / socket contract; v1 is frozen, additive-only |
 | Change the Core ↔ runner wire protocol | [IPC protocol](./ipc-protocol.md) — change docs first, then code |
-| Change Supervisor / Agent integration | [Supervisor SOP](./integrations/galley-supervisor-sop.md), then [Supervisor reference](./integrations/galley-supervisor-reference.md) |
-| Plan or design Galley Native runtime | [Galley Native](./galley-native/README.md) — charter, RFC set, implementation slices |
+| Change Supervisor / Agent integration | [Supervisor SOP](./integrations/sirius-supervisor-sop.md), then [Supervisor reference](./integrations/sirius-supervisor-reference.md) |
+| Plan or design Sirius Native runtime | [Sirius Native](./sirius-native/README.md) — charter, RFC set, implementation slices |
 | Check architecture invariants | [architecture demo](./architecture-demo.md) — code-level proofs and grep gates; hard engineering invariants (I3/I5/I6/I9/I11) are in [engineering workflow](./engineering-workflow.md) |
 | Prepare or update a release | [release / update SOP](./release-update-sop.md) (runbook), then [release workflow](./release-workflow.md) (background) |
 | Write GitHub Release notes | [release notes guide](./release-notes-guide.md) — writing rules and bilingual templates |
@@ -42,7 +42,7 @@ subset of the task table below; when the two disagree, this index wins and
 | Check whether a refactor direction was already decided against | [ADRs](./adr/) — accepted architecture decisions; reviews must not re-litigate them |
 | Track issues / PRDs for an in-flight feature | [issue tracker](./agents/issue-tracker.md) — local markdown under `.scratch/`, triage states in [triage labels](./agents/triage-labels.md) |
 | Grow the domain model (glossary + ADRs) | [domain](./agents/domain.md) — how CONTEXT.md and `docs/adr/` are maintained |
-| Understand or change Galley's temperament / brand character | [temperament charter](./temperament.md) — the "why" above the execution specs |
+| Understand or change Sirius's temperament / brand character | [temperament charter](./temperament.md) — the "why" above the execution specs |
 | Touch UI copy, terminology, or localization | [copy and language guidelines](./copy-language-guidelines.md) (what to call things), [copy austerity principles](./copy-austerity-principles.md) (how to say it) |
 | Touch conversation text rendering / CJK typography | [typography principles](./typography-principles.md) — render-only red line |
 | Reshoot README screenshots / demo assets | [screenshot playbook](./screenshot-playbook.md) — includes the binary-asset policy |

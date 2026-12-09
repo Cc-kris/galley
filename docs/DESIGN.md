@@ -1,4 +1,4 @@
-# Galley DESIGN.md
+# Sirius DESIGN.md
 
 > 本文件已于 2026-07-04 拆分为 [docs/design/](./design/README.md)（含状态注记与
 > 完整路由表），此处只保留跳转索引。请勿在本文件继续追加设计内容。

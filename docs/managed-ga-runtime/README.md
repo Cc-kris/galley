@@ -1,6 +1,6 @@
 # Managed GenericAgent Runtime
 
-> Design and runtime reference for Galley's bundled / managed GenericAgent
+> Design and runtime reference for Sirius's bundled / managed GenericAgent
 > runtime. Attach-mode GenericAgent remains user-owned and non-invasive.
 
 Split 2026-07-04 from the single `docs/managed-ga-runtime.md` into topic files
@@ -33,6 +33,6 @@ attach-mode behavior unless a task explicitly changes this document.
 | [browser-control.md](./browser-control.md) | Browser Control capability: `tmwd_cdp_bridge` setup contract, resident browser bridge (live status, auto-verify, TMWebDriver coupling points), probe rules, demo, recommended copy |
 | [runtime-modes-and-sessions.md](./runtime-modes-and-sessions.md) | `managed_ga` vs `external_ga` mode boundary, session history rules, and the CLI runtime contract (defaults, output shape, status) |
 | [model-configuration.md](./model-configuration.md) | Managed model config: Provider/Model records, encrypted credential rules, ChatGPT / Codex OAuth, managed IM channels |
-| [prompt-composition.md](./prompt-composition.md) | Galley Runtime Prompt composition, `GALLEY_RUNTIME_PROMPT_TEXT` seam, prompt profile |
+| [prompt-composition.md](./prompt-composition.md) | Sirius Runtime Prompt composition, `GALLEY_RUNTIME_PROMPT_TEXT` seam, prompt profile |
 | [code-state-and-patches.md](./code-state-and-patches.md) | **Non-negotiable rules**: code-is-replaceable / state-is-user-owned boundary, state layout, patch discipline and how to add a patch, backup and device migration |
 | [implementation-milestones.md](./implementation-milestones.md) | Shipped M0–M9 implementation plan (scope / acceptance / "do not build" guardrails) and the release verification checklist |

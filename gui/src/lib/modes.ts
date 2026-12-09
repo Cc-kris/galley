@@ -8,8 +8,8 @@
  * edits and a silent drift bug when one was missed.
  *
  * Constraints that the types encode:
- * - `transport` distinguishes modes Galley runs natively (Goal: the score is
- *   Galley's own goal engine) from modes that are a GA-side prompt injection
+ * - `transport` distinguishes modes Sirius runs natively (Goal: the score is
+ *   Sirius's own goal engine) from modes that are a GA-side prompt injection
  *   (`/hive`, `/conductor`, `/morphling`, `/autorun`). The GA side takes ONE
  *   optional free-text argument for every one of them (`slash_cmds.PALETTE_ENTRIES`),
  *   so the registry models exactly one arg — no fake worker-count knobs.
@@ -53,7 +53,7 @@ export const MODES: readonly ModeSpec[] = [
     maxArgLength: 2000,
   },
   {
-    // Plan is the one GA mode Galley answers locally: `/ultraplan` never
+    // Plan is the one GA mode Sirius answers locally: `/ultraplan` never
     // reaches the agent as text — App intercepts it and opens the
     // UltraPlan card (tasks you tick off, then feed back as execution
     // instructions). Keeping the transport as `ga-slash` means the

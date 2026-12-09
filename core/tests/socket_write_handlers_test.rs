@@ -344,6 +344,7 @@ async fn local_file_access_uses_shared_api_and_existing_error_categories() {
     let args = LocalFileRequest {
         path: path.to_string_lossy().into_owned(),
         action: LocalFileAction::Read,
+        content: None,
     };
     let response = h
         .dispatch(req(

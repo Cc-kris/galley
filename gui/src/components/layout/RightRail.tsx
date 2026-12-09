@@ -1,13 +1,23 @@
 import { CaretRight, SidebarSimple } from "@phosphor-icons/react";
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
 
 import { RightRailTabs } from "@/components/layout/RightRailTabs";
 import { TooltipLabel } from "@/components/ui/tooltip";
 import { useCopy } from "@/lib/i18n";
 import {
   clampWidth,
+  CONVERSATION_MIN_WIDTH,
   readRightRailPrefs,
   RIGHT_RAIL_DEFAULT_WIDTH,
+  RIGHT_RAIL_MAX_WIDTH,
+  RIGHT_RAIL_MIN_WIDTH,
   snapWidth,
   writeRightRailPrefs,
   type PrefsStorage,
@@ -59,16 +69,50 @@ export function RightRailView({
 }: RightRailViewProps) {
   const copy = useCopy();
   const asideRef = useRef<HTMLElement | null>(null);
-  const drag = useRef<{ startX: number; startWidth: number } | null>(null);
+  const drag = useRef<{ startX: number; startWidth: number; maxWidth: number } | null>(null);
   const [dragging, setDragging] = useState(false);
+
+  /** Widths the rail may take right now: the persisted 280…640 band, capped
+   *  so the conversation column keeps CONVERSATION_MIN_WIDTH. In a narrow
+   *  window that cap can fall below the rail's own minimum — the rail then
+   *  takes its minimum and the column keeps its floor (flex-1 gives the
+   *  surplus to whichever has it). */
+  const allowedMaxWidth = useCallback((): number => {
+    const parent = asideRef.current?.parentElement;
+    const available = parent ? parent.getBoundingClientRect().width : Number.POSITIVE_INFINITY;
+    if (!Number.isFinite(available)) return RIGHT_RAIL_MAX_WIDTH;
+    return Math.max(
+      RIGHT_RAIL_MIN_WIDTH,
+      Math.min(RIGHT_RAIL_MAX_WIDTH, Math.floor(available - CONVERSATION_MIN_WIDTH)),
+    );
+  }, []);
+
+  const clampForRail = useCallback(
+    (value: number): number => Math.min(allowedMaxWidth(), clampWidth(value)),
+    [allowedMaxWidth],
+  );
 
   // Keep the DOM width in sync with state (and with drags, which write it
   // directly for smoothness).
   useEffect(() => {
     const el = asideRef.current;
     if (!el) return;
-    el.style.width = `${clampWidth(width)}px`;
-  }, [width, open, narrow]);
+    el.style.width = `${clampForRail(width)}px`;
+  }, [width, open, narrow, clampForRail]);
+
+  // A window shrink must not leave the rail wider than the column can afford.
+  useEffect(() => {
+    if (typeof window === "undefined" || narrow) return;
+    const onResize = () => {
+      const el = asideRef.current;
+      if (!el) return;
+      const next = clampForRail(parseFloat(el.style.width || String(width)));
+      el.style.width = `${next}px`;
+      if (next !== width) onWidthChange(next);
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [width, narrow, onWidthChange, clampForRail]);
 
   useEffect(() => {
     if (!dragging) return;
@@ -77,11 +121,14 @@ export function RightRailView({
       const el = asideRef.current;
       if (!state || !el) return;
       // Dragging the handle left of the rail grows it: invert the delta.
-      el.style.width = `${snapWidth(state.startWidth - (event.clientX - state.startX))}px`;
+      el.style.width = `${Math.min(
+        state.maxWidth,
+        snapWidth(state.startWidth - (event.clientX - state.startX)),
+      )}px`;
     };
     const onUp = () => {
       const el = asideRef.current;
-      if (el) onWidthChange(clampWidth(parseFloat(el.style.width || String(width))));
+      if (el) onWidthChange(clampForRail(parseFloat(el.style.width || String(width))));
       drag.current = null;
       setDragging(false);
     };
@@ -91,7 +138,7 @@ export function RightRailView({
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
     };
-  }, [dragging, onWidthChange, width]);
+  }, [dragging, onWidthChange, width, clampForRail]);
 
   if (!open) {
     return (
@@ -115,7 +162,11 @@ export function RightRailView({
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     event.preventDefault();
-    drag.current = { startX: event.clientX, startWidth: asideRef.current?.offsetWidth ?? width };
+    drag.current = {
+      startX: event.clientX,
+      startWidth: asideRef.current?.offsetWidth ?? width,
+      maxWidth: allowedMaxWidth(),
+    };
     setDragging(true);
   };
 

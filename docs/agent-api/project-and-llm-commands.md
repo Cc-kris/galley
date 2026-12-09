@@ -1,8 +1,8 @@
 # Agent API — Project & LLM Commands
 
-> Part of the [Galley Agent API](./README.md) contract. Command reference §5.14–§5.18: `project` commands and `llm list` / `llm set`.
+> Part of the [Sirius Agent API](./README.md) contract. Command reference §5.14–§5.18: `project` commands and `llm list` / `llm set`.
 
-### 5.14 · `galley project create "<name>" [--root-path=…] [--enable-workspace] [--icon=…] [--color=…] [--supervisor=<x>] [--reason=<y>]`
+### 5.14 · `sirius project create "<name>" [--root-path=…] [--enable-workspace] [--icon=…] [--color=…] [--supervisor=<x>] [--reason=<y>]`
 
 **Write command** — creates a project. Id is server-side minted
 (`proj_<16-hex>`) so SOPs don't have to invent ids. `name` is trimmed
@@ -16,21 +16,21 @@ server-side; empty after trim → `invalid_args`.
 | `--color`      | (none)         | Hex accent color (e.g. `#7c84ff`).                                                                       |
 
 ```bash
-$ galley project create "MyApp refactor" --root-path=/Users/me/src/myapp --enable-workspace
+$ sirius project create "MyApp refactor" --root-path=/Users/me/src/myapp --enable-workspace
 {"project":{"id":"proj_a1b2c3d4e5f60718","name":"MyApp refactor","rootPath":"/Users/me/src/myapp","workspaceEnabled":true,…}}
 ```
 
 Exit codes: `0` success / `2 invalid_args` (empty name) /
 `4 db_unavailable`.
 
-### 5.15 · `galley project list`
+### 5.15 · `sirius project list`
 
 **Read-only** — direct SQLite, no socket needed. NDJSON, one
 `ProjectBrief` per line, ordered `pinned DESC`, then effective project
 content activity descending (matches the GUI sidebar).
 
 ```bash
-$ galley project list
+$ sirius project list
 {"id":"proj_demo","name":"MyApp refactor","pinned":true,"lastActivityAt":"…",…}
 {"id":"proj_xyz","name":"Side project","pinned":false,"lastActivityAt":"…",…}
 ```
@@ -52,7 +52,7 @@ $ galley project list
 
 Exit codes: `0` success / `4 db_unavailable`.
 
-### 5.15a · `galley project brief <project-id> [--all]`
+### 5.15a · `sirius project brief <project-id> [--all]`
 
 **Read-only** — direct SQLite, no socket. Returns one JSON object that
 rolls up a project for supervisor batch orchestration.
@@ -61,7 +61,7 @@ By default archived sessions are excluded. Pass `--all` to include
 archived sessions in `sessionCount` and `statusCounts`.
 
 ```bash
-$ galley project brief proj_demo
+$ sirius project brief proj_demo
 {"schemaVersion":1,"project":{…},"sessionCount":4,
  "statusCounts":{"running":2,"completed":2},
  "runningSessions":[{…},{…}],"lastActivityAt":"…"}
@@ -78,14 +78,14 @@ $ galley project brief proj_demo
 
 Exit codes: `0` success / `3 not_found` / `4 db_unavailable`.
 
-### 5.15b · `galley project show <project-id> [--tail=N] [--all]`
+### 5.15b · `sirius project show <project-id> [--tail=N] [--all]`
 
 **Read-only** — direct SQLite, no socket. Returns the same project
 rollup plus each session's recent transcript tail. Default
 `--tail=20`.
 
 ```bash
-$ galley project show proj_demo --tail=10
+$ sirius project show proj_demo --tail=10
 {"schemaVersion":1,"project":{…},"sessionCount":2,
  "statusCounts":{"completed":1,"running":1},
  "sessions":[{"session":{…},"messages":[…]},{"session":{…},"messages":[…]}]}
@@ -97,14 +97,14 @@ show`.
 
 Exit codes: `0` success / `3 not_found` / `4 db_unavailable`.
 
-### 5.15c · `galley project follow <project-id> [--tail=N] [--all] [--until-idle] [--final-show]`
+### 5.15c · `sirius project follow <project-id> [--tail=N] [--all] [--until-idle] [--final-show]`
 
 **Hybrid subscription command** — emits a project snapshot, attempts to
 follow sessions inside the project, and optionally exits when the
 project becomes idle. Default `--tail=10`.
 
 The command attempts subscription for project sessions because runner
-liveness lives in Galley Core, not only in the persisted SQLite status.
+liveness lives in Sirius Core, not only in the persisted SQLite status.
 For sessions persisted as `connecting`, `running`, or `waiting_approval`,
 an initial `not_live` / `core_unavailable` is reported as a
 `sessionEnd` frame. For ordinary idle/completed sessions, that quiet
@@ -139,11 +139,11 @@ it with `--until-idle` so they can synthesize directly from the final
 payload:
 
 ```bash
-$ galley project follow proj_demo --tail=80 --until-idle --final-show
+$ sirius project follow proj_demo --tail=80 --until-idle --final-show
 ```
 
 ```bash
-$ galley project follow proj_demo --tail=10
+$ sirius project follow proj_demo --tail=10
 {"schemaVersion":1,"stream":"snapshot","phase":"initial","project":{…},"sessions":[…],"followState":{…}}
 {"schemaVersion":1,"stream":"event","sessionId":"s-a","data":{"kind":"turn_start",…}}
 {"schemaVersion":1,"stream":"sessionEnd","sessionId":"s-a","reason":"subprocess_exited"}
@@ -158,7 +158,7 @@ snapshot and:
 {"schemaVersion":1,"stream":"end","reason":"no_live_sessions"}
 ```
 
-If a live-status session has no live runner or Galley Core is not
+If a live-status session has no live runner or Sirius Core is not
 reachable, that session gets a `sessionEnd` frame with
 `reason: "not_live"` or `reason: "core_unavailable"`; the command still
 emits a final snapshot and exits 0.
@@ -167,7 +167,7 @@ Exit codes: `0` when the project snapshot can be read / `3 not_found`
 / `4 db_unavailable`. Per-session live-runner absence is represented
 as stream frames, not process failure.
 
-### 5.16 · `galley project delete <project-id> [--supervisor=<x>] [--reason=<y>]`
+### 5.16 · `sirius project delete <project-id> [--supervisor=<x>] [--reason=<y>]`
 
 **Destructive write command** — removes the project row. FK SET NULL
 auto-detaches child sessions to ungrouped; the session rows themselves
@@ -180,7 +180,7 @@ reversible `project archive` alongside (§8); schemaVersion 1 doesn't
 support reversible archive.
 
 ```bash
-$ galley project delete proj_demo --supervisor=ga-claude-1 --reason="merged into MyApp"
+$ sirius project delete proj_demo --supervisor=ga-claude-1 --reason="merged into MyApp"
 {"deleted":true,"projectId":"proj_demo","detachedSessions":3,
  "detachedSessionIds":["sess_a","sess_b","sess_c"]}
 ```
@@ -194,7 +194,7 @@ $ galley project delete proj_demo --supervisor=ga-claude-1 --reason="merged into
 
 Exit codes: `0` success / `3 not_found` / `4 db_unavailable`.
 
-### 5.17 · `galley llm list [--runtime=current|managed|external]`
+### 5.17 · `sirius llm list [--runtime=current|managed|external]`
 
 **Read-only** — direct SQLite, no socket. Prints the models one
 runtime can pick by name, NDJSON, one entry per line. Managed rows — and
@@ -205,7 +205,7 @@ the entries current GUIs cache for external GA — carry the same keys:
 | ----------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--runtime` | `current` | `current` follows the GUI's active runtime (as `sessions list` does). `all` is refused (`invalid_args`, exit 2): each runtime has its own model list. |
 
-**`managed`** reads the Galley model store (Settings > Models) with the
+**`managed`** reads the Sirius model store (Settings > Models) with the
 exact rules `llm set` and `session new --llm` resolve against, so every
 printed `name` is accepted by them:
 
@@ -215,7 +215,7 @@ printed `name` is accepted by them:
   model id when the display name is blank; `key` = the model record id
   (the value `llm set` persists as `selectedLlmKey`);
 - `isCurrent` is `true` on index 0 only: the model a managed runtime
-  started **without a model pick** uses — the Galley default model, or
+  started **without a model pick** uses — the Sirius default model, or
   the next usable one when the default has no credential. It is not a
   per-session choice: a session's own pick is `selectedLlmDisplayName`
   in `sessions list` / `session brief`, and a temporary `/llm` switch
@@ -223,7 +223,7 @@ printed `name` is accepted by them:
   channel for that).
 
 ```bash
-$ galley llm list --runtime=managed
+$ sirius llm list --runtime=managed
 {"index":0,"name":"GPT 6.1 Sol","key":"mm_1758000000000","displayName":"GPT 6.1 Sol","isCurrent":true}
 {"index":1,"name":"glm-5.3-flash","key":"mm_1758000000001","displayName":"glm-5.3-flash","isCurrent":false}
 ```
@@ -235,7 +235,7 @@ attached-GenericAgent bridge warmup, as stored (key order included);
 `isCurrent` there is the pick of the bridge that wrote the cache.
 
 ```bash
-$ galley llm list --runtime=external
+$ sirius llm list --runtime=external
 {"displayName":"NativeClaudeSession/glm-5.1","index":0,"isCurrent":true,"key":"NativeClaudeSession/glm-5.1","name":"NativeClaudeSession/glm-5.1"}
 {"displayName":"NativeClaudeSession/claude-opus-4-7","index":1,"isCurrent":false,"key":"NativeClaudeSession/claude-opus-4-7","name":"NativeClaudeSession/claude-opus-4-7"}
 ```
@@ -248,7 +248,7 @@ stale cache, open an external session in the GUI once to re-warm.
 **Behavior fix inside `schemaVersion: 2` (2026-09-30).** Before the
 `--runtime` flag, `llm list` always printed the external cache, even
 while the GUI ran the managed runtime — agents in managed mode saw the
-last attached-GA model list (and its `isCurrent`) instead of the Galley
+last attached-GA model list (and its `isCurrent`) instead of the Sirius
 model store `llm set` actually resolves against. Fields and exit codes
 are unchanged; in managed mode the rows now come from the model store.
 Pin `--runtime=external` to keep reading the cache regardless of the
@@ -259,7 +259,7 @@ Exit codes: `0` success (incl. empty store / empty cache) /
 isn't a JSON array — would indicate a future-GUI schema drift the CLI
 hasn't learned about) / `4 db_unavailable`.
 
-### 5.18 · `galley llm set <session-id> <llm-name>`
+### 5.18 · `sirius llm set <session-id> <llm-name>`
 
 **Write command** — persists a session's per-bridge LLM choice + best-
 effort tells any live runner the new pick. Two-step semantics mirror
@@ -267,19 +267,19 @@ effort tells any live runner the new pick. Two-step semantics mirror
 opportunistic.
 
 `<llm-name>` is matched case-insensitively against the session runtime's
-model list — managed sessions resolve Galley model records (the
-`galley llm list --runtime=managed` names; the provider model id is
+model list — managed sessions resolve Sirius model records (the
+`sirius llm list --runtime=managed` names; the provider model id is
 accepted too); external GA sessions resolve
-`galley llm list --runtime=external` entries. The persisted row keeps
+`sirius llm list --runtime=external` entries. The persisted row keeps
 `selectedLlmKey` so reordering models does not silently point the
 session at a different model.
 
 ```bash
-$ galley llm set sess_abc glm-4.5-x
+$ sirius llm set sess_abc glm-4.5-x
 {"session":{"id":"sess_abc","selectedLlmIndex":0,"selectedLlmKey":"NativeClaudeSession/glm-4.5-x","selectedLlmDisplayName":"glm-4.5-x",…},
  "dispatch":"dispatched"}
 
-$ galley llm set sess_other glm-4.5-x   # no live bridge
+$ sirius llm set sess_other glm-4.5-x   # no live bridge
 {"session":{…},"dispatch":"persisted_only"}
 ```
 

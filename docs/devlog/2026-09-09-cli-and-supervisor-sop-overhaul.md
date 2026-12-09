@@ -105,7 +105,7 @@ queued 不重发；`live.busy` 是忙闲真相。新增单元测试锁住这四�
 
 两份 SKILL.md 从 ~420 行手写改编砍到 ~110 行：只保留触发范围、supervisor id、
 宿主特有注意事项（tool timeout、审批提示归用户、send→wait、live）、新用户
-解释、自检清单，流程本身**只**存在于 `references/galley-supervisor-sop.md`
+解释、自检清单，流程本身**只**存在于 `references/sirius-supervisor-sop.md`
 （verbatim、CI 校验）。开头 HTML 注释记下瘦身理由，防止将来又长回去。
 「here, Claude Code」这类宿主字样改成中性表述——drift 门禁要求两份除 id
 token 外逐字相同，任何宿主专属措辞都会撞门禁。

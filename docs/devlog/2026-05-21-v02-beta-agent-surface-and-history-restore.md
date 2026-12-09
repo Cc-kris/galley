@@ -9,7 +9,7 @@
 - **Related**:
   - [project status](../project-status.md)
   - [agent-api](../agent-api.md)
-  - [Supervisor SOP](../integrations/galley-supervisor-sop.md)
+  - [Supervisor SOP](../integrations/sirius-supervisor-sop.md)
   - [Session Close SOP](../session-close-sop.md)
 
 ## Context

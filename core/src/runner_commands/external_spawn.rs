@@ -1,6 +1,6 @@
 //! External-runtime spawn argument preparation: normalise a user-supplied
 //! GenericAgent checkout path (trim, `~` expansion, directory check) and
-//! resolve Galley's own bridge cwd. Extracted from `runner_commands.rs`
+//! resolve Sirius's own bridge cwd. Extracted from `runner_commands.rs`
 //! (module split). `normalize_external_ga_path` is re-exported from the
 //! parent for `socket_listener`; the rest is internal to the module.
 
@@ -15,13 +15,13 @@ pub(super) fn prepare_external_spawn_args(
 ) -> Result<SpawnArgs, RunnerSpawnError> {
     args.ga_path = normalize_external_ga_path(&args.ga_path)?;
 
-    // bridgeCwd is Galley's implementation detail, not user GA state.
+    // bridgeCwd is Sirius's implementation detail, not user GA state.
     // Dev should run from the repo root; production should run from the
     // packaged resources dir. Ignore stale persisted bridgeCwd values such as
     // old developer-machine defaults.
     args.bridge_cwd = managed_runtime::bridge_cwd_for_app(app).map_err(|e| {
         RunnerSpawnError::BridgeCwdInvalid {
-            detail: format!("resolving Galley bridge cwd failed: {e}"),
+            detail: format!("resolving Sirius bridge cwd failed: {e}"),
         }
     })?;
     Ok(args)

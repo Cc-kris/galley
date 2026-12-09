@@ -213,7 +213,7 @@ describe("browserFactsFromResult", () => {
       ),
     ).toBe(undefined);
     expect(browserFactsFromResult("file_read", {}, SCAN_FULL)).toBe(undefined);
-    // A denial is Galley's own payload, not a browser result.
+    // A denial is Sirius's own payload, not a browser result.
     expect(
       browserFactsFromResult(
         "web_execute_js",

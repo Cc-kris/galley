@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 
-// Verify the galley-supervisor skill's bundled copies of the Supervisor SOP
+// Verify the sirius-supervisor skill's bundled copies of the Supervisor SOP
 // and reference stay verbatim with the canonical docs, and that the two
 // host variants of SKILL.md stay identical apart from the supervisor id
-// token (claude-skill-galley-supervisor vs codex-skill-galley-supervisor).
+// token (claude-skill-sirius-supervisor vs codex-skill-sirius-supervisor).
 //
 // Each reference copy may (and should) carry a leading HTML comment header
 // with provenance and a "Last synced" date. Everything after that header
@@ -20,17 +20,17 @@ const repoRoot = process.cwd();
 
 const PAIRS = [
   {
-    canonical: "docs/integrations/galley-supervisor-sop.md",
+    canonical: "docs/integrations/sirius-supervisor-sop.md",
     copies: [
-      ".claude/skills/galley-supervisor/references/galley-supervisor-sop.md",
-      ".agents/skills/galley-supervisor/references/galley-supervisor-sop.md",
+      ".claude/skills/sirius-supervisor/references/sirius-supervisor-sop.md",
+      ".agents/skills/sirius-supervisor/references/sirius-supervisor-sop.md",
     ],
   },
   {
-    canonical: "docs/integrations/galley-supervisor-reference.md",
+    canonical: "docs/integrations/sirius-supervisor-reference.md",
     copies: [
-      ".claude/skills/galley-supervisor/references/galley-supervisor-reference.md",
-      ".agents/skills/galley-supervisor/references/galley-supervisor-reference.md",
+      ".claude/skills/sirius-supervisor/references/sirius-supervisor-reference.md",
+      ".agents/skills/sirius-supervisor/references/sirius-supervisor-reference.md",
     ],
   },
 ];
@@ -100,12 +100,12 @@ for (const pair of PAIRS) {
 
 const SKILL_VARIANTS = [
   {
-    path: ".claude/skills/galley-supervisor/SKILL.md",
-    token: "claude-skill-galley-supervisor",
+    path: ".claude/skills/sirius-supervisor/SKILL.md",
+    token: "claude-skill-sirius-supervisor",
   },
   {
-    path: ".agents/skills/galley-supervisor/SKILL.md",
-    token: "codex-skill-galley-supervisor",
+    path: ".agents/skills/sirius-supervisor/SKILL.md",
+    token: "codex-skill-sirius-supervisor",
   },
 ];
 
@@ -117,7 +117,7 @@ const normalizedSkills = SKILL_VARIANTS.map((variant) => {
       `${variant.path}: expected supervisor id token ${variant.token}/v1`,
     );
   }
-  return text.split(variant.token).join("<host>-skill-galley-supervisor");
+  return text.split(variant.token).join("<host>-skill-sirius-supervisor");
 });
 
 if (normalizedSkills.every((text) => text !== null)) {

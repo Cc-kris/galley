@@ -29,7 +29,7 @@ import type { ImCopy } from "./types";
  *     disconnected" / "Feishu reconnect attempt N failed".
  *   - QR expired: upstream wechatapp "二维码过期".
  *   - runtime missing: runner "import failed: …".
- *   - another Galley: runner "Another Galley <platform> supervisor is
+ *   - another Sirius: runner "Another Sirius <platform> supervisor is
  *     already running for state directory: …".
  */
 export type ChannelErrorKind =

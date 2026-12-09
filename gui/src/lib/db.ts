@@ -6,7 +6,7 @@ import type { RuntimeKind } from "@/types/session";
 import type { MessageAttachment, PendingImageAttachment } from "@/types/conversation";
 
 /**
- * Thin GUI wrappers over Galley Core Tauri commands. The GUI does not
+ * Thin GUI wrappers over Sirius Core Tauri commands. The GUI does not
  * hold a SQLite connection; Rust owns persistence so GUI and CLI share
  * the same authority path.
  */
@@ -15,7 +15,7 @@ import type { MessageAttachment, PendingImageAttachment } from "@/types/conversa
 //
 // All session writes (create / archive / rename / pin / delete +
 // bulk variants + project CRUD) moved to sessionsStore in M4b
-// (2026-05-19). They invoke Rust Galley Core commands; the sweep
+// (2026-05-19). They invoke Rust Sirius Core commands; the sweep
 // utilities below now do the same.
 
 /**
@@ -235,7 +235,7 @@ export async function resolveFirstClose(
 }
 
 /**
- * Push the "keep in background on close" preference into Galley Core.
+ * Push the "keep in background on close" preference into Sirius Core.
  * The Rust CloseRequested handler is a synchronous window-event
  * callback and reads a process-local atomic, not SQLite — this command
  * updates that atomic so a Settings toggle takes effect in the same

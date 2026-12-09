@@ -78,7 +78,7 @@ pub(crate) fn set_font_size_menu_state(size: String, app: tauri::AppHandle) {
 
 /// macOS-only top menu bar. On macOS apps that don't install
 /// a menu look "half-native" — the menu bar shows generic
-/// Tauri default entries. We install a Galley-specific menu
+/// Tauri default entries. We install a Sirius-specific menu
 /// that mirrors the in-app actions (Settings / New Chat /
 /// Check for Updates / Conversation Width / Font Size) plus standard
 /// system items (Hide / Quit / Cut / Copy / Paste /
@@ -117,15 +117,15 @@ pub(crate) fn install_macos_menu(app: &tauri::App) -> tauri::Result<()> {
     // version. Killing it would mean inventing a real build number in the
     // bundle; not worth it for a parenthetical.
     let about_metadata = AboutMetadataBuilder::new()
-        .name(Some("Galley"))
+        .name(Some("Sirius"))
         .version(Some(env!("CARGO_PKG_VERSION")))
-        .credits(Some("Made by JC Wang".to_string()))
+        .credits(Some("Sirius".to_string()))
         .build();
 
-    let app_submenu = SubmenuBuilder::new(app, "Galley")
+    let app_submenu = SubmenuBuilder::new(app, "Sirius")
         .item(&PredefinedMenuItem::about(
             app,
-            Some("About Galley"),
+            Some("About Sirius"),
             Some(about_metadata),
         )?)
         .item(
@@ -148,7 +148,7 @@ pub(crate) fn install_macos_menu(app: &tauri::App) -> tauri::Result<()> {
         .item(&PredefinedMenuItem::show_all(app, None)?)
         .separator()
         .item(
-            &MenuItemBuilder::new("Quit Galley")
+            &MenuItemBuilder::new("Quit Sirius")
                 .id("quit_galley")
                 .accelerator("Cmd+Q")
                 .build(app)?,
@@ -273,7 +273,7 @@ pub(crate) fn install_macos_menu(app: &tauri::App) -> tauri::Result<()> {
 
     let help_submenu = SubmenuBuilder::new(app, "Help")
         .item(
-            &MenuItemBuilder::new("Galley on GitHub")
+            &MenuItemBuilder::new("Sirius on GitHub")
                 .id("github")
                 .build(app)?,
         )

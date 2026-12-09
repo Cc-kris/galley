@@ -1,6 +1,6 @@
 # IPC Protocol v0.1
 
-Galley (Galley) bridge 与 desktop 之间的通信契约。本文件是**唯一真相**——bridge 与 desktop 实现必须以本文件为准；改协议先改本文件。
+Sirius (Sirius) bridge 与 desktop 之间的通信契约。本文件是**唯一真相**——bridge 与 desktop 实现必须以本文件为准；改协议先改本文件。
 
 ## 1. Overview
 
@@ -10,17 +10,17 @@ Galley (Galley) bridge 与 desktop 之间的通信契约。本文件是**唯一�
 
 ## 2. Transport
 
-**Stdin/stdout transport** (runner ↔ Galley Core, B2 M1+ Rust-owned):
+**Stdin/stdout transport** (runner ↔ Sirius Core, B2 M1+ Rust-owned):
 
 - **格式**：JSON Lines（每行一个 JSON 对象，UTF-8 编码，以 `\n` 结尾）
-- **stdin**：Galley Core → runner 的命令
-- **stdout**：runner → Galley Core 的事件
-- **stderr**：仅用于 runner 自身崩溃日志，Galley Core 不解析事件（只 rolling buffer 最后 8 行给 abnormal-exit toast）
+- **stdin**：Sirius Core → runner 的命令
+- **stdout**：runner → Sirius Core 的事件
+- **stderr**：仅用于 runner 自身崩溃日志，Sirius Core 不解析事件（只 rolling buffer 最后 8 行给 abnormal-exit toast）
 - **字段命名**：camelCase
 - **时间戳**：ISO 8601 带时区（如 `2026-05-07T13:51:00+08:00`）
 - **空字符串 vs null**：缺失用 `null` 或省略字段；不要用空字符串当"无"
 
-**Socket transport (B2 M3+)** — for CLI / external agents to reach Galley Core:
+**Socket transport (B2 M3+)** — for CLI / external agents to reach Sirius Core:
 
 - **macOS/Linux**: Unix domain socket at `${TMPDIR:-/tmp}/galley-${UID}.sock`，permission `0600`
 - **Windows**: Named pipe at `\\.\pipe\galley-${USERNAME}`，user-scoped namespace
@@ -77,7 +77,7 @@ Stream ends with `{"stream": "end", "requestId": "uuid", "reason": "<why>"}` whe
 
 ### Race detection at startup
 
-Galley Core checks the socket path before binding:
+Sirius Core checks the socket path before binding:
 
 1. Path exists + connect succeeds → another instance is running. Log + skip bind. CLI clients still see exit 4 from this instance because we never start a listener.
 2. Path exists + connect fails (ECONNREFUSED) → stale socket file from a crashed previous instance. Unlink + bind fresh.
@@ -93,7 +93,7 @@ Bridge 子进程通过 CLI 参数初始化：
 |---|---|---|
 | `--ga-path` | 必填 | 用户本地 GenericAgent 仓库的绝对路径 |
 | `--session-id` | 必填 | desktop 端分配的 session id |
-| `--cwd` | 可选 | Legacy escape hatch for explicit runner cwd. Project folders are **not** passed here. Normal Galley spawns omit it so GA can keep using its own runtime/state root. |
+| `--cwd` | 可选 | Legacy escape hatch for explicit runner cwd. Project folders are **not** passed here. Normal Sirius spawns omit it so GA can keep using its own runtime/state root. |
 | `--workspace-root` | 可选 | Project Workspace root. When set, bridge asks GA `frontends/workspace_cmd.py` to prepare a Workspace link, sets per-agent Project Mode attributes, and leaves process cwd unchanged. |
 | `--llm-no` | 可选 | 初始 LLM 索引（默认 0） |
 | `--reasoning-effort` | 可选 | 会话级推理强度覆盖的初值（`none` / `minimal` / `low` / `medium` / `high` / `xhigh` / `max`）。Core 从 `sessions.reasoning_effort` 填入，restore / 重新 spawn 都靠它带回；缺省 = 跟随模型配置。见 §5.14。 |
@@ -158,8 +158,8 @@ bridge 启动并完成 GA 初始化后**立刻**发的第一条事件。desktop 
 - `gaCommit`：用户本地 GA repo 的 HEAD commit hash（来自 `git rev-parse HEAD`）。`"unknown"` 表示 GA 路径不是 git 仓库（例如 zip 下载安装），desktop 应优雅退化为"无版本信息"
 - `gaCommitDate`：HEAD commit 的提交时间（ISO 8601，来自 `git log -1 --format=%cI`）。同样 `"unknown"` 退化处理
 - `llmName`：当前激活的 LLM raw name（GA 内部 `f"{ClassName}/{model}"` 格式）
-- `availableLLMs`：所有可用 LLM 的列表。`name` 是 raw 名字。`displayName` 是 UI 标签：external GA 保留完整 raw name；managed GA 使用 Galley 模型配置里的显示名，未设置时使用原始 model id。
-- session 持久化不要只存 `index`：external GA 使用 `name` 作为稳定身份；managed GA 使用 Galley `managed_models.id`，再在启动时解析到当前 index。
+- `availableLLMs`：所有可用 LLM 的列表。`name` 是 raw 名字。`displayName` 是 UI 标签：external GA 保留完整 raw name；managed GA 使用 Sirius 模型配置里的显示名，未设置时使用原始 model id。
+- session 持久化不要只存 `index`：external GA 使用 `name` 作为稳定身份；managed GA 使用 Sirius `managed_models.id`，再在启动时解析到当前 index。
 - `imagesSupported`（2026-09-18 additive，缺省视为 `true`）：用户消息里的图片附件能否送达模型。managed GA 恒为 `true`（补丁 0008 让 `put_task(images=)` 变成 content block）；external GA 取决于当前 client——bridge 在 `put_task` 前给 `agent.llmclient.backend.ask` 套一层一次性 wrapper 把图片块追加到本任务第一条 user 消息（镜像上游 `frontends/desktop_bridge.py::_patch_chat_for_images`），只有上游 `NativeToolClient` 的 `backend.ask` 收到的是 block 列表，其余 client 报 `false`。desktop 用它决定 composer 是否开放图片 intake；为 `false` 时仍收到带图消息，bridge 照发文字并 emit 一条 `category: "business"`、`severity: "warning"`、`context: "user_message"` 的 `error` 说明图片未送达。
 
 - `reasoningEffort` / `configuredReasoningEffort`（2026-09-22 additive，缺省 `null`）：当前激活 backend 上生效的推理强度，以及模型配置本身带的档位（bridge 在套用会话覆盖**之前**从 backend 读到的值）。两者相同或都为 `null` 表示会话在跟随模型配置；`null` = 不发该参数、由服务商决定。语义见 §5.14。
@@ -269,7 +269,7 @@ bridge 解析 GA yield 出来的 markdown 字符串得到的非结构化进度�
 - `toolCalls[].resolvedPath`：可选（增量字段，2026-09-17）。仅 `file_write` / `file_patch` 携带：bridge 在 turn 落定时按 GA `GenericAgentHandler._get_abs_path` 的规则（`abspath(join(handler.cwd, args.path))`）算出的**绝对路径**，即文件实际写到的位置；`args.path` 仍是模型原样的相对写法。Core 原样持久化进 `messages.tool_calls`。GUI 用它把过程区的写入步骤做成可打开的文件引用，并把回复正文里与之精确匹配的相对路径 / 裸文件名解析到该绝对路径（`gui/src/lib/written-files.ts`）。`code_run` 产出的文件不在此列。
 - `exitReason`：当且仅当 agent_runner_loop 决定退出（或到达轮数上限，见下）时非 null（结构与 GA 内部 `exit_reason` 一致：`{"result": "CURRENT_TASK_DONE" | "EXITED" | "MAX_TURNS_EXCEEDED", "data": ...}`）。GA 自己从不上报 `MAX_TURNS_EXCEEDED`：最后一轮以空 `exit_reason` 跑完 `while turn < handler.max_turns` 后，循环后的那次回调被跳过，返回值又被 `agentmain.run()` 丢弃。因此 bridge 在 turn-end hook 里只读 `handler.max_turns`，`turn >= max_turns` 且 GA 未给出退出时，就在这个 final `turn_end` 上合成 `{"result": "MAX_TURNS_EXCEEDED", "data": {"maxTurns": N}}`，随后照常发 `run_complete`（galley#29；用 `>=` 是因为计划模式会中途把上限降到 100）。两种运行时模式都适用（只读属性，符合 attach 边界）。
 - `responseContent`：完整 LLM 响应文本（含 thinking / summary 标签），用于 desktop 自行解析展示
-- `telemetry`：可选。只在带 `exitReason` 的 final `turn_end` 上发送，用于最终回答 footer。字段均可缺失：`elapsedMs`、`inputTokens`、`outputTokens`、`cacheCreateTokens`、`cacheReadTokens`、`requestCount`、`contextUsedChars`、`contextLimitChars`。Managed GA 可通过 Galley-owned runtime hook 统计 token；external GA 不安装 token hook，只做 elapsed 与只读 context snapshot 的 best-effort 降级。
+- `telemetry`：可选。只在带 `exitReason` 的 final `turn_end` 上发送，用于最终回答 footer。字段均可缺失：`elapsedMs`、`inputTokens`、`outputTokens`、`cacheCreateTokens`、`cacheReadTokens`、`requestCount`、`contextUsedChars`、`contextLimitChars`。Managed GA 可通过 Sirius-owned runtime hook 统计 token；external GA 不安装 token hook，只做 elapsed 与只读 context snapshot 的 best-effort 降级。
 - `nextSuggestion`：可选（增量字段）。用户口吻的下一步建议，bridge 从最终回答的 `<next-suggestion>` 标签正则提取（标签指令来自 managed runtime prompt profile，`core/src/managed_prompt.rs`）。只在带 `exitReason` 的 final `turn_end` 上非 null；模型未输出标签则缺失。External GA 不会输出该标签——attach 模式自然无此字段。Desktop 渲染为 composer ghost text（`.scratch/composer-next-suggestion/`），并在所有展示路径 strip 该标签（同 `<summary>` 处理）。
 - `responseThinking`：可选（增量字段，2026-09-23）。该 turn 的推理文本，bridge 在 turn-end hook 里只读取 GA 的 `response.thinking`：原生推理（thinking content block / `reasoning_content`），或 GA 从 `content` 中移出的提示式 `<thinking>` 块。**每个** turn_end 都可能携带（不限 final）；strip 后为空则为 null/缺失；不截断。两种运行时模式都发送（只读属性，符合 attach 边界）。`responseContent` 不含原生推理，推理的落定版本只在这里。
 
@@ -365,7 +365,7 @@ agent 主动调用 `ask_user` 工具时发出。bridge 此时 agent_runner_loop 
 - `category`：`"bridge" | "runtime" | "business"` —— 决定 desktop 显示位置
   - `"bridge"`：bridge 自身故障（IPC 协议 mismatch、handler 崩溃）→ desktop 渲染为 toast
   - `"runtime"`：GA / LLM / tool 执行错误 → desktop 渲染为 conversation inline message bubble
-  - `"business"`：Galley 业务错误（attach 路径非法、SQLite 损坏、历史恢复失败）→ desktop 渲染为 toast
+  - `"business"`：Sirius 业务错误（attach 路径非法、SQLite 损坏、历史恢复失败）→ desktop 渲染为 toast
 - `severity`：`"error" | "warning" | "info"` —— 决定颜色与 icon（详见 DESIGN.md §6.2）
 - `retryable`：是否值得让用户重试。`true` 时 desktop 显示 Retry button；点击 = 触发新的 `user_message`（参数复用上次）。**bridge 自身不主动 retry**
 - `hint`：可选；bridge 端检测错误类型后给出的引导线索，desktop 用于渲染专用引导卡片：
@@ -378,7 +378,7 @@ agent 主动调用 `ask_user` 工具时发出。bridge 此时 agent_runner_loop 
 
 **为什么 bridge 给结构化字段而不是 desktop 推断**：bridge 离异常源最近，分类最准；desktop 做字符串模式匹配是反模式，新增错误类型时容易漏判。一致原则：bridge 是 truth，desktop 是 view。
 
-**hint 的产品意义**：普通用户看到原始错误（"401 Unauthorized"）不知道下一步。bridge 把"哪里出错"翻译成"怎么解决"是 Galley 比裸跑 GA 增值的关键点。
+**hint 的产品意义**：普通用户看到原始错误（"401 Unauthorized"）不知道下一步。bridge 把"哪里出错"翻译成"怎么解决"是 Sirius 比裸跑 GA 增值的关键点。
 
 致命错误：bridge 直接 exit，desktop 通过 stdout EOF + 进程退出码感知。
 
@@ -546,7 +546,7 @@ desktop 用两者驱动 Composer 推理强度 pill 的当前档与「跟随 / �
 期间收到主 agent `user_message` / `ask_user_response`，bridge 以
 `error(category=business, context=user_message|ask_user_response)`
 拒绝，不入 GA task_queue（旧行为会静默排队且事件流谎报 turn_start）。
-出站排队由 Galley Core 的会话消息队列负责——Core 只在收到
+出站排队由 Sirius Core 的会话消息队列负责——Core 只在收到
 `run_complete` 后出队下发，正常流量不会触发该拒绝。`/btw` 旁路
 不受影响。
 

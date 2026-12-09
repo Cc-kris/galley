@@ -443,7 +443,16 @@ function MainViewContent({
       className="relative flex min-h-0 flex-1 bg-app"
       style={conversationTypographyStyle(conversationFontSize)}
     >
-      <div className="relative flex min-h-0 flex-1 flex-col">
+      {/* `min-w-0` is what makes the conversation column yield to the rail:
+          without it a flex child refuses to go below its content width, so
+          the rail's px width looked like it "covered" the column instead of
+          shrinking it. The floor (CONVERSATION_MIN_WIDTH) is the other half
+          of the contract — past it the column stops shrinking and the rail
+          drag stops, so neither pane can be collapsed to nothing. */}
+      <div
+        className="relative flex min-h-0 min-w-0 flex-1 flex-col"
+        data-conversation-column=""
+      >
       {/* Scrollable conversation column. Width follows the TopBar
           toggle: 760px (typography sweet spot) by default, 1200px
           in wide mode. Bottom stack matches — see MainViewProps doc

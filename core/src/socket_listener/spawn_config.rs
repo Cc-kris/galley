@@ -33,7 +33,7 @@ pub(super) async fn spawn_args_for_session_new(
     if runtime_kind == RuntimeKind::Managed {
         let app = app.ok_or_else(|| {
             SocketResponseLite::runner_error(
-                "managed runtime is unavailable without a Galley app handle",
+                "managed runtime is unavailable without a Sirius app handle",
             )
         })?;
         let args = SpawnArgs {
@@ -59,7 +59,7 @@ pub(super) async fn spawn_args_for_session_new(
         .map_err(SocketResponseLite::from_err)?
         .ok_or_else(|| {
             SocketResponseLite::runner_error(
-                "session.new runner config is missing; open Galley Settings once to save runtime paths",
+                "session.new runner config is missing; open Sirius Settings once to save runtime paths",
             )
         })?;
     let config: GaConfigPref = serde_json::from_value(raw).map_err(|e| {
@@ -128,7 +128,7 @@ fn resolve_bridge_cwd(
 ) -> Result<PathBuf, SocketResponseLite> {
     if let Some(app) = app {
         return managed_runtime::bridge_cwd_for_app(app).map_err(|e| {
-            SocketResponseLite::runner_error(format!("resolving Galley bridge cwd failed: {e}"))
+            SocketResponseLite::runner_error(format!("resolving Sirius bridge cwd failed: {e}"))
         });
     }
     let bridge_cwd = PathBuf::from(non_empty_pref(config.bridge_cwd.as_deref(), "bridgeCwd")?);

@@ -1,6 +1,6 @@
 # Agent API — Deferred Additions & References
 
-> Part of the [Galley Agent API](./README.md) contract. Deferred v1 additions, the `GalleyApi` trait surface, transport notes, and see-also references.
+> Part of the [Sirius Agent API](./README.md) contract. Deferred v1 additions, the `SiriusApi` trait surface, transport notes, and see-also references.
 
 ## 8 · Deferred v1 Additions
 
@@ -8,17 +8,17 @@ The following are intentionally **not in the current CLI surface yet** —
 mentioned here so SOPs can plan their integration shape. Additions will be
 non-breaking inside `schemaVersion: 1` per §7.
 
-- `galley session kill <id>` — runner Shutdown (vs `session stop` which
+- `sirius session kill <id>` — runner Shutdown (vs `session stop` which
   Aborts the turn but keeps the bridge alive). Deferred to a future release,
   pending dogfood evidence that bridge-wedge cases are common enough
   to warrant a destructive surface ([B4 M1 sub-plan O6](../archive/refactor/B4-M1-sub-plan.md)).
-- `galley project archive <id>` — true reversible archive (current
+- `sirius project archive <id>` — true reversible archive (current
   `project delete` is destructive; a future schema can add an
   `archived_at` column and ship this as a separate command without
   changing the existing `delete` semantics — sub-plan O2).
-- `galley session watch <id> --from=<event-index>` — backlog/resume
+- `sirius session watch <id> --from=<event-index>` — backlog/resume
   support for supervisors reconnecting after a network blip (B2 N35).
-- `galley llm warmup <id>` — explicit "spawn a bridge so the external
+- `sirius llm warmup <id>` — explicit "spawn a bridge so the external
   `llm list` cache fills" command, for SOPs that don't want to rely on the
   GUI having been opened. (Managed `llm list` reads the model store and
   needs no warmup.)
@@ -28,7 +28,7 @@ Future human/Supervisor-facing session and project write commands should accept
 `session send` uses today (§5.5a). `goal start` / `goal stop` already do.
 Read commands stay flag-light.
 
-### 8A · `GalleyApi` trait surface (B3 M4a)
+### 8A · `SiriusApi` trait surface (B3 M4a)
 
 The full session/project CRUD trait landed in B3 M4a as the
 authoritative write path. **B4 M1 minted CLI subcommands for the
@@ -96,7 +96,7 @@ Error categories (all map to the §3 exit codes):
 ### Transport notes
 
 For the **transport**: the read commands' direct-SQLite path is a B1
-convenience kept for "Galley Core not running" scenarios (snapshot
+convenience kept for "Sirius Core not running" scenarios (snapshot
 inspection, CI). The write commands' socket path is the eventual
 canonical path for everything; B4 may consolidate read commands onto
 it too once daemon mode is the dogfood baseline.
@@ -105,7 +105,7 @@ it too once daemon mode is the dogfood baseline.
 
 - [PRD §11 Agent / CLI surface](../PRD.md) — design rationale.
 - [IPC protocol](../ipc-protocol.md) — wire format for the runner ↔
-  Galley Core stdin/stdout channel + the socket transport this
+  Sirius Core stdin/stdout channel + the socket transport this
   document layers on top.
 - [B1 playbook](../archive/refactor/B1-rust-core.md) — read-command rollout.
 - [B2 playbook](../archive/refactor/B2-bridge-ownership.md) — socket + first

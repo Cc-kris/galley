@@ -104,7 +104,7 @@ async fn dispatch_session_new_inner(
         });
 
     // Resolve --llm=<name> against the selected runtime's current model
-    // source. Managed runtime resolves Galley model records; external
+    // source. Managed runtime resolves Sirius model records; external
     // runtime resolves the cached raw GA LLM list.
     let llm_selection = match resolve_llm_selection(&galley, llm_name, target_runtime_kind).await {
         Ok(selection) => selection,

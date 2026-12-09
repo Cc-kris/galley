@@ -51,7 +51,7 @@ result is harder to read than the explicit inline handlers.
   apparent duplication is the cost of keeping distinct, frozen contracts
   legible.
 - Future architecture reviews should not re-propose a unifying `deliver_turn`;
-  this ADR is the answer. The genuinely shared boilerplate (`SqliteGalley::open`
+  this ADR is the answer. The genuinely shared boilerplate (`SqliteSirius::open`
   + arg-parse) is trivial and not worth a seam.
 - The only real sub-invariant the review named — "emit `user-message-persisted`
   whenever the row was persisted, regardless of dispatch outcome" — is already
@@ -64,7 +64,7 @@ result is harder to read than the explicit inline handlers.
 
 ## Addendum (2026-07-11)
 
-The side-remark above that `SqliteGalley::open` boilerplate is "not worth a
+The side-remark above that `SqliteSirius::open` boilerplate is "not worth a
 seam" has been superseded in one narrow sense: the same day's candidate-2
 refactor introduced `DbSource` (`core/src/socket_listener/ctx.rs`), a seam over
 db-open — but for **test injection** (in-memory pool vs global on-disk DB), a

@@ -105,7 +105,7 @@ pub(crate) async fn set_session_pinned(
 }
 
 /// Persist the per-session reasoning-effort override, then push it to
-/// the session's live runner if one exists. Galley Core owns both halves
+/// the session's live runner if one exists. Sirius Core owns both halves
 /// (Rule 5): the GUI never talks to the bridge for this. A missing runner
 /// is not an error — the next spawn reads the column
 /// (`SpawnArgs::reasoning_effort`). A forward failure is logged, not

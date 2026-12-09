@@ -11,12 +11,36 @@ export interface LocalFileResult {
   kind: "directory" | "markdown" | "text" | "image" | "file";
   content: string | null;
 }
-export type FileAction = "inspect" | "read" | "reveal" | "open" | "read_image";
+export type FileAction =
+  | "inspect"
+  | "read"
+  | "reveal"
+  | "open"
+  | "read_image"
+  | "write";
+
 export function accessLocalFile(
   path: string,
   action: FileAction,
+  content?: string,
 ): Promise<LocalFileResult> {
-  return invoke("access_local_file", { request: { path, action } });
+  return invoke("access_local_file", {
+    request: content === undefined ? { path, action } : { path, action, content },
+  });
+}
+
+/**
+ * Save the editor's draft back to disk.
+ *
+ * Goes through the same command as reading, so the path rules, text-only
+ * restriction and size cap are identical — an edit can never reach a file
+ * the panel would refuse to display. Returns the file as it now is on disk.
+ */
+export function writeLocalFile(
+  path: string,
+  content: string,
+): Promise<LocalFileResult> {
+  return accessLocalFile(path, "write", content);
 }
 
 export const LocalFilesContext = createContext<

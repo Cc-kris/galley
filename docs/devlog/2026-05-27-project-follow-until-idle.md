@@ -2,7 +2,7 @@
 
 **Date:** 2026-05-27  
 **Status:** Implemented  
-**Related:** `cli/src/main.rs`, `docs/agent-api.md`, `docs/integrations/galley-supervisor-sop.md`
+**Related:** `cli/src/main.rs`, `docs/agent-api.md`, `docs/integrations/sirius-supervisor-sop.md`
 
 ## Context
 

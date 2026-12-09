@@ -6,7 +6,7 @@
 - **Status**: Dogfood found and fixed three Agent API contract leaks; Supervisor
   SOP and Claude Skill guidance refreshed.
 - **Related**:
-  - [Supervisor SOP](../integrations/galley-supervisor-sop.md)
+  - [Supervisor SOP](../integrations/sirius-supervisor-sop.md)
   - [agent-api](../agent-api.md)
   - [Supervisor provenance dogfood](./2026-05-21-supervisor-provenance-delegation-dogfood.md)
 

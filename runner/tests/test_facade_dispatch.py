@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import sys
 import time
+from collections.abc import Iterator
 from typing import Any
 
 import pytest
@@ -28,12 +29,11 @@ from frontends import galley_facade  # noqa: E402
 
 from runner.handlers import GaFacadeCommand, _load_ga_facade  # noqa: E402
 
-
 # ---------------------------------------------------------------------------
 # Test doubles
 # ---------------------------------------------------------------------------
 
-CREATED: list["FakeAgent"] = []
+CREATED: list[FakeAgent] = []
 
 
 class FakeAgent:
@@ -80,7 +80,7 @@ class SlowFacade(FakeFacade):
 
 
 @pytest.fixture(autouse=True)
-def _clean_facade_state():
+def _clean_facade_state() -> Iterator[None]:
     """Each test starts from an unbound facade with no armed mode."""
     galley_facade.bind_agent(None)
     with galley_facade._lock:  # noqa: SLF001 - test isolation of module state
@@ -445,7 +445,12 @@ def test_facade_call_is_compatible_with_ga_put_task_signature() -> None:
             self.calls: list[tuple[Any, ...]] = []
             self.is_running = True
 
-        def put_task(self, query, source="user", images=None) -> None:
+        def put_task(
+            self,
+            query: str,
+            source: str = "user",
+            images: list[Any] | None = None,
+        ) -> None:
             self.calls.append((query, source))
 
         def abort(self) -> None:

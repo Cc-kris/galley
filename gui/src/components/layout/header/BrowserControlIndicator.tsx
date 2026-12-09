@@ -34,12 +34,12 @@ import {
  *     the state word in the right-hand column; below, the tab count, the
  *     offline hint or the bridge's message; a separator, 设置….
  *     The scope line is not repeated here:
- *     a glance surface is reopened every time, and what Galley can see
+ *     a glance surface is reopened every time, and what Sirius can see
  *     is read once, in Settings' connected card (2026-10-04, JC: the
  *     panel read long). No 重新检测: the state is live, so a manual
  *     check would only repeat what the bridge already reports.
  *   - Never set up: the 待解锁 badge in the brand tone — an invitation to
- *     Galley's headline capability, not a fault. Click → Settings →
+ *     Sirius's headline capability, not a fault. Click → Settings →
  *     Browser Control directly; that is the only next step.
  *   - Bridge / probe failure: an error badge named by its cause; the
  *     menu row names the cause again in red and adds the bridge's own

@@ -153,7 +153,7 @@ export interface SessionLifecycleSlice {
   /**
    * Set or clear (null) the per-session reasoning-effort override and
    * persist it. The GUI sends NO bridge command for this:
-   * Galley Core owns both the write and the push to a live runner
+   * Sirius Core owns both the write and the push to a live runner
    * (Rule 5 / PRD 裁决 3), and the next spawn reads the column, so
    * there is nothing to replay on `ready` either.
    *
@@ -208,7 +208,7 @@ export interface SessionLifecycleSlice {
 
   // ---- B4 M1 · external mirror entry points ----
   //
-  // CLI / supervisor writes go through Galley Core's socket transport,
+  // CLI / supervisor writes go through Sirius Core's socket transport,
   // which writes the SQLite row and then emits a Tauri event to notify
   // the GUI. These actions are the listener-side mirrors: they update
   // in-memory state to match the row that's already on disk, **without**

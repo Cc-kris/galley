@@ -41,7 +41,7 @@ export interface SlashCommand {
   disabledReason?: "ga-runtime" | null;
 }
 
-/** Commands Galley handles itself. */
+/** Commands Sirius handles itself. */
 export const NATIVE_COMMANDS: readonly SlashCommand[] = [
   { name: "continue", argsHint: "[target]", descKey: "continue", source: "native" },
   { name: "review", argsHint: "", descKey: "review", source: "native" },
@@ -75,7 +75,7 @@ export const MODE_COMMANDS: readonly SlashCommand[] = MODES.flatMap((mode) => {
 
 /**
  * Merge order is native → ga → mode, first name wins. That order is the
- * priority contract: a mode may never take a name Galley itself owns.
+ * priority contract: a mode may never take a name Sirius itself owns.
  */
 export function getSlashCommands(): SlashCommand[] {
   const merged: SlashCommand[] = [];

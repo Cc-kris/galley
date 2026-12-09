@@ -1,6 +1,6 @@
 # Release workflow
 
-> Background, edge cases, and troubleshooting for shipping a Galley release.
+> Background, edge cases, and troubleshooting for shipping a Sirius release.
 > This is **not** the release-day runbook — for the step-by-step procedure
 > (pre-flight, tag, review, smoke, publish, promote, verify), follow the
 > [release / update SOP](./release-update-sop.md). Read this doc when a release
@@ -22,9 +22,9 @@ git commit + git tag v0.2.0-alpha.1 + git push origin main v0.2.0-alpha.1
        ↓
 GitHub Actions release.yml fires automatically
        │
-       ├─ macos-15 (arm64 runner, native) → Galley_0.2.0-alpha.1_macOS_aarch64.dmg
-       ├─ macos-15 (arm64 runner, cross)  → Galley_0.2.0-alpha.1_macOS_x64.dmg   ← cross-compile + Rosetta 2 since v0.1.2
-       └─ windows-2022                    → Galley_0.2.0-alpha.1_Windows_x64-setup.exe
+       ├─ macos-15 (arm64 runner, native) → Sirius_0.2.0-alpha.1_macOS_aarch64.dmg
+       ├─ macos-15 (arm64 runner, cross)  → Sirius_0.2.0-alpha.1_macOS_x64.dmg   ← cross-compile + Rosetta 2 since v0.1.2
+       └─ windows-2022                    → Sirius_0.2.0-alpha.1_Windows_x64-setup.exe
        ↓
 ubuntu-latest collects artifacts + gh release create --draft
        ↓
@@ -42,7 +42,7 @@ Estimated build time: 4-7 min per platform job (with cache hits), three in
 parallel. Push tag to draft-release-ready is roughly **10-12 min** end to end.
 
 **Mac Intel CI path** (since v0.1.2): macos-15 arm64 runner + cross-compile +
-Rosetta 2, validated by [trial run 26016317898](https://github.com/wangjc683/galley/actions/runs/26016317898).
+Rosetta 2, validated by [trial run 26016317898](https://github.com/wangjc683/sirius/actions/runs/26016317898).
 Rosetta install ~3 min; cross-compile adds ~2-3 min vs native build. More
 durable than keeping GitHub's deprecated macos-13 runner (on a 2026-27
 deprecation path). Local build remains the fallback (see
@@ -98,7 +98,7 @@ To verify that `release.yml` itself can complete the three-platform build
 without actually releasing (no tag, no draft Release), use GitHub Actions
 **manual dispatch**:
 
-1. Open https://github.com/wangjc683/galley/actions/workflows/release.yml
+1. Open https://github.com/wangjc683/sirius/actions/workflows/release.yml
 2. Top right → **Run workflow** → pick `Branch: main` → click the green
    **Run workflow** button.
 3. CI fires the full build matrix (three platforms in parallel).
@@ -212,13 +212,13 @@ gh run list --workflow=release.yml --limit 3   # find the run ID
 gh run cancel <run-id>
 
 # 2a. Download successful CI artifacts locally
-gh run download <run-id> -n galley-macos-15-aarch64   # → Galley_X.Y.Z_macOS_aarch64.dmg
-gh run download <run-id> -n galley-windows-2022-x64   # → Galley_X.Y.Z_Windows_x64-setup.exe
+gh run download <run-id> -n galley-macos-15-aarch64   # → Sirius_X.Y.Z_macOS_aarch64.dmg
+gh run download <run-id> -n galley-windows-2022-x64   # → Sirius_X.Y.Z_Windows_x64-setup.exe
 
 # 2b. Local build for self-arch (Mac x64 / aarch64) — remember to rename
 cd gui && pnpm tauri build --target x86_64-apple-darwin
 ../scripts/rename-artifact.sh x86_64-apple-darwin
-# artifact: core/target/x86_64-apple-darwin/release/bundle/dmg/Galley_X.Y.Z_macOS_x64.dmg
+# artifact: core/target/x86_64-apple-darwin/release/bundle/dmg/Sirius_X.Y.Z_macOS_x64.dmg
 
 # 3. Draft the GitHub Release notes to /tmp/galley-<tag>-notes.md
 # Use the templates in docs/release-notes-guide.md.
@@ -226,10 +226,10 @@ cd gui && pnpm tauri build --target x86_64-apple-darwin
 # 4. Create a draft release (don't publish directly — leave it for review)
 gh release create vX.Y.Z-rc.N \
   --draft --prerelease \
-  --title "Galley vX.Y.Z-rc.N · macOS (Release Candidate)" \
+  --title "Sirius vX.Y.Z-rc.N · macOS (Release Candidate)" \
   --notes-file /tmp/galley-rc-notes.md \
-  Galley_X.Y.Z_macOS_aarch64.dmg \
-  Galley_X.Y.Z_macOS_x64.dmg
+  Sirius_X.Y.Z_macOS_aarch64.dmg \
+  Sirius_X.Y.Z_macOS_x64.dmg
 
 # 5. Open the draft on GitHub UI (Markdown render / files / metadata)
 
@@ -246,7 +246,7 @@ gh release edit vX.Y.Z-rc.N --prerelease=false --latest
   should be prerelease. The tier is conveyed by title + notes; the prerelease
   flag is the GitHub-level marker.
 - **Keep local-build artifact filenames identical to CI artifacts**
-  (`Galley_X.Y.Z_<arch>.<ext>`); consistent naming avoids user confusion.
+  (`Sirius_X.Y.Z_<arch>.<ext>`); consistent naming avoids user confusion.
 - **A wasted CI run during manual fallback is harmless** — `release.yml`'s
   `release` job always fails to reach the failed / stuck `build` job
   (`needs: build`), so it never auto-creates a Release. No conflict.
@@ -303,7 +303,7 @@ job's `List artifacts` step output.
 ## Intel runner deprecation
 
 GitHub has marked the `macos-13` runner deprecated (no public shutdown date, but
-estimated end of 2026 to 2027). **Since v0.1.0-alpha.2 Galley has removed
+estimated end of 2026 to 2027). **Since v0.1.0-alpha.2 Sirius has removed
 macos-13 from the CI matrix** — ahead of GitHub's forced shutdown.
 
 Fallback paths taken, in chronological order:
@@ -312,7 +312,7 @@ Fallback paths taken, in chronological order:
   `gh release upload` to attach manually.
 - **v0.1.2 onward**: scheme C — macos-15 arm64 runner cross-compiles x86_64 +
   Rosetta 2 install, fully CI-automated. Trial-validated 2026-05-18,
-  [run 26016317898](https://github.com/wangjc683/galley/actions/runs/26016317898),
+  [run 26016317898](https://github.com/wangjc683/sirius/actions/runs/26016317898),
   merged to main as the default CI behavior.
 
 ### Scheme C (current main path, since v0.1.2)
@@ -344,8 +344,8 @@ binary. `hdiutil` produces the x86_64 `.dmg` automatically.
 Trial-verified binary arch:
 
 ```
-Galley.app/Contents/MacOS/desktop:                Mach-O x86_64 ✓
-Galley.app/Contents/Resources/python/bin/python3.11:  Mach-O x86_64 ✓
+Sirius.app/Contents/MacOS/desktop:                Mach-O x86_64 ✓
+Sirius.app/Contents/Resources/python/bin/python3.11:  Mach-O x86_64 ✓
 ```
 
 Timing: ~7 min vs arm64 native ~4 min (Rosetta install +~3 min, cross-compile
@@ -358,13 +358,13 @@ update, a local build still works:
 
 - On an Intel Mac: `pnpm tauri build --target x86_64-apple-darwin`
 - `scripts/rename-artifact.sh x86_64-apple-darwin` inserts the `macOS` slug
-- `gh release upload v<X.Y.Z> Galley_<X.Y.Z>_macOS_x64.dmg` attaches to the
+- `gh release upload v<X.Y.Z> Sirius_<X.Y.Z>_macOS_x64.dmg` attaches to the
   same Release
 
 ### Scheme A (drop Intel Mac support)
 
 No longer considered — with scheme C working, Intel CI maintenance cost is
-manageable, and Intel Mac share among early Galley users is still meaningful.
+manageable, and Intel Mac share among early Sirius users is still meaningful.
 
 History: scheme B from 2026-05-15 alpha.2; validated + merged scheme C as the
 main path after the 2026-05-18 v0.1.1-alpha.1 ship.
@@ -416,7 +416,7 @@ provided:
 Until configured, the UI shows "Dev build not connected to an update channel",
 but Dev and local builds are unaffected. Generate the key pair:
 
-Protection logic: as long as any session is running, Galley will not download /
+Protection logic: as long as any session is running, Sirius will not download /
 install / relaunch an update. The background check can remember "new version
 found" and continue preparing it only after all tasks finish.
 
@@ -450,8 +450,8 @@ also narrows `beforeBuildCommand` to `pnpm --dir gui build` to avoid re-running
 bash-only repo scripts during the Windows Tauri-bundle phase. The workflow
 uploads updater artifacts:
 
-- macOS: `Galley_<version>_macOS_<arch>.app.tar.gz` and `.sig`
-- Windows: `Galley_<version>_Windows_x64-setup.exe` and `.sig`
+- macOS: `Sirius_<version>_macOS_<arch>.app.tar.gz` and `.sig`
+- Windows: `Sirius_<version>_Windows_x64-setup.exe` and `.sig`
 
 Windows ARM updater artifacts are not generated yet; enabling them requires
 synchronously updating `scripts/generate-tauri-update-manifest.mjs` and
@@ -463,7 +463,7 @@ for review. The manifest that actually affects users is published to the default
 in-app update channel by `promote-update-channel.yml`:
 
 ```text
-https://raw.githubusercontent.com/wangjc683/galley/galley-update-channel/updates/stable/latest.json
+https://raw.githubusercontent.com/wangjc683/sirius/galley-update-channel/updates/stable/latest.json
 ```
 
 `updates/beta/latest.json` is kept as a legacy alias so older installed builds

@@ -40,7 +40,7 @@ pub(crate) fn setup_app(
     // Launch-at-login arrives with `--autostart` (baked into the
     // login item by the autostart plugin). Those launches stay
     // hidden in the tray / status item: the point of enabling
-    // autostart is having Galley Core + channels waiting in the
+    // autostart is having Sirius Core + channels waiting in the
     // background, not a window on every boot. The main window is
     // created hidden (tauri.conf.json `visible: false`) and shown
     // by `setup_background_mode` for every normal launch, so
@@ -157,14 +157,14 @@ fn migration_safety_gates(app: &tauri::App, latest_migration_version: i64) {
                 .map(|p| p.display().to_string())
                 .unwrap_or_else(|| "<unable to resolve app data dir>".into());
             let msg = format!(
-                "Galley 无法启动：备份失败。\n\n{e}\n\n你的原始数据安全在：\n{data_dir}\n\n请检查磁盘空间或目录权限后重试。"
+                "Sirius 无法启动：备份失败。\n\n{e}\n\n你的原始数据安全在：\n{data_dir}\n\n请检查磁盘空间或目录权限后重试。"
             );
             eprintln!("[backup] FATAL: {e}");
             let _ = app
                 .dialog()
                 .message(&msg)
                 .kind(MessageDialogKind::Error)
-                .title("Galley")
+                .title("Sirius")
                 .blocking_show();
             std::process::exit(2);
         }
@@ -186,14 +186,14 @@ fn migration_safety_gates(app: &tauri::App, latest_migration_version: i64) {
                 .map(|p| p.display().to_string())
                 .unwrap_or_else(|| "<unable to resolve app data dir>".into());
             let msg = format!(
-                "Galley 无法启动：数据库安全迁移失败。\n\n{e}\n\n你的原始数据已保留在迁移备份中，当前数据目录是：\n{data_dir}\n\n请先不要删除 app.galley.backup.* 目录。"
+                "Sirius 无法启动：数据库安全迁移失败。\n\n{e}\n\n你的原始数据已保留在迁移备份中，当前数据目录是：\n{data_dir}\n\n请先不要删除 app.galley.backup.* 目录。"
             );
             eprintln!("[migration-guard] FATAL: {e}");
             let _ = app
                 .dialog()
                 .message(&msg)
                 .kind(MessageDialogKind::Error)
-                .title("Galley")
+                .title("Sirius")
                 .blocking_show();
             std::process::exit(2);
         }
@@ -203,7 +203,7 @@ fn migration_safety_gates(app: &tauri::App, latest_migration_version: i64) {
 /// Register the SQL plugin only after the backup gate. The plugin is
 /// configured with `plugins.sql.preload` in tauri.conf.json, so
 /// registration immediately opens `workbench.db` and runs pending
-/// migrations. GUI code no longer calls the SQL plugin directly; Galley
+/// migrations. GUI code no longer calls the SQL plugin directly; Sirius
 /// Core owns all DB reads/writes, while this Rust-side plugin
 /// registration remains the migration runner.
 fn register_sql_plugin_and_recover(
@@ -341,7 +341,7 @@ fn start_socket_listener(app: &tauri::App) -> bool {
 /// Discovery file write (B4 M3 T3.1). Supervisor SOPs read
 /// `~/.config/galley/cli-path` (macOS/Linux) or
 /// `%APPDATA%\galley\cli-path` (Windows) to find the CLI binary's
-/// absolute path. All branches non-fatal — Galley works without it;
+/// absolute path. All branches non-fatal — Sirius works without it;
 /// only SOPs are affected.
 fn write_cli_discovery_file() {
     use crate::discovery::{write_discovery_file, DiscoveryOutcome};

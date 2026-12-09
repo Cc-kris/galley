@@ -8,7 +8,7 @@ Build the first managed-runtime slice around the shortest path to a useful
 conversation:
 
 ```text
-Configure Galley's model -> start first managed session -> talk to the model
+Configure Sirius's model -> start first managed session -> talk to the model
 ```
 
 The plan below is ordered for implementation. Each milestone should be small
@@ -21,14 +21,14 @@ Goal: lock the product and architecture boundaries before code changes.
 Scope:
 
 - Keep this document and the project constitution aligned.
-- Treat attach mode as non-invasive and managed mode as Galley-owned.
-- Keep "for Galley, configure model" as the first-run product story.
+- Treat attach mode as non-invasive and managed mode as Sirius-owned.
+- Keep "for Sirius, configure model" as the first-run product story.
 
 Acceptance:
 
 - `AGENTS.md` points managed-runtime work to this document.
 - The document states that managed code is replaceable and managed state is not.
-- The document states that Galley Runtime Prompt applies only in managed mode.
+- The document states that Sirius Runtime Prompt applies only in managed mode.
 
 Do not build:
 
@@ -42,12 +42,12 @@ Current implementation slice:
   managed / attach boundary.
 - The document states that managed code is replaceable and managed state is not
   (see "Code And State").
-- The document states that the Galley Runtime Prompt applies only in managed
+- The document states that the Sirius Runtime Prompt applies only in managed
   mode (see "Prompt Composition", and M6 below).
 
 ### M1 · Runtime Identity And Session Separation
 
-Goal: make runtime identity a first-class Galley concept before starting a
+Goal: make runtime identity a first-class Sirius concept before starting a
 second GA kernel.
 
 Scope:
@@ -74,7 +74,7 @@ Do not build:
 
 - Cross-mode session merge.
 - Automatic migration from external sessions to managed sessions.
-- "Copy to Galley runtime" yet.
+- "Copy to Sirius runtime" yet.
 
 Current implementation slice:
 
@@ -87,12 +87,12 @@ Current implementation slice:
 - Runtime kind is captured at session creation, carried on every session row,
   and used to filter the GUI session list and to dispatch existing-session CLI
   commands by the session's own runtime.
-- Settings -> Runtime exposes the mode switch ("Galley" / "Attached GA"); the
+- Settings -> Runtime exposes the mode switch ("Sirius" / "Attached GA"); the
   sidebar shows a runtime indicator.
 
 ### M2 · Managed Runtime Layout
 
-Goal: package Galley-owned GA code without mixing it with user-owned state.
+Goal: package Sirius-owned GA code without mixing it with user-owned state.
 
 Scope:
 
@@ -100,7 +100,7 @@ Scope:
 - Add a replayable managed patch stack.
 - Create managed code and managed state locations:
   - shipped code in app resources
-  - mutable state in Galley Application Support
+  - mutable state in Sirius Application Support
 - Seed state only when missing.
 - Add advanced diagnostics for managed code version, patch version, and state
   paths.
@@ -110,13 +110,13 @@ Acceptance:
 - Managed runtime initialization never writes into an external GA checkout.
 - Re-running initialization does not overwrite existing managed state.
 - Diagnostics can show code version and state paths without exposing secrets.
-- A normal Galley update can replace managed GA code while leaving state in
+- A normal Sirius update can replace managed GA code while leaving state in
   place.
 
 Do not build:
 
 - A general plugin/runtime marketplace.
-- Automatic upstream GA update outside Galley releases.
+- Automatic upstream GA update outside Sirius releases.
 - State migration unless an upstream GA format change requires it.
 
 Current implementation slice:
@@ -140,13 +140,13 @@ protecting API keys better than official GA's plain-file default.
 
 Scope:
 
-- Add managed model records in Galley DB with non-secret metadata only.
+- Add managed model records in Sirius DB with non-secret metadata only.
 - Store API keys in encrypted SQLite rows for unsigned release builds.
-- Use `apiKeyRef` in Galley DB and generated runtime config.
+- Use `apiKeyRef` in Sirius DB and generated runtime config.
 - Add model connection test before first conversation.
 - Add Settings -> Runtime / Models management for adding, testing, renaming,
   and removing managed model entries.
-- Ensure attach mode never reads Galley's model records.
+- Ensure attach mode never reads Sirius's model records.
 - Ensure managed mode never reads the user's external GA `mykey.py`.
 
 Current implementation slice:
@@ -162,7 +162,7 @@ Current implementation slice:
   values, never real API keys.
 - Settings -> Models supports adding, listing, deleting, model-list fetch, and
   connection testing.
-- First-run onboarding starts with "为 Galley 配置模型" and uses the same
+- First-run onboarding starts with "为 Sirius 配置模型" and uses the same
   connection-test + save path before entering the empty composer.
 - Managed model spawn failures surface actionable GUI copy that sends the user
   to Settings -> Models instead of exposing GA `mykey.py` language.
@@ -172,7 +172,7 @@ Acceptance:
 - The database and generated config do not contain real API key values.
 - Deleting an encrypted secret row makes the corresponding model fail with an
   actionable `managed_model_not_configured` / credential error.
-- Galley backup includes encrypted managed model credentials and the local key;
+- Sirius backup includes encrypted managed model credentials and the local key;
   restored backups can use configured managed models without re-entering API
   keys.
 - A user can complete first-run model setup without seeing `mykey.py`, Python,
@@ -187,17 +187,17 @@ Do not build:
 
 ### M4 · First-Run Onboarding
 
-Goal: make a fresh Galley install usable immediately after model setup.
+Goal: make a fresh Sirius install usable immediately after model setup.
 
 Scope:
 
-- Show one compact setup screen: "为 Galley 配置模型".
+- Show one compact setup screen: "为 Sirius 配置模型".
 - Ask only for Provider preset, model key, Base URL, and model.
 - Keep Base URL required in first-run onboarding.
 - Do not show advanced model options.
 - Keep "我已有 GenericAgent" as a secondary entry into attach mode.
 - Preserve input after failed tests.
-- Route successful setup to the first Galley conversation with composer
+- Route successful setup to the first Sirius conversation with composer
   focused.
 
 Acceptance:
@@ -205,7 +205,7 @@ Acceptance:
 - Fresh install enters managed onboarding by default.
 - Fresh install starts with no Provider selected, so the user's first action is
   choosing the model provider they intend to connect.
-- The primary action is "测试并开始使用 Galley".
+- The primary action is "测试并开始使用 Sirius".
 - Successful setup routes to the empty composer with focus; the first managed
   session is created lazily when the user sends the first message.
 - Failed setup names the failing field and suggests the next action.
@@ -219,9 +219,9 @@ Do not build:
 
 Current implementation slice:
 
-- First run opens one compact "为 Galley 配置模型" screen; the user picks a
+- First run opens one compact "为 Sirius 配置模型" screen; the user picks a
   Provider preset, enters the model key, Base URL, and model, and the primary
-  action is "测试并开始使用 Galley".
+  action is "测试并开始使用 Sirius".
 - Onboarding starts with no Provider selected and requires all four fields
   before enabling the primary action.
 - A successful connection test routes to the empty composer with focus; the
@@ -230,7 +230,7 @@ Current implementation slice:
 
 ### M5 · Managed Conversation Path
 
-Goal: run the first real managed GA conversation through Galley Core.
+Goal: run the first real managed GA conversation through Sirius Core.
 
 Scope:
 
@@ -238,7 +238,7 @@ Scope:
 - Pass managed code path, state path, model config path, and secret resolver
   context to the Python bridge.
 - Start, restore, send, stop, and archive managed sessions through the same
-  Galley Core authority as external sessions.
+  Sirius Core authority as external sessions.
 - Keep external runner spawning unchanged except for shared runtime metadata.
 
 Current implementation slice:
@@ -247,7 +247,7 @@ Current implementation slice:
   the pinned baseline. `mykey.py`, `mykey.json`, `memory`, `skills`, `temp`, and
   `model_responses` are excluded.
 - `scripts/build-managed-ga.sh` reapplies `managed-ga/patches/*.patch` after
-  copying the upstream baseline, so Galley-managed changes are replayable.
+  copying the upstream baseline, so Sirius-managed changes are replayable.
 - `0001-managed-state-root.patch` redirects managed GA memory, temp, model
   response logs, `/continue` log lookup, and upstream Workspace
   temp/registry/anchor files to `GALLEY_GA_STATE_ROOT`.
@@ -258,7 +258,7 @@ Current implementation slice:
   This prevents the bad case where the GUI is showing one runtime while CLI
   creates invisible work in the other runtime.
 - Managed bridge `ready` reports the pinned GA baseline from
-  `managed-ga/manifest.json`, not the surrounding Galley git commit.
+  `managed-ga/manifest.json`, not the surrounding Sirius git commit.
 
 Acceptance:
 
@@ -276,7 +276,7 @@ Do not build:
 
 ### M6 · Prompt Profile And Runtime Layer
 
-Goal: add the managed Galley interaction layer without changing attach-mode
+Goal: add the managed Sirius interaction layer without changing attach-mode
 voice or policy.
 
 Scope:
@@ -284,8 +284,8 @@ Scope:
 - Add managed prompt composition:
   - GA core prompt
   - GA memory
-  - Galley Runtime Prompt
-- Embed prompt text in Galley Core.
+  - Sirius Runtime Prompt
+- Embed prompt text in Sirius Core.
 - Record `prompt_profile = galley-runtime-v1` on managed sessions.
 
 Current implementation slice:
@@ -297,20 +297,20 @@ Current implementation slice:
 - The Python bridge reads that managed-only env value and appends it as
   `backend.extra_sys_prompt`, after GA's core prompt and memory.
 - The managed IM channel launcher adds a short `GALLEY_IM_SUPERVISOR_PROMPT_TEXT`
-  Galley IM Entry Layer for IM dispatch behavior. It does not inject the full
+  Sirius IM Entry Layer for IM dispatch behavior. It does not inject the full
   Supervisor SOP on every turn.
 - Rust Core also passes `GALLEY_SUPERVISOR_ID` (`galley-im/<platform>`), the
   stable identity the entry layer mandates on every CLI write and the
   completion reporter (`runner/im_reporter.py`) filters delegated sessions by.
-- Rust Core materializes the bundled Supervisor SOP as a Galley-owned reference
+- Rust Core materializes the bundled Supervisor SOP as a Sirius-owned reference
   file for the IM agent to read when orchestration rules are needed.
 - `prompt_profile` defaults to `galley-runtime-v1` for managed sessions at the
   DB insertion boundary. External sessions keep `prompt_profile = null`.
 
 Acceptance:
 
-- Managed sessions receive Galley Runtime Prompt.
-- External sessions receive no Galley prompt extension.
+- Managed sessions receive Sirius Runtime Prompt.
+- External sessions receive no Sirius prompt extension.
 - Prompt files are visible in advanced diagnostics but not editable in v1 UI.
 - Runtime instructions remain narrow and do not override GA tool protocol,
   approval policy, safety constraints, or user instructions.
@@ -338,9 +338,9 @@ Scope:
 
 Acceptance:
 
-- If GUI is in attach mode, `galley session new` creates an external session by
+- If GUI is in attach mode, `sirius session new` creates an external session by
   default.
-- If GUI is in managed mode, `galley session new` creates a managed session by
+- If GUI is in managed mode, `sirius session new` creates a managed session by
   default.
 - Existing-session commands dispatch by the session's own runtime metadata.
 - No successful CLI command creates a session that is invisible in the current
@@ -354,19 +354,19 @@ Do not build:
 
 Current implementation slice:
 
-- `galley sessions list` now accepts
+- `sirius sessions list` now accepts
   `--runtime=current|managed|external|all`; default `current` reads
   `prefs.active_runtime_kind`, so CLI sees the same session set as the GUI.
-- `galley session new` accepts `--runtime=current|managed|external`; default
+- `sirius session new` accepts `--runtime=current|managed|external`; default
   `current` captures the GUI active runtime before the DB transaction.
 - `session.new` socket handling accepts optional `runtimeKind`, preflights the
   selected runtime before inserting rows, and only commits the session/message
   after runtime configuration is usable enough to spawn.
-- Settings -> Runtime exposes `Runtime Mode` with `Galley` and `Attached GA`.
+- Settings -> Runtime exposes `Runtime Mode` with `Sirius` and `Attached GA`.
   Switching mode persists `prefs.active_runtime_kind`, clears the active
   session, and reloads the sidebar with that runtime's session history.
 - Composer and Command Palette model pickers are runtime-aware: managed mode
-  reads Galley's usable managed model records, while attach mode continues to
+  reads Sirius's usable managed model records, while attach mode continues to
   read the external GA model cache from bridge `ready` events.
 - Session model persistence uses stable identity, not just list position:
   managed sessions store `managed_models.id`; external sessions store the raw
@@ -379,7 +379,7 @@ Current implementation slice:
 
 Open item:
 
-- The socket layer resolves and attaches `runtimeLabel` ("Galley" / "Attached
+- The socket layer resolves and attaches `runtimeLabel` ("Sirius" / "Attached
   GenericAgent") to every session brief, and the GUI renders it. The Rust CLI,
   however, currently emits `runtimeKind` in its session output but does not emit
   `runtimeLabel` in its own JSON wrapper (`cli/src/session.rs`). Surfacing the
@@ -393,7 +393,7 @@ Goal: make managed runtime reliable enough to ship as the default path.
 
 Scope:
 
-- Include managed sessions and managed GA state in Galley backup.
+- Include managed sessions and managed GA state in Sirius backup.
 - Exclude API keys from ordinary backup.
 - Verify code-only managed GA upgrade behavior.
 - Add advanced diagnostics for runtime mode, code version, patch stack, state
@@ -402,7 +402,7 @@ Scope:
 
 Acceptance:
 
-- Galley backup restores managed sessions and managed state.
+- Sirius backup restores managed sessions and managed state.
 - A restored backup on a new machine preserves encrypted managed model
   credentials for unsigned release builds.
 - Managed GA code can be replaced without overwriting memory, SOP, skills,
@@ -418,7 +418,7 @@ Do not build:
 
 Current implementation slice:
 
-- Existing Galley pre-migration backup copies the whole app data directory, so
+- Existing Sirius pre-migration backup copies the whole app data directory, so
   managed sessions, `managed-ga-state/`, non-secret `managed-model-config/`,
   and encrypted managed model credentials in `workbench.db` are included.
 - Plaintext API keys are never written to generated config, diagnostics, or
@@ -447,7 +447,7 @@ Scope:
 
 - Verify `core/tauri.conf.json` bundles `../managed-ga` as app resource
   `managed-ga`.
-- Verify `core/tauri.conf.json` bundles the Galley CLI as a Tauri
+- Verify `core/tauri.conf.json` bundles the Sirius CLI as a Tauri
   `externalBin`, so packaged GUI startup can write the Supervisor discovery
   file and Agent / Supervisor users get the same CLI path as the GUI runtime.
 - Verify `managed-ga/manifest.json` pins an upstream commit and lists the
@@ -475,7 +475,7 @@ Acceptance:
 
 - Local release-prep can run `node scripts/check-managed-ga-payload.mjs`.
 - Local package-prep can run
-  `node scripts/check-managed-ga-app-bundle.mjs <Galley.app>`.
+  `node scripts/check-managed-ga-app-bundle.mjs <Sirius.app>`.
 - `check.yml` runs the managed GA payload gate on macOS and Windows.
 - `release.yml` runs the same gate before `tauri build`, so bad payloads fail
   before artifacts are uploaded.
@@ -544,14 +544,14 @@ Before shipping managed runtime, verify:
 - First-run UI does not mention `mykey.py`, Python, venv, GA checkout paths, or
   generated config.
 - Existing attach users stay in attach mode after upgrade.
-- Attach mode does not use Galley model config or Galley prompt extensions.
-- Managed mode applies Galley Runtime Prompt.
+- Attach mode does not use Sirius model config or Sirius prompt extensions.
+- Managed mode applies Sirius Runtime Prompt.
 - Switching modes changes the visible session list.
 - Attach mode shows an "Existing GenericAgent" badge; managed mode does not need
   a runtime badge.
 - Session restore uses the session's original runtime kind.
 - Managed runtime upgrade replaces code without overwriting memory, SOP, skills,
   or other state.
-- Galley backup restores managed sessions, state, and encrypted managed model
+- Sirius backup restores managed sessions, state, and encrypted managed model
   credentials on a new machine for unsigned release builds.
 - `node scripts/check-managed-ga-payload.mjs` passes locally and in CI.

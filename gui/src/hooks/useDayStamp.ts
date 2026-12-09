@@ -12,7 +12,7 @@ function startOfTodayMs(): number {
  *
  * Why it exists: sidebar time buckets (今天 / 本周) and Project
  * Review's 7-day activity split capture `now` inside memoized
- * grouping functions whose deps are only the data arrays. Galley is
+ * grouping functions whose deps are only the data arrays. Sirius is
  * designed to sit open all day monitoring background agents — after
  * midnight, yesterday's sessions stayed under 今天 until an unrelated
  * mutation happened to retrigger the memo. Including this stamp in

@@ -1,4 +1,4 @@
-# Galley Agent API
+# Sirius Agent API
 
 Split into topic files on 2026-07-04. This stub keeps the stable path;
 the content now lives in [docs/agent-api/](./agent-api/README.md).

@@ -1,4 +1,4 @@
-# Galley 并发阻塞审计 · 2026-07-04
+# Sirius 并发阻塞审计 · 2026-07-04
 
 > 预防性审计（无观测症状）。范围：Rust core（`core/` + `cli/`），明确排除
 > GUI 渲染层与 Python runner 内部。方法：四路并行静态精读（session/子进程
@@ -16,7 +16,7 @@
 - **P2** = 理论性 / 需异常条件 / 仅自伤且有界
 
 上限事实：活跃 runner LRU 池上限 20；GUI（Tauri command）与 CLI（socket）
-共享同一 `GalleyApi` 实现与同一 `RunnerManager`。
+共享同一 `SiriusApi` 实现与同一 `RunnerManager`。
 
 ## 总体判定
 
@@ -153,7 +153,7 @@ stdout/stderr 读取任务，broadcast `send` 非阻塞（容量 1024，溢出�
   （`im_supervisor.rs:589-597`，与同文件其他 emit 点纪律不一致）；
   `ensure_layout` / browser 扩展布局 / auth.json 同步 fs 在 runtime 线程
   （小文件，慢网络卷才成问题）；im/oauth 模块 34 处每操作
-  `SqliteGalley::open()` 新建 4 连接池（浪费但零竞争，宜迁共享池）。
+  `SqliteSirius::open()` 新建 4 连接池（浪费但零竞争，宜迁共享池）。
 
 ## 查证为干净的面（同等重要）
 

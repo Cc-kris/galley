@@ -11,7 +11,7 @@
 //! **Path resolution.** The DB file lives in the same directory where
 //! `tauri-plugin-sql` resolves `sqlite:workbench.db`: Tauri's
 //! app-config directory under the identifier `app.galley`. [`db_path`]
-//! reproduces that lookup without an `AppHandle` so the Galley CLI
+//! reproduces that lookup without an `AppHandle` so the Sirius CLI
 //! binary can find the same DB. **Identifier change == data move** — see
 //! [desktop runtime](../../docs/desktop-runtime.md#tauri-identifier).
 
@@ -35,14 +35,14 @@ use crate::app_paths;
 use crate::error::{GalleyError, Result};
 use crate::managed_runtime;
 
-/// Resolve the absolute path of Galley's SQLite database file. Works
+/// Resolve the absolute path of Sirius's SQLite database file. Works
 /// both inside a Tauri process (no `AppHandle` needed) and inside the
 /// CLI binary. Returns `None` if the platform's config directory
 /// can't be determined (very rare — would mean `$HOME` / `%APPDATA%`
 /// are both unset).
 ///
 /// **Override.** `GALLEY_DB_PATH` env var, when set, takes precedence
-/// — Galley uses that exact file path. Intended for CLI integration
+/// — Sirius uses that exact file path. Intended for CLI integration
 /// tests (point at a fixture) and advanced agent SOPs that want to
 /// read from a snapshot. The Tauri GUI process inherits the user's
 /// env so setting it for an interactive session works too.
@@ -50,7 +50,7 @@ pub fn db_path() -> Option<PathBuf> {
     app_paths::db_path()
 }
 
-/// SQLite-backed Galley Core. Cheap to clone (pool internally is
+/// SQLite-backed Sirius Core. Cheap to clone (pool internally is
 /// `Arc<sqlx::PoolInner>`).
 #[derive(Clone)]
 pub struct SqliteGalley {
@@ -68,7 +68,7 @@ impl SqliteGalley {
     ///
     /// Fails with `DbUnavailable` when the file is missing or
     /// unopenable — indicates the GUI has never run on this machine.
-    /// CLI callers should surface a "Galley hasn't been initialized"
+    /// CLI callers should surface a "Sirius hasn't been initialized"
     /// message rather than auto-creating an empty schema (which would
     /// mask a configuration mistake).
     pub async fn open() -> Result<Self> {
@@ -126,9 +126,9 @@ impl SqliteGalley {
         Self { pool }
     }
 
-    /// Raw pool for in-crate tests that need to poke rows the API does
-    /// not expose (e.g. backdating a goal's `started_at`).
-    #[cfg(test)]
+    /// Raw pool, shared with in-crate helpers that need to run SQL the
+    /// typed API does not expose (tests poking rows, the legacy
+    /// migration copying tables in bulk).
     pub(crate) fn pool(&self) -> &SqlitePool {
         &self.pool
     }

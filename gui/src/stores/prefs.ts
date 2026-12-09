@@ -58,7 +58,7 @@ export interface GAConfig {
   gaPath: string;
   bridgeCwd: string;
   /**
-   * v0.1.1+: Galley ships its own Python interpreter at
+   * v0.1.1+: Sirius ships its own Python interpreter at
    * `$RESOURCE/python/` (see scripts/bundle-python.sh + tauri.conf
    * bundle.resources). The default is to spawn that bundle. Flip
    * this to `true` from Settings → Runtime → advanced to fall back
@@ -170,7 +170,7 @@ interface PrefsState {
   notifySound: boolean;
 
   /**
-   * Close the window → keep Galley running in the background (tray /
+   * Close the window → keep Sirius running in the background (tray /
    * menu bar). Default `true` = the historical Background Mode
    * behavior; a missing pref must resolve to the same. When `false`,
    * closing the window quits the app (with a confirm dialog if an
@@ -191,7 +191,7 @@ interface PrefsState {
   autoDownloadUpdates: boolean;
 
   /**
-   * Let Galley decide on its own whether a message deserves a plan.
+   * Let Sirius decide on its own whether a message deserves a plan.
    *
    * When a request is visibly multi-step (several actions, clauses that
    * chain, a scope wider than one file, or a list the user already
@@ -240,7 +240,7 @@ interface PrefsActions {
    * runtimeInfo, resets warmup so a new gaPath / python triggers a
    * fresh LLM list refresh, and toasts when the new config takes
    * effect (bundled engine active: once the user switches to external
-   * GA; external active: existing bridges need a Galley restart).
+   * GA; external active: existing bridges need a Sirius restart).
    */
   setGAConfig: (
     partial: Partial<GAConfig>,

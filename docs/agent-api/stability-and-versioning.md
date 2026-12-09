@@ -1,11 +1,11 @@
 # Agent API — Stability & Versioning
 
-> Part of the [Galley Agent API](./README.md) contract. Stability rules, stable identifier sets, schema pinning, and versioning policy.
+> Part of the [Sirius Agent API](./README.md) contract. Stability rules, stable identifier sets, schema pinning, and versioning policy.
 
 ## 1 · Stability
 
 The CLI output schema **and the socket wire format** are both part of
-Galley's public contract — supervisor agents and Skills depend on
+Sirius's public contract — supervisor agents and Skills depend on
 them. We commit to the rules in
 [AGENTS.md "CLI Surface Is Public Contract"](../../AGENTS.md).
 
@@ -46,7 +46,7 @@ hold. Each maps 1-1 to an exit code (§3):
 | `internal`         | 1         | Unexpected server failure                                         |
 | `invalid_args`     | 2         | Argument validation failed                                        |
 | `not_found`        | 3         | Resource missing                                                  |
-| `db_unavailable`   | 4         | DB unopenable / Galley Core not running                           |
+| `db_unavailable`   | 4         | DB unopenable / Sirius Core not running                           |
 | `runner_error`     | 5         | Runner subprocess unreachable / IPC dispatch failed after persist |
 
 #### Error discriminants — socket-wire only (4)
@@ -98,7 +98,7 @@ For NDJSON stream-end frames on `session watch` (§5.5b),
 | `subprocess_exited`  | Runner subprocess exited cleanly                 |
 | `subprocess_error`   | Runner subprocess died unexpectedly              |
 | `cancelled`          | Client disconnected (SIGINT / closed socket)     |
-| `core_unavailable`   | Snapshot read worked, but no Galley Core socket was reachable |
+| `core_unavailable`   | Snapshot read worked, but no Sirius Core socket was reachable |
 | `not_live`           | Session exists but no live runner is subscribed  |
 | `socket_closed`      | Watch socket closed without a stream-end frame   |
 | `no_live_sessions`   | Project follow found no live stream output       |
@@ -120,7 +120,7 @@ SOPs that want to defend against schema bumps pin explicitly:
   (§2A), which the CLI maps to exit 1 (`internal`). A `1` pin on a
   v2-only command → `unknown_command`.
 
-Omitting the pin uses the server's default, `2`. `galley version`
+Omitting the pin uses the server's default, `2`. `sirius version`
 prints the default (`schemaVersion`); the accepted set is documented
 here rather than exposed as a field.
 
@@ -173,7 +173,7 @@ codes and error discriminants unchanged):
 
 - 2026-09-30 — `llm list` gained `--runtime=current|managed|external`
   (default `current`; `all` → `invalid_args`). Behavior fix: in managed
-  mode it now prints the Galley model store that `llm set` resolves
+  mode it now prints the Sirius model store that `llm set` resolves
   against, instead of the external-GA cache it used to print in every
   mode. `--runtime=external` keeps the old output. See §5.17 in
   [project-and-llm-commands.md](./project-and-llm-commands.md).
@@ -188,7 +188,7 @@ codes and error discriminants unchanged):
   These commands are shared, so the same applies under `--schema=1`.
 - 2026-10-01 — galley#30, Supervisor waits. `session wait` gained
   `--until-idle` (default off; without it completion is unchanged): it
-  completes only once the output condition holds and Galley Core reports
+  completes only once the output condition holds and Sirius Core reports
   no run open or in progress, so a progress step no longer passes for the
   result. A pending `ask_user` question counts as ended. An ended run is
   confirmed by a second read 1 second later (best effort: the last row
@@ -201,13 +201,13 @@ codes and error discriminants unchanged):
   itself. See §5.5 and §5.5d in
   [session-commands.md](./session-commands.md). Also served under
   `--schema=1`.
-- 2026-10-05 — Approval removed: Galley no longer gates tool calls (step
+- 2026-10-05 — Approval removed: Sirius no longer gates tool calls (step
   approval, auto-run toggle and always-allow rules are gone; tools always
   run directly, as in upstream GenericAgent). No documented command,
   flag, field or enum value was removed. `SessionBrief.status` keeps
   `waiting_approval` (§1.1), but it is no longer produced:
   `sessions list --status=waiting_approval` is still accepted and
-  matches nothing, `galley status`'s `waitingInput` (which counts that
+  matches nothing, `sirius status`'s `waitingInput` (which counts that
   status) is always `0`, and `project follow` never sees a session in
   it. `SessionBrief.approvalMode`, an
   optional, never-documented field omitted whenever unset (meaning
@@ -249,7 +249,7 @@ At the next major (`3`):
   command that did not change; commands that did are `unknown_command`
   under the old pin. No dual semantics.
 
-`galley version` returns the schema version the CLI binary speaks by
+`sirius version` returns the schema version the CLI binary speaks by
 default (`2`). The socket `version` command returns the server's
 default. The accepted set is `{1, 2}` on both ends and is documented
 here, not exposed as a field.

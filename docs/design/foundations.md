@@ -1,10 +1,10 @@
 # 设计哲学与设计 Tokens
 
-> Galley 设计系统 · 原 DESIGN.md §1–§2（2026-07-04 拆分）：设计哲学与源头分级、色板 / 深色主题、typography、icon、圆角阴影、UI primitives、WebView discipline、动效分类。
+> Sirius 设计系统 · 原 DESIGN.md §1–§2（2026-07-04 拆分）：设计哲学与源头分级、色板 / 深色主题、typography、icon、圆角阴影、UI primitives、WebView discipline、动效分类。
 
 ## 1. 设计哲学
 
-Galley 的视觉与交互气质 = **Notion + Claude**。
+Sirius 的视觉与交互气质 = **Notion + Claude**。
 
 - **Notion 给**：文档心智、舒展留白、callout 块、Sidebar 树
 - **Claude 给**：暖色调、文学性可读性、对话感、克制
@@ -116,7 +116,7 @@ Tailwind 颜色修饰符 `bg-brand/[var(--opacity-soft)]`，编译成
 
 #### Dark theme（冷蓝灰）
 
-Dark theme 是 Galley light theme 的夜间版本，不是另一个产品方向：明度层级、
+Dark theme 是 Sirius light theme 的夜间版本，不是另一个产品方向：明度层级、
 品牌色、语义色共用一套逻辑。视觉目标是**夜间书桌**：长文可读、状态仍清楚、
 杏沙品牌只作为体温点出现；不走纯黑 OLED。
 
@@ -184,7 +184,7 @@ Dark theme 是 Galley light theme 的夜间版本，不是另一个产品方向�
 > 随 app 回落 2.1（见下方「Chrome 的方向随主题翻转」）。触发信号是 JC 在 dark
 > 下读出「sidebar 太重、头重脚轻」。以 Tokyo Night 为
 > 校准尺（JC 日常主题）：TN **最暗**的 UI 面（sidebar `#16161E`，L 20.4）原本
-> 比 Galley 的**整个对话画布**（L 19.3）还亮，且 TN 的 chrome→canvas 差值只有
+> 比 Sirius 的**整个对话画布**（L 19.3）还亮，且 TN 的 chrome→canvas 差值只有
 > 2.2 而我们是 3.7。**方向从来不是问题**——TN 的 sidebar 同样比编辑区暗——问题
 > 是绝对深度、差值过大、以及地板处 chroma 近零（近黑 + 近零饱和的大色块读作
 > 「重物」而非「后退」）。
@@ -255,7 +255,7 @@ offset 是为文字可读性调的，在近白 / 近黑的大色块上会失真�
 dark 记 1.033，两个近乎相同的数字对应的其实是可感知程度不同的差距。
 
 标定：**ΔL\* ≈ 3–4 = 「一侧坐得靠后」**；**ΔL\* ≥ 8 开始读作两块独立面板**
-（Slack / IDE 那种分区感），与 Galley 纸感安静的调性冲突。当前值取在这条带的
+（Slack / IDE 那种分区感），与 Sirius 纸感安静的调性冲突。当前值取在这条带的
 克制端，是有意的。
 
 Dark 比 light 收得更紧（3.04 vs 3.85），当时的理由是：app 底已经是 `#161412`，
@@ -310,7 +310,7 @@ TN 10.59）。翻转必然让长文阅读面变暗；若日后读着发刺，解
 
 #### 字号 scale
 
-Galley 有两套**并行**的字号系统，分属不同表面，二者不互相引用：
+Sirius 有两套**并行**的字号系统，分属不同表面，二者不互相引用：
 
 **A. 对话阅读面 — 3-tier 运行时可调**
 
@@ -378,7 +378,7 @@ Galley 有两套**并行**的字号系统，分属不同表面，二者不互相
 
 #### Eyebrow 配方（唯一允许的 uppercase）
 
-Galley 全 app 唯一高频复用的 uppercase 复合样式，~20 处，是 section-header 标准：
+Sirius 全 app 唯一高频复用的 uppercase 复合样式，~20 处，是 section-header 标准：
 
 ```text
 text-ui-label(11px) + font-semibold(600) + uppercase + tracking-[0.08em]
@@ -417,7 +417,7 @@ onboarding hero）。这是 serif register 的签名，sans / mono 不加。
 - Settings / Dialog / Onboarding 功能标题、Tool pill、Sidebar 状态、TopBar
   placeholder、空状态 action 等界面文本默认使用 Sans。
 - 保留 `serif` 的场景必须是被阅读的 prose 或少量品牌语气：agent answer、
-  Markdown headings / blockquote、`Galley` wordmark、About origin story。
+  Markdown headings / blockquote、`Sirius` wordmark、About origin story。
 
 **2026-06-09 字形渲染（font-smoothing）:**
 
@@ -458,7 +458,7 @@ onboarding hero）。这是 serif register 的签名，sans / mono 不加。
   SimSun）。Songti SC 字面偏紧、SimSun 在 Windows 上更差，且中文衬线
   与 Newsreader 的现代衬线气质不搭。曾尝试 self-host 思源宋体（Source
   Han Serif）做子集化替换，dogfood 后不满意——根因不是混排，而是
-  serif 本身在 Galley 这种工具型 app 里不对味：agent 长段中文读起来
+  serif 本身在 Sirius 这种工具型 app 里不对味：agent 长段中文读起来
   像论文 / 古籍，和「干净、现代、专业」的目标调性错位。
 - 决定 CJK 全部走 sans，`--font-serif` 的中文 fallback 改为
   `"PingFang SC", "Microsoft YaHei", "Source Han Sans SC"`——和
@@ -560,7 +560,7 @@ banner，不要额外提示“可停止 / 可切后台继续”。
 
 ### 2.6 Desktop WebView discipline
 
-Galley 是桌面客户端，不应暴露不必要的网页线索：
+Sirius 是桌面客户端，不应暴露不必要的网页线索：
 
 - `html` 禁用 overscroll bounce；`body` 不出现整页滚动。
 - 默认不允许随手选中 UI chrome，避免拖拽时出现网页蓝色选区。
@@ -575,7 +575,7 @@ Galley 是桌面客户端，不应暴露不必要的网页线索：
   `⌘= / ⌘- / ⌘0` 2026-10-04 起改调对话字号（只缩放对话区，chrome 不动；
   见 [overlays-and-settings](./overlays-and-settings.md) §10）。
 - conversation markdown、用户消息、code block、input / textarea、路径 / key /
-  error detail 等内容区域必须保留可选择文本。Galley 是工作台，复制内容是核心任务。
+  error detail 等内容区域必须保留可选择文本。Sirius 是工作台，复制内容是核心任务。
 - 滚动条按平台分治：macOS 保持原生 overlay 滚动条，**禁止**写不带
   `html[data-platform="windows"]` 前缀的 `::-webkit-scrollbar` 规则——任何命中
   WKWebView 的该伪元素规则都会让 overlay 滚动条退化为常驻经典条。Windows 走
@@ -587,14 +587,14 @@ Galley 是桌面客户端，不应暴露不必要的网页线索：
 
 ### 2.7 动效分类：触发反馈（A）vs 环境噪动（B）
 
-Galley 的动效按“是不是用户触发”分两类，取向相反：
+Sirius 的动效按“是不是用户触发”分两类，取向相反：
 
 - **A 类 · 物理反馈**（用户交互触发、瞬时、有始有终）：按钮按下、提交确认环、
   行重排位移、展开/折叠、一次性 step tick / unread pop / 主题切换 fade。这类追求
   **扎实的物理真实质感**——可以有明确的下压深度和有重量的 ease-out 落定。A 类不是
   削减对象，必要时反而加强。
 - **B 类 · 环境噪动**（无人交互、无限循环）：呼吸、脉冲、shimmer、逐字 opacity
-  波浪、自走的高亮。这类制造“仪器在运转”的工具气质，与 Galley 要的安静人文气质
+  波浪、自走的高亮。这类制造“仪器在运转”的工具气质，与 Sirius 要的安静人文气质
   相悖，默认删除或换成 A 类 / 功能性指示。
 
 判断基线：**静止的界面 + 有分量的触觉反馈**。环境若确实需要 liveness，优先用

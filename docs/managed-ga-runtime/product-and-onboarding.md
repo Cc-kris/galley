@@ -4,16 +4,16 @@
 
 ## Product Model
 
-Ordinary users should experience this as Galley, not as "installing
+Ordinary users should experience this as Sirius, not as "installing
 GenericAgent." The onboarding path is:
 
 ```text
-Configure Galley's model -> start using Galley
+Configure Sirius's model -> start using Sirius
 ```
 
 The primary path should ask for only one thing: model access. Users should not
 choose a runtime, download an engine, edit config files, install Python, or
-understand GenericAgent terminology before they can talk to Galley.
+understand GenericAgent terminology before they can talk to Sirius.
 
 GenericAgent is the internal agent kernel for this mode. Users should not need
 to know about GA checkout paths, `mykey.py`, Python, virtual environments,
@@ -46,9 +46,9 @@ Default first-run shape:
 
 ```text
 One compact setup screen
-Primary action: Test and start using Galley
+Primary action: Test and start using Sirius
 Secondary text link: Already have GenericAgent?
-Success destination: first Galley conversation, composer focused
+Success destination: first Sirius conversation, composer focused
 ```
 
 Optional first-run behavior:
@@ -65,7 +65,7 @@ Good first-run feedback should tell the user what to do next:
 
 ```text
 Key saved on this Mac. Testing model connection...
-Connection works. Start using Galley.
+Connection works. Start using Sirius.
 ```
 
 Failed first-run checks should keep the user in the same flow, preserve their
@@ -86,20 +86,20 @@ NativeOAISession initialized
 
 ### First-Run Copy Direction
 
-The setup screen should sound like Galley is helping the user connect a model,
+The setup screen should sound like Sirius is helping the user connect a model,
 not asking them to configure infrastructure.
 
 Recommended Chinese copy:
 
 ```text
-Title: 为 Galley 配置模型
+Title: 为 Sirius 配置模型
 Body: 填入你的模型 API Key 和 Base URL。
 Provider label: 模型服务
 Key label: 模型密钥
 Base URL label: Base URL
 Model label: 模型
 Model helper: 自动获取模型列表，或手动填写模型名
-Primary button: 测试并开始使用 Galley
+Primary button: 测试并开始使用 Sirius
 Secondary link: 我已有 GenericAgent
 Success: 配置完成，可以开始对话了。
 ```

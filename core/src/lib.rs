@@ -16,6 +16,7 @@ pub mod discovery;
 pub mod error;
 pub mod im_supervisor;
 pub mod ipc;
+pub mod legacy_migration;
 pub mod local_file;
 pub mod git_review;
 pub mod goal_engine;
@@ -81,7 +82,7 @@ pub fn run() {
         // Launch at login (Settings -> General). Default off; the OS is
         // the single source of truth — the GUI reads `isEnabled()` live
         // and nothing is mirrored into prefs, so removing the login item
-        // from system settings shows up in Galley as "off" without drift.
+        // from system settings shows up in Sirius as "off" without drift.
         // macOS uses a LaunchAgent plist (no permission prompt; visible
         // and revocable under System Settings -> Login Items), Windows a
         // HKCU Run key (no admin). Login launches carry `--autostart`,
@@ -272,6 +273,9 @@ pub fn run() {
             runner_commands::probe_ga_runtime,
             runner_commands::shutdown_all_runners,
             runner_commands::list_live_runners,
+            // One-shot migration from the pre-rename `app.galley` data dir
+            legacy_migration::probe_legacy_migration,
+            legacy_migration::run_legacy_migration,
         ])
         .setup(move |app| app_setup::setup_app(app, migrations, latest_migration_version))
         .build(tauri::generate_context!())

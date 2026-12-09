@@ -105,6 +105,33 @@ describe("UltraplanPanel", () => {
     expect(screen.queryByText("初稿甲")).toBeNull();
   });
 
+  it("does not treat a plain bullet list in history as a plan", () => {
+    // Regression (2026-12-08): opening an old session with requestIndex 0
+    // used to scan the whole history with the *loose* parser, turning any
+    // reply that merely contained a list into a phantom plan card. Only the
+    // `ultraplan` fence counts now.
+    renderPanel({
+      requestIndex: 0,
+      turns: [
+        userTurn("这个项目怎么跑？"),
+        agentTurn("步骤如下：\n- 安装依赖\n- 启动开发服务器\n- 打开浏览器"),
+      ],
+    });
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+    expect(screen.queryByText("安装依赖")).toBeNull();
+  });
+
+  it("ignores a non-ultraplan fenced block even with bullets", () => {
+    renderPanel({
+      requestIndex: 0,
+      turns: [
+        userTurn("给我个清单"),
+        agentTurn("```text\n- 甲\n- 乙\n```"),
+      ],
+    });
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+  });
+
   it("puts the plan to the user as a numbered question", async () => {
     // A plan is a proposal, so the card asks before it acts: question on
     // top, then numbered options, the default one marked recommended.

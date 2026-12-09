@@ -5,7 +5,7 @@
 //! (upstream `llmcore._write_llm_log`). Because each prompt carries the
 //! whole conversation history, a long session's log grows quadratically,
 //! and upstream never deletes anything. The logs serve `/restore` and
-//! debugging, both of which only look at recent files, so Galley prunes
+//! debugging, both of which only look at recent files, so Sirius prunes
 //! them at startup:
 //!
 //! 1. delete every log whose mtime is older than [`MAX_AGE`];

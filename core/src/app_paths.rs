@@ -2,7 +2,7 @@
 //!
 //! `tauri-plugin-sql` resolves `sqlite:workbench.db` against
 //! `app.path().app_config_dir()`, which is `<config_dir>/app.galley`.
-//! Galley Core and the CLI do not always have an `AppHandle`, so they
+//! Sirius Core and the CLI do not always have an `AppHandle`, so they
 //! reproduce that resolver here with `directories::BaseDirs`.
 
 use std::path::{Path, PathBuf};
@@ -10,7 +10,12 @@ use std::path::{Path, PathBuf};
 use directories::BaseDirs;
 
 /// Tauri bundle identifier. Changing this moves the user data directory.
-pub(crate) const APP_IDENTIFIER: &str = "app.galley";
+pub(crate) const APP_IDENTIFIER: &str = "app.sirius";
+
+/// Previous bundle identifier, kept so the one-shot data migration in
+/// `legacy_migration` can find where existing users' data lives. Do not
+/// change this when renaming the app — it records history, not intent.
+pub(crate) const LEGACY_APP_IDENTIFIER: &str = "app.galley";
 
 /// Main SQLite filename used by `tauri-plugin-sql`'s `sqlite:workbench.db`.
 pub(crate) const DB_FILENAME: &str = "workbench.db";
@@ -34,7 +39,7 @@ fn app_config_dir_from_base(base_config_dir: &Path) -> PathBuf {
     base_config_dir.join(APP_IDENTIFIER)
 }
 
-/// Galley-owned durable media directory for conversation attachments.
+/// Sirius-owned durable media directory for conversation attachments.
 /// Kept next to `workbench.db` so backups and `GALLEY_DB_PATH`-based test
 /// runs keep the database and attachment files together.
 pub(crate) fn conversation_attachment_session_dir(session_id: &str) -> Option<PathBuf> {

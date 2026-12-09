@@ -48,7 +48,7 @@ export interface BridgeSpawnArgs {
    */
   python?: string;
   /**
-   * v0.1.1+: when false (default), spawn the Galley-bundled Python
+   * v0.1.1+: when false (default), spawn the Sirius-bundled Python
    * at `$RESOURCE/python/`. Only the external (attach) runtime honors
    * it — see `shouldUseBundledPython` for the full rule.
    *
@@ -73,7 +73,7 @@ export interface BridgeSpawnArgs {
   /** Initial LLM index (--llm-no). */
   llmIndex?: number;
   /** Stable LLM identity. External GA uses the raw `agent.list_llms()` name;
-   * managed GA uses the Galley managed model id. */
+   * managed GA uses the Sirius managed model id. */
   llmKey?: string;
   /** Extra environment variables passed to the Python child. */
   env?: Record<string, string>;
@@ -138,7 +138,7 @@ interface SpawnRunnerArgsJson {
 }
 
 /**
- * Whether a bridge spawn runs on the Galley-bundled interpreter.
+ * Whether a bridge spawn runs on the Sirius-bundled interpreter.
  *
  * - Dev builds never do: the bundled tree only exists after
  *   `tauri build`.
@@ -506,7 +506,7 @@ function actionableInvokeError(tag: string): string | null {
     case "managed_model_not_configured":
       return "内置内核模型不可用。请在 Models 添加模型，或重新输入 API Key。";
     case "managed_runtime_invalid":
-      return "Galley 内置运行时不完整。请重新安装或更新 Galley。";
+      return "Sirius 内置运行时不完整。请重新安装或更新 Sirius。";
     case "ga_path_invalid":
       return "接入的 GenericAgent 路径不可用。请到设置的 Runtime 页面重新选择 GA 目录。";
     default:

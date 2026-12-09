@@ -65,7 +65,7 @@ export function readImageFile(file: File): Promise<PendingImageAttachment> {
   if (!SUPPORTED_PASTE_IMAGE_TYPES.has(file.type)) {
     // HEIC / GIF / AVIF / anything-weird lands here. We deliberately do
     // not transcode: HEIC decode is only reliable on macOS WKWebView,
-    // and Galley runs on Windows/Linux Chromium too — a silent
+    // and Sirius runs on Windows/Linux Chromium too — a silent
     // half-working path is worse than a clear "unsupported" toast.
     return Promise.reject(
       new ImageError("unsupported", `unsupported image type: ${file.type}`),

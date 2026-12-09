@@ -8,7 +8,7 @@
 //!    memory until restart (~100 MB on macOS, ~60 MB on Windows) and is
 //!    never written to disk.
 //! 2. `install_app_update` runs when the user clicks "Restart and Update":
-//!    stop Galley's child processes, then `Update::install` the parked
+//!    stop Sirius's child processes, then `Update::install` the parked
 //!    package. The GUI relaunches on macOS / Linux; on Windows `install`
 //!    never returns (see below).
 //!
@@ -16,7 +16,7 @@
 //! background download:
 //!
 //! - Windows needs it before `install`: the runners, IM channels and the
-//!   browser bridge run Galley's bundled Python, whose `.pyd` / DLL files
+//!   browser bridge run Sirius's bundled Python, whose `.pyd` / DLL files
 //!   stay locked while loaded, so the installer fails to overwrite them
 //!   (devlog 2026-06-03-windows-updater-file-lock).
 //! - Windows `Update::install` launches the installer and then calls
@@ -244,7 +244,7 @@ pub async fn download_app_update<R: Runtime>(
     Ok(result)
 }
 
-/// User-initiated step ("Restart and Update"): stop Galley's child
+/// User-initiated step ("Restart and Update"): stop Sirius's child
 /// processes, then install the package `download_app_update` parked.
 /// Returns `no_prepared_update` when nothing is parked. On macOS / Linux
 /// the GUI relaunches after this returns; on Windows `Update::install`

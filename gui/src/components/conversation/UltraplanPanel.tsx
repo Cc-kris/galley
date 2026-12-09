@@ -7,7 +7,7 @@ import { CandidateOptions } from "@/components/conversation/CandidateOption";
 import { useCopy } from "@/lib/i18n";
 import {
   createUltraplan,
-  parseUltraplanReply,
+  parseVolunteeredPlan,
   planToExecutionPrompt,
   planToMarkdown,
   toggleUltraplanTask,
@@ -68,7 +68,11 @@ export function UltraplanPanel({
     for (let index = turns.length - 1; index >= requestIndex; index -= 1) {
       const turn = turns[index];
       if (turn.role !== "agent") continue;
-      const tasks = parseUltraplanReply(turn.finalAnswer);
+      // Strict on purpose: only the `ultraplan` fence counts. The old loose
+      // parser fell back to *any* fenced block or a bare bullet list, so
+      // opening a historical session (requestIndex 0) turned every reply
+      // that happened to contain a list into a phantom plan card.
+      const tasks = parseVolunteeredPlan(turn.finalAnswer);
       if (tasks.length > 0) return createUltraplan(goal, tasks);
     }
     return null;
@@ -119,11 +123,13 @@ export function UltraplanPanel({
       className={cn(
         // Same column as the composer, pushed in rather than floating over
         // anything — see the header comment.
-        "galley-pop-in mb-2 overflow-hidden rounded-lg border border-line bg-elevated",
+        // Fixed height (half the app window) so a very long task list scrolls
+        // inside the card instead of stretching the whole plan window.
+        "galley-pop-in mb-2 flex h-[50vh] flex-col overflow-hidden rounded-lg border border-line bg-elevated",
         "shadow-[var(--shadow-float)]",
       )}
     >
-      <header className="flex items-start gap-2.5 px-3.5 pt-3 pb-2.5">
+      <header className="flex shrink-0 items-start gap-2.5 px-3.5 pt-3 pb-2.5">
         <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-md bg-brand-soft text-brand-strong">
           <ListChecks size={14} weight="bold" />
         </span>
@@ -145,7 +151,9 @@ export function UltraplanPanel({
         </button>
       </header>
 
-      <div className="px-3.5 pb-2.5">
+      {/* Task list scrolls inside the fixed-height card. A long plan must not
+          grow the panel past half the window. */}
+      <div className="min-h-0 flex-1 overflow-y-auto px-3.5 pb-2.5">
         <ol className="space-y-0.5" aria-label={text.ultraplanTasks}>
           {plan.tasks.map((task, index) => (
             <li key={task.id}>
@@ -178,7 +186,7 @@ export function UltraplanPanel({
           than a bare primary button. A plan is a proposal, so it is put to the
           user as one: what happens next, and why that is the sensible default.
           The first option carries the recommendation and a one-line reason. */}
-      <footer className="flex flex-col gap-1.5 border-t border-line bg-surface/60 px-3 py-2">
+      <footer className="flex shrink-0 flex-col gap-1.5 border-t border-line bg-surface/60 px-3 py-2">
         <div className="flex items-baseline gap-1.5">
           <p className="min-w-0 flex-1 text-ui-meta leading-secondary text-ink-muted">
             {text.ultraplanConfirmQuestion}

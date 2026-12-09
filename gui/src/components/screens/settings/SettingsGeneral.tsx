@@ -33,7 +33,7 @@ import { ErrorLine, InfoLine } from "./models/ModelPrimitives";
  *
  * Launch at login: the OS is the single source of truth. The toggle
  * reads `isEnabled()` from the autostart plugin on mount and after
- * every change — nothing is mirrored into Galley prefs, so removing
+ * every change — nothing is mirrored into Sirius prefs, so removing
  * the login item from system settings shows up here as "off" without
  * drift. Default is off (the plugin writes nothing until enabled).
  * When the read fails the toggle stays disabled and a neutral line
@@ -165,7 +165,7 @@ export function SettingsGeneral({
   // OS notification permission is missing while at least one
   // notification pref is on. Pre-filled on mount with a query-only
   // check (never prompts), re-queried whenever the window regains focus
-  // (the user grants permission in System Settings, outside Galley, and
+  // (the user grants permission in System Settings, outside Sirius, and
   // the hint should clear on return without revisiting the tab), and
   // refreshed after each toggle-ON, which does prompt when the OS has
   // never asked.

@@ -1,4 +1,4 @@
-# Galley Product Flow Audit
+# Sirius Product Flow Audit
 
 Date: 2026-06-16
 Mode: Product Design combined UX + accessibility audit
@@ -6,7 +6,7 @@ Destination: local folder
 
 ## Scope
 
-This audit covers the current Galley desktop operator flow as observed in the
+This audit covers the current Sirius desktop operator flow as observed in the
 running Tauri app, plus one browser-rendered onboarding fallback. The focus is
 not code quality. The question is whether a human operator can understand the
 workspace, configure runtime/model access, supervise sessions, and recover from
@@ -37,7 +37,7 @@ trail is explicit.
 2. Runtime settings: healthy. The active runtime and managed/external split are visible.
 3. Model settings: functional but dense. Model/provider relationships are visible, row actions are too faint.
 4. Approval settings: healthy warning posture. YOLO is clearly dangerous in Settings, though the top-bar pill needs stronger explanation.
-5. Agent SOP: healthy. The copy-first model matches Galley's non-invasive runtime boundary.
+5. Agent SOP: healthy. The copy-first model matches Sirius's non-invasive runtime boundary.
 6. Channels: understandable but thin. It says WeChat is not connected, but not enough about what happens next.
 7. Browser Control: healthy connected state, with a privacy/reassurance gap around visible browser-tab access.
 8. Shortcuts: useful reference, but hidden in Settings; key paths rely on the user already knowing to look there.
@@ -47,7 +47,7 @@ trail is explicit.
 
 ## Strengths
 
-Galley already has a coherent product atmosphere. The main workspace reads like
+Sirius already has a coherent product atmosphere. The main workspace reads like
 a quiet workbench instead of an IDE or dashboard. The large reading surface,
 thin chrome, muted sidebar, and anchored composer support long-form agent work.
 
@@ -75,10 +75,10 @@ off.
 
 2. First-run setup hides a core product decision.
    Evidence: `11-browser-onboarding-fallback.jpg`.
-   The screen leads with "choose provider" and a disabled "start using Galley"
+   The screen leads with "choose provider" and a disabled "start using Sirius"
    button. "Attach existing GenericAgent" is a quiet text affordance. But
-   Galley has two runtime modes, and that choice changes user expectations:
-   Galley-owned managed runtime vs user-owned external GA.
+   Sirius has two runtime modes, and that choice changes user expectations:
+   Sirius-owned managed runtime vs user-owned external GA.
 
 3. Model management is powerful but not scannable enough.
    Evidence: `03-tauri-settings-models.png`.
@@ -91,7 +91,7 @@ off.
 4. Browser Control's success state may feel broader than intended.
    Evidence: `07-tauri-settings-browser-control.png`.
    "Detected 23 operable tabs" proves capability, but it can also trigger a
-   privacy question: can Galley see every browser tab all the time? The screen
+   privacy question: can Sirius see every browser tab all the time? The screen
    should reassure the operator about scope and control.
 
 5. The sidebar shows session history well, but not team orchestration clearly enough.
@@ -102,7 +102,7 @@ off.
 
 6. Project Review could not be reliably captured in this run.
    Evidence limit: attempts fell into Command Palette capture.
-   Since Galley positions itself as a session team orchestrator, Project Review
+   Since Sirius positions itself as a session team orchestrator, Project Review
    should be audited separately with a known project fixture and keyboard/mouse
    path. It is likely a core flow, not a secondary sidebar feature.
 
@@ -143,7 +143,7 @@ off.
 2. Redesign first-run as a runtime choice first, model setup second.
    Use two clear cards: "Use bundled GA" and "Attach existing GenericAgent".
    Then route bundled users to model/provider setup and external users to GA
-   path / health check. This matches Galley's real architecture and reduces
+   path / health check. This matches Sirius's real architecture and reduces
    surprise.
 
 3. Make Models answer four questions at a glance.
@@ -154,7 +154,7 @@ off.
 
 4. Add privacy copy to Browser Control connected state.
    Replace "23 operable tabs" alone with a scoped explanation:
-   "Galley can operate tabs in this browser when you ask it to. It uses your
+   "Sirius can operate tabs in this browser when you ask it to. It uses your
    logged-in session; you can reconnect or disable here." Keep the tab count,
    but make it secondary.
 

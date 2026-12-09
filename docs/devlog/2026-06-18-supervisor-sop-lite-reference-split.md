@@ -2,7 +2,7 @@
 
 **Date:** 2026-06-18
 **Status:** Done
-**Related:** [Supervisor SOP](../integrations/galley-supervisor-sop.md), [Supervisor reference](../integrations/galley-supervisor-reference.md), [Agent API](../agent-api.md)
+**Related:** [Supervisor SOP](../integrations/sirius-supervisor-sop.md), [Supervisor reference](../integrations/sirius-supervisor-reference.md), [Agent API](../agent-api.md)
 
 ## Context
 
@@ -19,11 +19,11 @@ short-copy / long-reference split.
 
 ## Decisions
 
-- Keep `docs/integrations/galley-supervisor-sop.md` as the **copy-first Lite
+- Keep `docs/integrations/sirius-supervisor-sop.md` as the **copy-first Lite
   SOP** used by Settings -> Agent and managed IM reference materialization.
 - Move command tables, advanced Project / Goal examples, origin details, and
   error-recovery expansions into
-  `docs/integrations/galley-supervisor-reference.md`.
+  `docs/integrations/sirius-supervisor-reference.md`.
 - Keep `session wait` and the rule "timeout is not task failure" in the Lite
   SOP, because that is the main IM/Supervisor safety fix.
 - Update README and docs index to describe the split so humans know the copied

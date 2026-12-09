@@ -12,7 +12,7 @@ JC 问：普通侧栏要不要只显示非项目会话，项目会话交给项�
 
 本机 workbench.db（只读）：160 个会话、1 个项目「v0.6.1 发版回归」19 个会话，全是 10-07 CLI 代跑回归时建的；近 7 天
 未归档 25 条里 19 条是它（76%），JC 手建项目 0 个。同样的形态以后会常见：Supervisor SOP 把复杂任务拆成「项目 + 2～4 个子
-会话」（`docs/integrations/galley-supervisor-sop.md`「Split Into A Project」），每拆一次时间线多几行。
+会话」（`docs/integrations/sirius-supervisor-sop.md`「Split Into A Project」），每拆一次时间线多几行。
 
 当时的结构：时间线列出全部未归档会话、行上不标所属项目；项目要按书眉「项目」进 Project Review 模式看，进去后时间线整个
 隐藏（05-22 起）。

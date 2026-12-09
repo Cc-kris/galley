@@ -1,14 +1,14 @@
 # Windows build checklist
 
-> Status: **fallback / smoke path**. Tracks what's needed to produce a Galley
+> Status: **fallback / smoke path**. Tracks what's needed to produce a Sirius
 > `.exe` installer on Windows manually and the smoke tests to run on Win
 > release artifacts.
 >
-> Galley v0.2+ release path is **CI-driven** — see [release-workflow.md](./release-workflow.md). This document is the **fallback / offline build path** and Windows smoke checklist: use it when CI is unavailable, when smoke-testing a CI-produced `.exe`, or when validating a local change on a Win machine before pushing.
+> Sirius v0.2+ release path is **CI-driven** — see [release-workflow.md](./release-workflow.md). This document is the **fallback / offline build path** and Windows smoke checklist: use it when CI is unavailable, when smoke-testing a CI-produced `.exe`, or when validating a local change on a Win machine before pushing.
 
 ## 1 · Prerequisites
 
-Install in this order on a clean Windows 10 / 11 machine. Versions reflect what Galley's tooling expects as of 2026-05.
+Install in this order on a clean Windows 10 / 11 machine. Versions reflect what Sirius's tooling expects as of 2026-05.
 
 | # | Tool | Min version | Notes |
 |---|---|---|---|
@@ -17,7 +17,7 @@ Install in this order on a clean Windows 10 / 11 machine. Versions reflect what 
 | 3 | **pnpm** | matches root `packageManager` pin (10.x as of 2026-07) | `corepack enable` after Node installs — corepack reads the `packageManager` field in the repo's root `package.json`, so the version always matches CI. Fallback: `npm install -g pnpm@latest-10`. |
 | 4 | **Rust toolchain** | stable 1.78+ | Install via `rustup-init.exe` from rustup.rs. Pick the `x86_64-pc-windows-msvc` host triple (default on Win). |
 | 5 | **MSVC Build Tools** | 2022 | Required by Rust for native compilation. Install "Desktop development with C++" workload via Visual Studio Build Tools standalone installer. |
-| 6 | **WebView2 Runtime** | Evergreen | Already shipped with Win 11. On Win 10 it's usually present via Edge — verify under Settings → Apps → "Microsoft Edge WebView2 Runtime". The Galley installer also includes a bootstrapper that pulls it if absent (`webviewInstallMode: downloadBootstrapper` in `tauri.conf.json`). |
+| 6 | **WebView2 Runtime** | Evergreen | Already shipped with Win 11. On Win 10 it's usually present via Edge — verify under Settings → Apps → "Microsoft Edge WebView2 Runtime". The Sirius installer also includes a bootstrapper that pulls it if absent (`webviewInstallMode: downloadBootstrapper` in `tauri.conf.json`). |
 
 Verification (PowerShell):
 
@@ -45,8 +45,8 @@ First-run sharp edges on a clean machine (all hit on 2026-07-22 setup):
 ## 2 · Build
 
 ```powershell
-git clone https://github.com/wangjc683/galley.git
-cd galley
+git clone https://github.com/wangjc683/sirius.git
+cd sirius
 pnpm --dir gui install
 # One-time per machine / per GA-dep bump: stage the bundled Python.
 # The script is bash — run it from Git Bash (installed with Git):
@@ -70,14 +70,14 @@ dependencies. Always install and build through `--dir gui` (the root
 
 Artifacts land in `core\target\release\bundle\`:
 
-- `nsis\Galley_<version>_x64-setup.exe` — installer
-- `msi\Galley_<version>_x64_en-US.msi` — only if `"msi"` is added to bundle targets (not default)
+- `nsis\Sirius_<version>_x64-setup.exe` — installer
+- `msi\Sirius_<version>_x64_en-US.msi` — only if `"msi"` is added to bundle targets (not default)
 
 ## 3 · Install + first run
 
-1. Double-click `Galley_<version>_x64-setup.exe`
+1. Double-click `Sirius_<version>_x64-setup.exe`
 2. NSIS installer runs in current-user mode (no UAC prompt — see `bundle.windows.nsis.installMode: "currentUser"`)
-3. Galley appears in Start Menu under "Galley"
+3. Sirius appears in Start Menu under "Sirius"
 4. First launch: Onboarding flow should appear
 
 ## 4 · Smoke test checklist
@@ -105,8 +105,8 @@ Items to verify on the Win machine. Hand back to Mac for any failures.
 - [ ] **Drag TopBar** → window moves
 - [ ] **Drag TopBar while maximized** → window restores then drags (Win convention)
 - [ ] **Resize from any edge** → window resizes (invisible resize handles work)
-- [ ] **Click another window** → Galley controls desaturate (focus lost)
-- [ ] **Click back on Galley** → controls re-saturate
+- [ ] **Click another window** → Sirius controls desaturate (focus lost)
+- [ ] **Click back on Sirius** → controls re-saturate
 - [ ] Win + Arrow keys snap window left / right / fullscreen (handled by OS, should just work)
 
 ### Scrollbars (2026-07-16 polish)
@@ -167,8 +167,8 @@ Items to verify on the Win machine. Hand back to Mac for any failures.
 ### App update（2026-10-08 安装挪到重启时）
 
 - [ ] An older installed build finds the new version and downloads it in the background **without closing the app** (before 2026-10-08 the updater's `install` ran right after download and exited the app)
-- [ ] Settings → About shows `vX 已下载，重启 Galley 后生效`; channels and the browser bridge keep running while the update waits
-- [ ] Clicking 重启并更新 stops Galley's child processes, the installer takes over, and Galley relaunches on the new version — no `_bz2.pyd` file-lock dialog
+- [ ] Settings → About shows `vX 已下载，重启 Sirius 后生效`; channels and the browser bridge keep running while the update waits
+- [ ] Clicking 重启并更新 stops Sirius's child processes, the installer takes over, and Sirius relaunches on the new version — no `_bz2.pyd` file-lock dialog
 - [ ] Tray 「Report an Issue…」opens Settings → 报告问题 (not the GitHub chooser)
 
 ### Settings -> Models
@@ -182,11 +182,11 @@ Items to verify on the Win machine. Hand back to Mac for any failures.
 
 - [ ] Settings sidebar shows `通用` first (Chinese main label since 2026-09-16, English helper `General`); theme + language moved here from the sidebar footer, plus conversation font-size and reading-width rows (topbar quick controls unchanged)
 - [ ] Launch-at-login toggle defaults OFF on a fresh install
-- [ ] Enabling the toggle creates the `Galley` value under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (with `--autostart` argument)
-- [ ] Sign out / sign in (or reboot): Galley starts hidden — tray icon present, no window, tray toggle reads `Open Galley`
+- [ ] Enabling the toggle creates the `Sirius` value under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (with `--autostart` argument)
+- [ ] Sign out / sign in (or reboot): Sirius starts hidden — tray icon present, no window, tray toggle reads `Open Sirius`
 - [ ] After silent autostart, opening from the tray shows the window normally
 - [ ] Disabling the toggle removes the registry value
-- [ ] Disabling the startup entry from Task Manager -> Startup apps shows as OFF in Galley after reopening Settings (no drift)
+- [ ] Disabling the startup entry from Task Manager -> Startup apps shows as OFF in Sirius after reopening Settings (no drift)
 - [ ] Normal launch (double-click) still shows the window — no invisible-window regression from the hidden-then-show flow
 
 ### Channels
@@ -202,7 +202,7 @@ Items to verify on the Win machine. Hand back to Mac for any failures.
 ### Browser Control resident bridge (2026-10-04)
 
 - [ ] Managed mode: Task Manager shows one `python.exe -m runner.managed_browser_bridge` child of `galley-core.exe` and no console window; switching to External GA stops it, switching back starts it
-- [ ] Quitting Galley (tray Quit) ends the bridge process and frees ports 18765 / 18766 (`netstat -ano | findstr 1876`)
+- [ ] Quitting Sirius (tray Quit) ends the bridge process and frees ports 18765 / 18766 (`netstat -ano | findstr 1876`)
 - [ ] Killing `galley-core.exe` from Task Manager also ends the bridge within a few seconds (`GALLEY_CORE_PID` watchdog)
 - [ ] With another program listening on 18765, the topbar shows the red 浏览器控制 · 端口被占用 badge and its menu explains it; freeing the port recovers on its own
 - [ ] Closing and reopening Chrome / Edge dims and restores the PuzzlePiece lamp within a few seconds; the first browser step in a new session does not stall

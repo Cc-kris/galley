@@ -1,21 +1,21 @@
-//! Bundled Galley Supervisor SOP content.
+//! Bundled Sirius Supervisor SOP content.
 //!
 //! Settings → Agent exposes this as a copyable document for the
-//! user to hand to any supervisor agent. Galley deliberately does not
+//! user to hand to any supervisor agent. Sirius deliberately does not
 //! write it into GenericAgent `memory/`; the user decides where to
 //! paste or install the SOP.
 
-/// SOP body bundled into the Galley binary at build time. The source
+/// SOP body bundled into the Sirius binary at build time. The source
 /// file is the same one a developer reads in the repo, so there's no
 /// drift risk: changing the SOP requires editing this document, which
 /// automatically updates the embedded body on the next `cargo build`.
-const SOP_BODY: &str = include_str!("../../docs/integrations/galley-supervisor-sop.md");
+const SOP_BODY: &str = include_str!("../../docs/integrations/sirius-supervisor-sop.md");
 
 /// The longer reference the SOP links to as a sibling file
-/// (`./galley-supervisor-reference.md`, e.g. for the canonical Boundaries
+/// (`./sirius-supervisor-reference.md`, e.g. for the canonical Boundaries
 /// list). Only the managed IM reference directory ships it next to the SOP;
 /// "Copy SOP" stays the SOP alone.
-const REFERENCE_BODY: &str = include_str!("../../docs/integrations/galley-supervisor-reference.md");
+const REFERENCE_BODY: &str = include_str!("../../docs/integrations/sirius-supervisor-reference.md");
 
 /// Read the embedded SOP body for preview / copy surfaces.
 pub fn sop_body() -> &'static str {

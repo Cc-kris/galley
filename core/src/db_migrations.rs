@@ -103,7 +103,7 @@ pub(crate) fn all() -> Vec<Migration> {
         },
         Migration {
             version: 15,
-            description: "add Galley Goal V1 state",
+            description: "add Sirius Goal V1 state",
             sql: include_str!("../migrations/015_goal_v1.sql"),
             kind: MigrationKind::Up,
         },
@@ -139,25 +139,25 @@ pub(crate) fn all() -> Vec<Migration> {
         },
         Migration {
             version: 21,
-            description: "allow Galley Native session runtime",
+            description: "allow Sirius Native session runtime",
             sql: include_str!("../migrations/021_native_session_runtime.sql"),
             kind: MigrationKind::Up,
         },
         Migration {
             version: 22,
-            description: "add Galley Native memory substrate",
+            description: "add Sirius Native memory substrate",
             sql: include_str!("../migrations/022_native_memory_substrate.sql"),
             kind: MigrationKind::Up,
         },
         Migration {
             version: 23,
-            description: "allow Galley Native Goal runtime",
+            description: "allow Sirius Native Goal runtime",
             sql: include_str!("../migrations/023_native_goal_runtime.sql"),
             kind: MigrationKind::Up,
         },
         Migration {
             version: 24,
-            description: "make Galley Native the default built-in runtime",
+            description: "make Sirius Native the default built-in runtime",
             sql: include_str!("../migrations/024_native_default_runtime.sql"),
             kind: MigrationKind::Up,
         },

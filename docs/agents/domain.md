@@ -1,6 +1,6 @@
 # Domain Docs
 
-How the engineering skills should consume this repo's domain documentation when exploring the codebase. Galley is a **single-context** repo.
+How the engineering skills should consume this repo's domain documentation when exploring the codebase. Sirius is a **single-context** repo.
 
 ## Before exploring, read these
 
@@ -9,7 +9,7 @@ How the engineering skills should consume this repo's domain documentation when 
 
 If any of these files don't exist, **proceed silently**. Don't flag their absence; don't suggest creating them upfront. The `/domain-modeling` skill (reached via `/grill-with-docs` and `/improve-codebase-architecture`) creates them lazily when terms or decisions actually get resolved.
 
-Note: Galley already keeps durable decision history in [devlog](../devlog/README.md) and architecture facts in [architecture.md](../architecture.md). Treat `docs/adr/` as the home for narrow, dated architectural decisions the skills record; don't duplicate what devlog already owns.
+Note: Sirius already keeps durable decision history in [devlog](../devlog/README.md) and architecture facts in [architecture.md](../architecture.md). Treat `docs/adr/` as the home for narrow, dated architectural decisions the skills record; don't duplicate what devlog already owns.
 
 ## File structure
 

@@ -40,7 +40,7 @@ import type { MessageAttachment, Origin } from "@/types/conversation";
  *     callout — the text edge no longer lines up with the agent prose
  *     column (that was a highlighter-era property).
  *   - NO border, NO shadow. Content is paper, chrome is material
- *     (2026-08-21): elevation is control vocabulary in Galley. Flat
+ *     (2026-08-21): elevation is control vocabulary in Sirius. Flat
  *     fill is what keeps this a callout, not a card.
  *   - 12px, not 16: a one-line message is ~45px tall, so 16 turns
  *     "好" / "继续" into a pill and slides into chip vocabulary. 12
@@ -172,7 +172,7 @@ export interface MessageUserProps {
    * Audit origin for this user message (B4 M7). When `origin.via ===
    * "supervisor"`, a small robot provenance icon renders by the left
    * identity bar. Other via values (gui / cli / system) render no
-   * annotation — the default Galley-driven origin shouldn't interrupt
+   * annotation — the default Sirius-driven origin shouldn't interrupt
    * the reading flow.
    */
   origin?: Origin;

@@ -1,6 +1,6 @@
 # Agent API — Exit Codes, Output & Errors
 
-> Part of the [Galley Agent API](./README.md) contract. Exit codes, output discipline, error envelopes, and shared types.
+> Part of the [Sirius Agent API](./README.md) contract. Exit codes, output discipline, error envelopes, and shared types.
 
 ## 3 · Exit codes
 
@@ -10,7 +10,7 @@
 | `1`  | `internal`        | unexpected failure (sqlx bug, FS race, etc.)                |
 | `2`  | `invalid_args`    | argument validation failed (unknown `--status` value, …)    |
 | `3`  | `not_found`       | requested resource missing (`session brief <id>` no row)    |
-| `4`  | `db_unavailable`  | DB file missing / unopenable / corrupted; Galley Core not reachable on socket |
+| `4`  | `db_unavailable`  | DB file missing / unopenable / corrupted; Sirius Core not reachable on socket |
 | `5`  | `runner_error`    | runner subprocess unreachable / IPC dispatch failed after persist (`session btw` no live bridge, `llm set` runner write fail) |
 
 Exit codes are reserved categories — they do not get reassigned. A new
@@ -44,7 +44,7 @@ Every CLI error — read or write — uses the same shape on stdout:
 }
 ```
 
-- `error` is a stable discriminant (matches the `GalleyError` enum
+- `error` is a stable discriminant (matches the `SiriusError` enum
   variants in [`core/src/error.rs`](../../core/src/error.rs)).
 - `message` is the human-readable explanation. Top-level so SOPs can
   read one shape across both transports (B4 M6 freeze).
@@ -55,7 +55,7 @@ Every CLI error — read or write — uses the same shape on stdout:
 Example:
 
 ```bash
-$ galley session brief sess_missing ; echo "exit: $?"
+$ sirius session brief sess_missing ; echo "exit: $?"
 {"error":"not_found","message":"session sess_missing not found"}
 exit: 3
 ```
@@ -68,7 +68,7 @@ caller's `requestId` so a single connection can multiplex many
 in-flight requests:
 
 ```bash
-$ galley session send sess_missing "hi" ; echo "exit: $?"
+$ sirius session send sess_missing "hi" ; echo "exit: $?"
 {"ok":false,"requestId":null,"error":"not_found","message":"session 'sess_missing' does not exist"}
 exit: 3
 ```
@@ -89,13 +89,13 @@ read responses. (The v1 Goal task / event writes that used `ownerSessionId` /
 | Field         | Type            | Notes                                                                  |
 | ------------- | --------------- | ---------------------------------------------------------------------- |
 | `via`         | string enum     | `gui` / `cli` / `supervisor` / `system`. Matches the SQL CHECK constraint on `messages.created_via` and `sessions.created_via` |
-| `supervisor`  | string?         | Supervisor label / agent identity (e.g. `"ga-claude-1"`). Required when `via=supervisor`; absent for `via=gui` / `via=system`; optional for `via=cli` (presence with `via=cli` would indicate a manual terminal user impersonating a supervisor — Galley doesn't reject it but supervisors should prefer `via=supervisor` to claim identity) |
+| `supervisor`  | string?         | Supervisor label / agent identity (e.g. `"ga-claude-1"`). Required when `via=supervisor`; absent for `via=gui` / `via=system`; optional for `via=cli` (presence with `via=cli` would indicate a manual terminal user impersonating a supervisor — Sirius doesn't reject it but supervisors should prefer `via=supervisor` to claim identity) |
 | `reason`      | string?         | Free-text rationale. Shows up in audit / activity-log views. Recommended on destructive operations + autonomous (non-user-relayed) judgments |
 
 The CLI auto-elevates `via` based on `--supervisor`: pass `--supervisor=<id>`
 on any write command → stored `via = supervisor`; omit it → `via = cli`.
 The GUI always writes `via = gui`. `via = system` is reserved for
-internal Galley triggers (auto-clear-unread, lifecycle events, etc.).
+internal Sirius triggers (auto-clear-unread, lifecycle events, etc.).
 
 Wire example:
 

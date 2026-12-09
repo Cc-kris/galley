@@ -20,6 +20,7 @@ import {
 } from "@/components/screens/settings/runtime/external-access-intent";
 import { GAVersionCard } from "@/components/screens/settings/runtime/GAVersionCard";
 import { HealthCheckSection } from "@/components/screens/settings/runtime/HealthCheckSection";
+import { LegacyMigrationSection } from "@/components/screens/settings/runtime/LegacyMigrationSection";
 import { SettingsDisclosureRow } from "@/components/screens/settings/settings-disclosure";
 import type { SettingsRuntimeProps } from "@/components/screens/settings/runtime/types";
 import { Button } from "@/components/ui/button";
@@ -173,6 +174,12 @@ export function SettingsRuntime({
         {externalRuntimeDetails}
       </AdvancedRuntimeSettings>
 
+      {/* Data import sits outside the runtime accordion: it belongs to
+          the product, not to one runtime choice, and every upgrading
+          user needs to find it without opening a collapsed section. */}
+      <div className="border-t border-line pt-6">
+        <LegacyMigrationSection />
+      </div>
     </div>
   );
 }
@@ -183,7 +190,7 @@ export function SettingsRuntime({
  * Python interpreter panel. Two visual modes:
  *
  *   - **Bundled (default, v0.1.1+)**: read-only lines showing
- *     "CPython <version>" + bundled detail. Galley ships its own
+ *     "CPython <version>" + bundled detail. Sirius ships its own
  *     CPython with GA deps pre-staged via scripts/bundle-python.sh, so
  *     the user doesn't pick anything. A small "使用外部 Python…" toggle
  *     underneath reveals the legacy picker for advanced users
@@ -192,7 +199,7 @@ export function SettingsRuntime({
  *   - **External**: the python-probe-selected path as a read-only mono
  *     line (read-only display is borderless — Settings §9 Runtime
  *     layering rule). "跑一次 Health Check" below (in the parent)
- *     re-runs the probe. A "改回 Galley 内置 Python" toggle returns to
+ *     re-runs the probe. A "改回 Sirius 内置 Python" toggle returns to
  *     bundled mode.
  *
  * Toggle hands off to the parent via `onToggle(bool)` — caller
@@ -484,7 +491,7 @@ function PathField({
     }
   };
 
-  // Galley's Buttons keep focus where it is on mouse press
+  // Sirius's Buttons keep focus where it is on mouse press
   // (`preventMouseFocus`), so typing a path and then pressing
   // 「跑一次 Health Check」 or 「切换到外部 GA」 never blurs this input —
   // the action would run on the old path and the draft would be lost.

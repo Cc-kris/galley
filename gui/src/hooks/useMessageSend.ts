@@ -1,4 +1,9 @@
 import type { AppCopy } from "@/lib/i18n";
+import {
+  HIVE_PENDING_EVENT,
+  isHiveCommand,
+  markHivePending,
+} from "@/lib/hive-binding";
 import { ensureHistoryReplayComplete } from "@/lib/ipc/history-replay";
 import { markReplyNotifyPending } from "@/lib/notify";
 import { queueOrDispatchUserMessage } from "@/lib/session-queue";
@@ -27,6 +32,18 @@ type MainSendCommand =
       text: string;
       absoluteTurnIndex?: number | null;
     };
+
+function noteHiveLaunch(sessionId: string, text: string) {
+  if (!isHiveCommand(text)) return;
+  try {
+    markHivePending(window.localStorage, sessionId, null);
+    window.dispatchEvent(
+      new CustomEvent(HIVE_PENDING_EVENT, { detail: { sessionId } }),
+    );
+  } catch {
+    // Best-effort: never block sending a user message.
+  }
+}
 
 /**
  * THE send-phase machine — the one place a user-visible send acquires a
@@ -257,7 +274,10 @@ export function useMessageSend({
         return false;
       }
       void queueOrDispatchUserMessage(sid, t)
-        .then(() => markReplyNotifyPending(sid))
+        .then(() => {
+          noteHiveLaunch(sid, t);
+          markReplyNotifyPending(sid);
+        })
         .catch((e) => reportUserSendFailure(sid, "queue_user_message", e));
       return;
     }
@@ -294,6 +314,9 @@ export function useMessageSend({
       // from this GUI — mark only after the send actually reached the
       // bridge. (/btw side questions above stay unmarked: their reply
       // isn't a main-agent run terminus.)
+      if (!wasAskUser) {
+        noteHiveLaunch(sid, t);
+      }
       markReplyNotifyPending(sid);
     })().catch(reportSendFailure);
   };
@@ -370,6 +393,7 @@ export function useMessageSend({
           },
           { restoreTimeoutMessage: copy.app.restoreTimeout },
         );
+        noteHiveLaunch(id, t);
         markReplyNotifyPending(id);
         logPerf("app.submitOnEmpty", submitStartedAt, {
           sessionId: id,

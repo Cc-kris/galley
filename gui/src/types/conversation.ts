@@ -111,7 +111,7 @@ export type BrowserFacts =
  * 006). Drives the M7 supervisor provenance marker: when `via` is
  * `supervisor`, the UserTurn renders a small robot icon beside the
  * message. Other `via` values (`gui` / `cli` / `system`) render no
- * annotation — they're the default Galley-driven origin and don't need
+ * annotation — they're the default Sirius-driven origin and don't need
  * to interrupt the reading flow.
  *
  * agent-api.md §6A is the canonical contract.
@@ -203,7 +203,7 @@ export interface UserTurn {
  * Rendered as a callout block distinct from agent turns:
  *   - "side_question": yellow AskUserBubble-family chrome
  *   - "system": neutral muted register
- *   - "goal": Galley Goal narration (Target glyph, "Galley" label)
+ *   - "goal": Sirius Goal narration (Target glyph, "Sirius" label)
  */
 export interface SystemTurn {
   role: "system";

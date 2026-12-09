@@ -4,20 +4,20 @@
 
 ## Runtime Modes
 
-Galley has two runtime modes.
+Sirius has two runtime modes.
 
 ```text
 managed_ga
 - Default path for new users.
-- Galley owns the runtime code and model configuration.
-- Galley may apply minimal managed-runtime patches.
-- Galley Runtime Prompt applies.
+- Sirius owns the runtime code and model configuration.
+- Sirius may apply minimal managed-runtime patches.
+- Sirius Runtime Prompt applies.
 - Sessions shown in the UI are managed-runtime sessions.
 
 external_ga
 - Advanced attach path for an existing user-owned GA checkout.
 - User owns code, memory, SOP, skills, model config, venv, and behavior.
-- Galley does not inject Galley prompt extensions or use Galley's model config.
+- Sirius does not inject Sirius prompt extensions or use Sirius's model config.
 - Sessions shown in the UI are external-runtime sessions.
 ```
 
@@ -35,38 +35,38 @@ The first time a mode switch hides the previous mode's sessions, show a small
 one-time explanation:
 
 ```text
-Showing sessions for Existing GenericAgent. Galley sessions are still available
+Showing sessions for Existing GenericAgent. Sirius sessions are still available
 when you switch back.
 ```
 
 ### GenericAgent's Own Scheduler (`sche_tasks`)
 
 GenericAgent ships an in-process scheduler (`agentmain.py --reflect
-reflect/scheduler.py`, polling `sche_tasks/*.json`). Galley never starts it, in
+reflect/scheduler.py`, polling `sche_tasks/*.json`). Sirius never starts it, in
 either mode, and does not plan to host it (rejected in the
 [scheduled tasks PRD](../../.scratch/scheduled-tasks/PRD.md): tasks hidden in
-GA state, invisible to Galley's orchestration, unavailable in attach mode, no
-Galley session per run; hosting it would also start GA's hub on TCP ports).
+GA state, invisible to Sirius's orchestration, unavailable in attach mode, no
+Sirius session per run; hosting it would also start GA's hub on TCP ports).
 
 - **Managed mode:** `sche_tasks` files never fire. The scheduler resolves
   `sche_tasks/` next to the read-only code payload, not under
   `managed-ga-state/`, so copying a folder into the state root does nothing.
-  The Galley Runtime Prompt tells the agent not to create these files
+  The Sirius Runtime Prompt tells the agent not to create these files
   ([prompt composition](./prompt-composition.md), Scheduled Tasks) because the
   seeded `scheduled_task_sop` still describes them.
-- **Migrating from external GA:** recreate each task in Galley's scheduled
+- **Migrating from external GA:** recreate each task in Sirius's scheduled
   tasks (sidebar「定时」/ "Scheduled": daily, chosen weekdays, or chosen days
-  of the month; each run opens a new Galley session). GA's cooldown-based
+  of the month; each run opens a new Sirius session). GA's cooldown-based
   `weekly` / `monthly`, `once`, `every_Nh`, `every_Nd` and `max_delay_hours`
   have no exact equivalent. Alternatively keep running the external GA's own
-  scheduler outside Galley: its port lock (127.0.0.1:45762) only guards
-  against a second copy of `scheduler.py`; Galley's scheduler does not use it.
-- **Not built:** importing `sche_tasks`, a `galley schedule` CLI, and non-LLM
+  scheduler outside Sirius: its port lock (127.0.0.1:45762) only guards
+  against a second copy of `scheduler.py`; Sirius's scheduler does not use it.
+- **Not built:** importing `sche_tasks`, a `sirius schedule` CLI, and non-LLM
   script tasks are parked in the [devlog deferred list](../devlog/deferred.md).
 
 ## Session History
 
-Store sessions in the same Galley database, tagged by runtime kind, but display
+Store sessions in the same Sirius database, tagged by runtime kind, but display
 only the current mode's sessions by default.
 
 Suggested session metadata:
@@ -84,12 +84,12 @@ Rules:
 - Changing the default runtime only affects new sessions.
 - External sessions do not silently migrate to managed runtime.
 - Managed sessions do not silently migrate to external runtime.
-- A future "Copy to Galley runtime" action can explicitly duplicate selected
+- A future "Copy to Sirius runtime" action can explicitly duplicate selected
   external history into a managed session, but v1 should not auto-convert.
 
 ## CLI Runtime Contract
 
-Galley has not shipped a stable CLI release before managed runtime, so the CLI
+Sirius has not shipped a stable CLI release before managed runtime, so the CLI
 can adopt the clean runtime contract from the start.
 
 Rust Core owns a persisted current runtime:
@@ -99,7 +99,7 @@ prefs.active_runtime_kind = managed | external
 ```
 
 GUI mode switches update this value. CLI commands read it as their default
-runtime context. If it has never been set, Galley derives the initial value
+runtime context. If it has never been set, Sirius derives the initial value
 once:
 
 ```text
@@ -125,7 +125,7 @@ runner_error                 # generic runtime setup incomplete
 Session listing defaults to the current runtime:
 
 ```bash
-galley sessions list
+sirius sessions list
 ```
 
 This is equivalent to:
@@ -145,25 +145,25 @@ Explicit read scopes:
 
 `sessions search` and `llm list` take the same `--runtime` flag (default
 `current`). `llm list` accepts one runtime only (`all` is refused): managed
-lists the Galley model store `llm set` resolves against, external lists the
+lists the Sirius model store `llm set` resolves against, external lists the
 GUI's attached-GA warmup cache.
 
 `session new` also defaults to the current runtime:
 
 ```bash
-galley session new "task"
+sirius session new "task"
 ```
 
 If the GUI currently shows Existing GenericAgent, this creates an external
-session. If the GUI currently shows Galley, it creates a managed session. This
+session. If the GUI currently shows Sirius, it creates a managed session. This
 prevents the worst UX failure: an agent creates a session successfully, but the
 user cannot see it in the current GUI mode.
 
 Explicit cross-runtime creation is allowed only when requested:
 
 ```bash
-galley session new "task" --runtime=managed
-galley session new "task" --runtime=external
+sirius session new "task" --runtime=managed
+sirius session new "task" --runtime=external
 ```
 
 Supervisor SOPs should say: do not pass `--runtime` unless the user explicitly
@@ -175,11 +175,11 @@ Commands that target an existing session id use that session's recorded runtime,
 not the current runtime:
 
 ```bash
-galley session send <id> "..."
-galley session stop <id>
-galley session archive <id>
-galley session move <id> --to=<project-id>
-galley llm set <id> "<llm-name>"
+sirius session send <id> "..."
+sirius session stop <id>
+sirius session archive <id>
+sirius session move <id> --to=<project-id>
+sirius llm set <id> "<llm-name>"
 ```
 
 The session id is the user's explicit target. Dispatching by the session's own
@@ -193,7 +193,7 @@ All session-facing CLI responses must include runtime metadata:
 ```json
 {
   "runtimeKind": "managed",
-  "runtimeLabel": "Galley"
+  "runtimeLabel": "Sirius"
 }
 ```
 

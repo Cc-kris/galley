@@ -88,7 +88,7 @@ is forbidden.
 
 Supervisor SOP is copy-first: Settings -> Agent provides "Copy SOP". Galley does
 not install SOP content into GA memory. Read
-[Supervisor SOP](./docs/integrations/galley-supervisor-sop.md).
+[Supervisor SOP](./docs/integrations/sirius-supervisor-sop.md).
 
 For managed / bundled GA, Galley may patch and configure only its own managed
 runtime, under the managed-runtime rules in
@@ -189,7 +189,7 @@ what to read. The highest-frequency routes:
 | Product or roadmap change | [PRD](./docs/PRD.md) |
 | CLI / Agent API change | [agent-api](./docs/agent-api/README.md) |
 | Core ↔ runner wire protocol change | [IPC protocol](./docs/ipc-protocol.md) |
-| Supervisor / Agent integration | [Supervisor SOP](./docs/integrations/galley-supervisor-sop.md) |
+| Supervisor / Agent integration | [Supervisor SOP](./docs/integrations/sirius-supervisor-sop.md) |
 | Managed / bundled GA runtime | [managed GA runtime](./docs/managed-ga-runtime/README.md) |
 | Visual design | [DESIGN.md](./docs/design/README.md) |
 | GUI / engineering conventions, hard invariants | [engineering workflow](./docs/engineering-workflow.md) |

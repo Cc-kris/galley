@@ -1,6 +1,5 @@
 import {
   ArrowSquareOut,
-  CaretRight,
   CheckCircle,
   CircleNotch,
   CloudArrowDown,
@@ -61,7 +60,6 @@ export function StepModelConfig({
   const saveModel = useManagedModelsStore((s) => s.saveModel);
   const loadModels = useManagedModelsStore((s) => s.load);
   const [apiKeyVisible, setApiKeyVisible] = useState(false);
-  const [advancedOpen, setAdvancedOpen] = useState(false);
 
   const {
     canCommit,
@@ -124,9 +122,10 @@ export function StepModelConfig({
     ? getManagedModelProviderPreset(providerPresetId)
     : null;
   const isCodexProvider = isCodexProviderForm;
-  // The Custom card has no endpoint to preset, so its URL is a primary
-  // field (protocol → URL → key → model) instead of hiding under 高级;
-  // every other card keeps key → model with the URL folded.
+  // Every provider card shows the same flat field order (protocol for the
+  // custom card, then URL → key → model → fetch list → display name). The
+  // URL used to be folded under a 高级 toggle; it is exposed up front so a
+  // proxy/base override is discoverable without expanding anything.
   const isCustomEndpoint = providerPresetId === CUSTOM_ENDPOINT_PRESET_ID;
   // Only surface the key-console link while the endpoint still points
   // at the preset's official apiBase — for a custom/proxy endpoint the
@@ -146,7 +145,7 @@ export function StepModelConfig({
   return (
     <div className="max-w-[580px]">
       <h1 className="m-0 font-serif text-[30px] font-medium leading-[1.1] tracking-[0.005em] text-ink [@media(max-height:719px)]:text-[26px]">
-        Galley
+        Sirius
       </h1>
       <p className="mb-7 mt-3 font-serif text-[16px] italic leading-[1.55] text-ink-soft">
         {onboardingCopy.modelWelcome}
@@ -257,35 +256,31 @@ export function StepModelConfig({
         {providerSelected && selectedPreset && protocol && !isCodexProvider && (
           <>
             {isCustomEndpoint && (
-              <>
-                <SegmentedControl<ManagedModelProtocol>
-                  ariaLabel={modelCopy.customProtocolAria}
-                  value={protocol}
-                  onValueChange={(value) =>
-                    updateProviderForm({ protocol: value })
-                  }
-                  options={[
-                    {
-                      value: "openai",
-                      label: modelCopy.openaiCompatibleProtocol,
-                    },
-                    {
-                      value: "anthropic",
-                      label: modelCopy.anthropicCompatibleProtocol,
-                    },
-                  ]}
-                />
-                <SetupInput
-                  label={modelCopy.apiUrl}
-                  value={apiBase}
-                  onChange={(value) => updateProviderForm({ apiBase: value })}
-                  placeholder={apiBasePlaceholderForManagedModelProviderPreset(
-                    selectedPreset,
-                    protocol,
-                  )}
-                />
-              </>
+              <SegmentedControl<ManagedModelProtocol>
+                ariaLabel={modelCopy.customProtocolAria}
+                value={protocol}
+                onValueChange={(value) => updateProviderForm({ protocol: value })}
+                options={[
+                  {
+                    value: "openai",
+                    label: modelCopy.openaiCompatibleProtocol,
+                  },
+                  {
+                    value: "anthropic",
+                    label: modelCopy.anthropicCompatibleProtocol,
+                  },
+                ]}
+              />
             )}
+            <SetupInput
+              label={modelCopy.apiUrl}
+              value={apiBase}
+              onChange={(value) => updateProviderForm({ apiBase: value })}
+              placeholder={apiBasePlaceholderForManagedModelProviderPreset(
+                selectedPreset,
+                protocol,
+              )}
+            />
             <SetupInput
               label={modelCopy.apiKey}
               labelTrailing={
@@ -368,47 +363,12 @@ export function StepModelConfig({
             </div>
             <SetupErrorLine state={state} action="model-list" />
 
-            <div className="border-t border-line pt-3">
-              <button
-                type="button"
-                onClick={() => setAdvancedOpen((open) => !open)}
-                aria-expanded={advancedOpen}
-                className="flex items-center gap-1 text-[12px] text-ink-muted hover:text-ink-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30"
-              >
-                <CaretRight
-                  size={11}
-                  weight="bold"
-                  className={cn(
-                    "transition-transform duration-(--motion-fast) ease-firm",
-                    advancedOpen && "rotate-90",
-                  )}
-                />
-                {onboardingCopy.advanced}
-              </button>
-              {advancedOpen && (
-                <div className="mt-3 space-y-4">
-                  {!isCustomEndpoint && (
-                    <SetupInput
-                      label={modelCopy.apiUrl}
-                      value={apiBase}
-                      onChange={(value) =>
-                        updateProviderForm({ apiBase: value })
-                      }
-                      placeholder={apiBasePlaceholderForManagedModelProviderPreset(
-                        selectedPreset,
-                        protocol,
-                      )}
-                    />
-                  )}
-                  <SetupInput
-                    label={modelCopy.providerName}
-                    value={providerDisplayNameValue}
-                    onChange={setProviderDisplayName}
-                    placeholder={modelCopy.providerNamePlaceholder}
-                  />
-                </div>
-              )}
-            </div>
+            <SetupInput
+              label={modelCopy.providerName}
+              value={providerDisplayNameValue}
+              onChange={setProviderDisplayName}
+              placeholder={modelCopy.providerNamePlaceholder}
+            />
           </>
         )}
       </div>

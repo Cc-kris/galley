@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   documentReference,
   isDelimitedPath,
+  isHtmlPath,
   isOpenableWithDefaultApp,
   localFilePath,
   previewKindByPath,
@@ -23,6 +24,14 @@ describe("preview kind by name", () => {
       expect(previewKindByPath(path), path).toBe("text");
     for (const path of ["/tmp/deck.pptx", "/tmp/archive.zip", "/tmp/blob", "/tmp/a.docx"])
       expect(previewKindByPath(path), path).toBeNull();
+  });
+  it("reads html as source text but flags it for a rendered display mode", () => {
+    for (const path of ["/tmp/report.html", "/tmp/site/index.HTM", "C:\\out\\page.html"]) {
+      expect(previewKindByPath(path), path).toBe("text");
+      expect(isHtmlPath(path), path).toBe(true);
+    }
+    for (const path of ["/tmp/report.md", "/tmp/page.htmx", "/tmp/index.html.bak", "/tmp/x.css"])
+      expect(isHtmlPath(path), path).toBe(false);
   });
   it("only offers the default application for documents, never scripts", () => {
     for (const path of ["/tmp/report.md", "/tmp/chart.png", "/tmp/data.csv", "/tmp/out.json"])

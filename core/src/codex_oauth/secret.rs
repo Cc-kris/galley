@@ -133,7 +133,7 @@ pub(super) fn read_codex_cli_secret() -> Result<CodexOAuthSecret> {
 /// meantime, the file is not ours to change. Unknown fields are
 /// preserved (Value-level merge, not a struct round-trip); the write is
 /// atomic via temp-file + rename. Failures are logged and swallowed:
-/// keeping the CLI in sync is a courtesy, not a Galley invariant.
+/// keeping the CLI in sync is a courtesy, not a Sirius invariant.
 pub(super) fn sync_rotated_tokens_to_codex_cli(
     consumed_refresh_token: &str,
     refreshed: &CodexOAuthSecret,

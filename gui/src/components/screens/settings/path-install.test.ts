@@ -26,8 +26,8 @@ describe("pathInstallNotice", () => {
 
   it("names the CLI folder on Windows once it is known", () => {
     expect(
-      pathInstallNotice("windows", true, "C:\\Program Files\\Galley"),
-    ).toEqual({ kind: "windows-manual", dir: "C:\\Program Files\\Galley" });
+      pathInstallNotice("windows", true, "C:\\Program Files\\Sirius"),
+    ).toEqual({ kind: "windows-manual", dir: "C:\\Program Files\\Sirius" });
   });
 
   it("renders nothing on Windows while the folder is still being read", () => {
@@ -59,22 +59,22 @@ describe("parseDiscoveryCliPath", () => {
   it("reads line 1 of the v1 discovery file", () => {
     expect(
       parseDiscoveryCliPath(
-        "C:\\Users\\JC\\AppData\\Local\\Galley\\galley.exe\nschema_version=1\n",
+        "C:\\Users\\JC\\AppData\\Local\\Sirius\\galley.exe\nschema_version=1\n",
       ),
-    ).toBe("C:\\Users\\JC\\AppData\\Local\\Galley\\galley.exe");
+    ).toBe("C:\\Users\\JC\\AppData\\Local\\Sirius\\galley.exe");
     expect(
       parseDiscoveryCliPath(
-        "/Applications/Galley.app/Contents/MacOS/galley\nschema_version=1\n",
+        "/Applications/Sirius.app/Contents/MacOS/galley\nschema_version=1\n",
       ),
-    ).toBe("/Applications/Galley.app/Contents/MacOS/galley");
+    ).toBe("/Applications/Sirius.app/Contents/MacOS/galley");
   });
 
   it("tolerates CRLF and surrounding whitespace", () => {
     expect(
       parseDiscoveryCliPath(
-        "  D:\\Galley\\galley.exe \r\nschema_version=1\r\n",
+        "  D:\\Sirius\\galley.exe \r\nschema_version=1\r\n",
       ),
-    ).toBe("D:\\Galley\\galley.exe");
+    ).toBe("D:\\Sirius\\galley.exe");
   });
 
   it("rejects empty or relative content", () => {
@@ -92,10 +92,10 @@ describe("parseDiscoveryCliPath", () => {
 
 describe("parentDirectory", () => {
   it("drops the file name for either separator", () => {
-    expect(parentDirectory("C:\\Program Files\\Galley\\galley.exe")).toBe(
-      "C:\\Program Files\\Galley",
+    expect(parentDirectory("C:\\Program Files\\Sirius\\galley.exe")).toBe(
+      "C:\\Program Files\\Sirius",
     );
-    expect(parentDirectory("C:/Galley/galley.exe")).toBe("C:/Galley");
+    expect(parentDirectory("C:/Sirius/galley.exe")).toBe("C:/Sirius");
     expect(parentDirectory("/usr/local/bin/galley")).toBe("/usr/local/bin");
   });
 
@@ -192,14 +192,14 @@ describe("pathInstallError", () => {
   it("gives packaged builds a user sentence and dev builds the build hint", () => {
     const outcome = {
       outcome: "cli_binary_not_found" as const,
-      searched: "/Applications/Galley.app/Contents/MacOS",
+      searched: "/Applications/Sirius.app/Contents/MacOS",
     };
     expect(pathInstallError(outcome, zh, false)).toEqual({
       message: zh.cliBinaryNotFoundPackaged,
-      details: "cli_binary_not_found: /Applications/Galley.app/Contents/MacOS",
+      details: "cli_binary_not_found: /Applications/Sirius.app/Contents/MacOS",
     });
     expect(pathInstallError(outcome, zh, true)).toEqual({
-      message: zh.cliBinaryNotFound("/Applications/Galley.app/Contents/MacOS"),
+      message: zh.cliBinaryNotFound("/Applications/Sirius.app/Contents/MacOS"),
     });
   });
 });

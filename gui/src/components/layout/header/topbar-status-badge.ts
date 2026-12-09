@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
  * lands in one place instead of drifting across the call sites.
  *
  * Every tone names a kind of state, never a feature's identity: `brand`
- * = Galley is working for you or invites you to start (a running Goal,
+ * = Sirius is working for you or invites you to start (a running Goal,
  * Browser Control 待解锁); `warning` / `error` = needs your hands / is
  * broken; `success` = done, waiting to be seen; `neutral` = in
  * transition or a quiet setup gap.

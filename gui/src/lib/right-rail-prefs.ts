@@ -18,6 +18,13 @@ export const RIGHT_RAIL_TABS: readonly RightRailTab[] = [
 export const RIGHT_RAIL_MIN_WIDTH = 280;
 export const RIGHT_RAIL_MAX_WIDTH = 640;
 export const RIGHT_RAIL_DEFAULT_WIDTH = 360;
+/**
+ * The conversation column's floor. The rail may never take space that would
+ * push the column below this, so a drag past the limit simply stops instead
+ * of squeezing the column to nothing — and the column keeps its own floor
+ * when the window itself narrows.
+ */
+export const CONVERSATION_MIN_WIDTH = 420;
 
 export const RIGHT_RAIL_KEYS = {
   open: "rightRail.open",

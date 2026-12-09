@@ -5,7 +5,7 @@
 //!
 //! Per PRD §12.3, this is the *human escape hatch* — supervisors don't
 //! need it (they use the discovery file from
-//! [`crate::discovery`]). Humans who like typing `galley` in a terminal
+//! [`crate::discovery`]). Humans who like typing `sirius` in a terminal
 //! benefit from a PATH symlink.
 //!
 //! macOS is the v0.2 target. Windows lands separately: it needs HKCU
@@ -24,20 +24,20 @@
 //! prompt — all three branches map to typed outcomes the GUI can show
 //! without parsing osascript stderr.
 //!
-//! The symlink is **always** absolute: `ln -sf <abs CLI path> /usr/local/bin/galley`.
+//! The symlink is **always** absolute: `ln -sf <abs CLI path> /usr/local/bin/sirius`.
 //! `ln -sf` replaces an existing symlink atomically; we use the same
-//! command for first-install and re-install (after a Galley app move).
+//! command for first-install and re-install (after a Sirius app move).
 //!
 //! ## Status check (no elevation)
 //!
-//! `lstat(/usr/local/bin/galley)` + `readlink` are unprivileged. The
+//! `lstat(/usr/local/bin/sirius)` + `readlink` are unprivileged. The
 //! GUI's "current state" indicator should be live and free of sudo
 //! prompts, so [`check_status`] does both reads without shelling out.
 //!
 //! ## Uninstall
 //!
 //! Removing the symlink also needs root. Same osascript pattern as
-//! install but with `rm /usr/local/bin/galley`.
+//! install but with `rm /usr/local/bin/sirius`.
 
 use std::path::PathBuf;
 
@@ -45,7 +45,9 @@ use serde::Serialize;
 
 /// Canonical target path. Stable; documented in PRD §12.3.
 #[cfg(target_os = "macos")]
-const SYMLINK_PATH: &str = "/usr/local/bin/galley";
+const SYMLINK_PATH: &str = "/usr/local/bin/sirius";
+/// Pre-rename shortcut left behind by Galley builds; removed on install.
+const LEGACY_SYMLINK_PATH: &str = "/usr/local/bin/galley";
 
 /// Result of [`check_status`]. Three real states + one "we can't even
 /// look" branch for non-macOS.
@@ -58,7 +60,7 @@ pub enum PathInstallStatus {
     /// Symlink doesn't exist.
     NotInstalled,
     /// Symlink exists but points somewhere unexpected (custom user
-    /// install? leftover from a prior Galley install in a different
+    /// install? leftover from a prior Sirius install in a different
     /// location?). `actual` is the resolved target. The GUI should
     /// avoid silently overwriting — explain what's there so the user
     /// decides.
@@ -113,14 +115,14 @@ pub fn check_status() -> PathInstallStatus {
     let path = PathBuf::from(SYMLINK_PATH);
     // `symlink_metadata` (lstat) returns metadata about the link itself
     // rather than following it, so a broken symlink still resolves
-    // here. Useful: if `/usr/local/bin/galley` points at an app the
+    // here. Useful: if `/usr/local/bin/sirius` points at an app the
     // user later deleted, we want to report OtherTarget (so they can
     // see the stale state), not NotInstalled.
     let Ok(meta) = std::fs::symlink_metadata(&path) else {
         return PathInstallStatus::NotInstalled;
     };
     if !meta.file_type().is_symlink() {
-        // Someone put a regular file at /usr/local/bin/galley.
+        // Someone put a regular file at /usr/local/bin/sirius.
         // Surface as OtherTarget — we don't claim "Installed" since
         // it's not our symlink; the install button can offer to
         // replace it.
@@ -224,10 +226,13 @@ pub fn install_to_path() -> PathInstallOutcome {
     // `ln -sf src dst` is atomic + idempotent — even if `dst` exists
     // already (as a regular file, broken symlink, or correct symlink),
     // ln replaces it. Saves us a separate "remove if exists" step.
+    // Also drop a `sirius`-era leftover `galley` shortcut from 1.0.x so
+    // the same binary is not reachable under two names after upgrade.
     let cmd = format!(
-        "/bin/ln -sf {src} {dst}",
+        "/bin/ln -sf {src} {dst} && {{ [ -L {legacy} ] && /bin/rm -f {legacy} || true; }}",
         src = shell_quote_for_osascript(&cli_str),
         dst = shell_quote_for_osascript(SYMLINK_PATH),
+        legacy = shell_quote_for_osascript(LEGACY_SYMLINK_PATH),
     );
 
     match run_with_admin_privileges(&cmd) {
@@ -247,12 +252,15 @@ pub fn install_to_path() -> PathInstallOutcome {
 pub fn uninstall_from_path() -> PathUninstallOutcome {
     // If the file isn't there, succeed silently — the user gets the
     // outcome they wanted without an unnecessary auth prompt.
-    if std::fs::symlink_metadata(SYMLINK_PATH).is_err() {
+    if std::fs::symlink_metadata(SYMLINK_PATH).is_err()
+        && std::fs::symlink_metadata(LEGACY_SYMLINK_PATH).is_err()
+    {
         return PathUninstallOutcome::NotInstalled;
     }
     let cmd = format!(
-        "/bin/rm -f {dst}",
+        "/bin/rm -f {dst} {legacy}",
         dst = shell_quote_for_osascript(SYMLINK_PATH),
+        legacy = shell_quote_for_osascript(LEGACY_SYMLINK_PATH),
     );
     match run_with_admin_privileges(&cmd) {
         Ok(()) => PathUninstallOutcome::Uninstalled {

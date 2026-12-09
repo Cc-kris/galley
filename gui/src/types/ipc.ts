@@ -418,7 +418,7 @@ export interface SetLLMCommand {
 
 /**
  * Set or clear this session's reasoning-effort override. Sent by
- * Galley Core only (the GUI calls the Tauri command
+ * Sirius Core only (the GUI calls the Tauri command
  * `set_session_reasoning_effort`, Core persists and forwards) —
  * mirrored here because this file is the ts surface of the full wire
  * protocol. `value` is a tier or `null` (= follow the model
@@ -464,7 +464,7 @@ export interface DetachPetCommand {
 
 /**
  * Ask the bridge for a short LLM-generated session title. Sent by
- * Galley Core's auto-title watcher, never by the GUI — mirrored here
+ * Sirius Core's auto-title watcher, never by the GUI — mirrored here
  * because this file is the ts surface of the full wire protocol. The
  * prompt context travels in the command (Core owns the message store);
  * the bridge answers with one out-of-band `backend.raw_ask`.

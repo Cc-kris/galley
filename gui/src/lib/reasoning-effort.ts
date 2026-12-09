@@ -148,10 +148,10 @@ export function modelConfiguredEffort(
  *   1. A runner report wins whenever one exists — it read the value off
  *      the live backend, which is the ground truth for both runtimes.
  *   2. Managed runtime, no report yet: read the selected model's
- *      configured tier from Galley's own model store. Same source the
+ *      configured tier from Sirius's own model store. Same source the
  *      spawn will hand the engine, so the pre-`ready` pill is already
  *      right in the common case.
- *   3. External runtime, no report yet: null. Galley cannot see a
+ *   3. External runtime, no report yet: null. Sirius cannot see a
  *      user-owned GA's model config (Rule 1), so the pill reads `默认`
  *      until `ready` reports and corrects it.
  */

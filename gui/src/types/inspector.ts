@@ -58,13 +58,13 @@ export interface RuntimeInfo {
    * engine's own manifest commit, which 高级诊断 already shows), so the
    * 接入外部 GA version card renders only when this is `"external"`. */
   gaCommitRuntimeKind?: RuntimeKind;
-  /** Galley-side tested baseline commit (from docs/ga-baseline.md).
+  /** Sirius-side tested baseline commit (from docs/ga-baseline.md).
    * Hardcoded — bumped whenever we re-verify
    * upstream compatibility. */
   gaBaseline: string;
   /** Workbench app version (e.g. "0.1.0"). */
   workbenchVersion: string;
-  /** Galley-owned managed GA runtime layout and version diagnostics. */
+  /** Sirius-owned managed GA runtime layout and version diagnostics. */
   managedRuntime?: ManagedRuntimeDiagnostics;
 }
 

@@ -27,8 +27,8 @@ interface StepHealthProps {
    * to relabel as "取消" (since there's no Attach step to go back to —
    * this is really cancellation). Default: "返回". */
   backLabel?: string;
-  /** Override "进入 Galley" button label. Used by Settings revisit
-   * flow to relabel as "返回设置". Default: "进入 Galley". */
+  /** Override "进入 Sirius" button label. Used by Settings revisit
+   * flow to relabel as "返回设置". Default: "进入 Sirius". */
   continueLabel?: string;
 }
 

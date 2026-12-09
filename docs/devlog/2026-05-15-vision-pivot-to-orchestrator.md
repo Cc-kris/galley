@@ -327,7 +327,7 @@ v0.1 隐含 no telemetry。v0.5 加 CLI 后理论上可以收"哪个命令调得
 
 ### D15. SOP / Skill artifact 命名
 
-- GA 平台：**Galley Supervisor SOP**（文件 `docs/integrations/galley-supervisor-sop.md`，可投到 fudankw.cn/sophub）
+- GA 平台：**Galley Supervisor SOP**（文件 `docs/integrations/sirius-supervisor-sop.md`，可投到 fudankw.cn/sophub）
 - Claude 平台：**galley-supervisor** skill（目录 `.claude/skills/galley-supervisor/`）
 
 **SOP 安装路径走宪法条款 b**：宪法明确写出 "用户显式点击触发的 SOP 安装" 是例外，不属于 "Galley 偷改 GA 状态"。Galley Settings 可以提供 "把 SOP 装到你的 GA" 按钮——读 GA path 配置 + 把 sop.md 写到 `~/Documents/GenericAgent/memory/`。

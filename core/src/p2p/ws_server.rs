@@ -3,8 +3,8 @@
 //!
 //! **Where the pairing code travels.** A pairing code cannot encrypt the
 //! message that carries it, so the WebSocket *upgrade request* is the pairing
-//! exchange: `X-Galley-Pairing` / `X-Galley-Device-Id` / `X-Galley-Display-Name`
-//! / `X-Galley-Protocol` headers, answered by `101` plus the same headers for
+//! exchange: `X-Sirius-Pairing` / `X-Sirius-Device-Id` / `X-Sirius-Display-Name`
+//! / `X-Sirius-Protocol` headers, answered by `101` plus the same headers for
 //! the peer. Everything after that — every business frame — is
 //! `nonce(12) || AES-256-GCM ciphertext`, keyed by HKDF-SHA256 over the code.
 //! A frame that is not sealed (plaintext JSON) is rejected with

@@ -144,7 +144,7 @@ pub struct ManagedModelConnectionResult {
     pub message: String,
 }
 
-/// One selectable model of the managed (Galley-owned) runtime, as every
+/// One selectable model of the managed (Sirius-owned) runtime, as every
 /// by-name LLM surface sees it: `galley llm list` in managed scope, and
 /// the `llm.set` / `session.new --llm` resolver. Built only by
 /// [`managed_llm_choices`], so the names the list prints are exactly the
@@ -153,7 +153,7 @@ pub struct ManagedModelConnectionResult {
 pub struct ManagedLlmChoice {
     /// Position among the selectable models, from 0 — the model index the
     /// managed runtime is spawned / `SetLlm`-switched with. Index 0 is the
-    /// model a runtime started without a model pick uses (the Galley
+    /// model a runtime started without a model pick uses (the Sirius
     /// default, or the next usable model when the default lacks a
     /// credential).
     pub index: u32,
