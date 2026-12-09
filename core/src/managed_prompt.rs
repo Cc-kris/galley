@@ -405,7 +405,13 @@ mod tests {
     /// does not have (its own scheduler, image generation) and invented an
     /// architecture; 2026-09-16 (`s-mu3rzev1`) recited the author clause's
     /// wording verbatim. The feature map, the configuration boundary, and
-    /// an author clause phrased as instructions reach both surfaces.
+    /// the attribution boundary reach both surfaces.
+    ///
+    /// The author clause itself was removed on purpose when the rename
+    /// finished (ba010378): the about page, tray, feedback and prompt all
+    /// dropped the upstream author. So the guard here is that no author
+    /// residue comes back -- including the old "light air of mystery"
+    /// phrasing that was recited verbatim.
     #[test]
     fn self_description_rules_reach_every_surface() {
         for prompt in [compose_runtime_prompt("t"), compose_im_runtime_prompt("t")] {
@@ -414,7 +420,8 @@ mod tests {
             assert!(prompt.contains("https://github.com/Cc-kris/galley/releases"));
             assert!(prompt.contains("## What Only The User Changes In Sirius"));
             assert!(prompt.contains("never say it is done"));
-            assert!(prompt.contains("answer in your own words"));
+            assert!(!prompt.contains("JC Wang"));
+            assert!(!prompt.contains("wangjc683"));
             assert!(!prompt.contains("the mystery is part of the answer"));
         }
     }
