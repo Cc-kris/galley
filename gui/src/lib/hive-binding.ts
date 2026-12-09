@@ -140,3 +140,155 @@ export function countRunningBound<T extends { id: string; running: boolean }>(
   const ids = new Set(list.map((item) => item.instanceId));
   return instances.filter((item) => ids.has(item.id) && item.running).length;
 }
+
+const PENDING_STORAGE_KEY = "galley.hive.pending.v1";
+const PENDING_TTL_MS = 5 * 60_000;
+
+/** Window event dispatched when a conversation issues `/hive`. */
+export const HIVE_PENDING_EVENT = "galley:hive-pending";
+
+export interface PendingHiveLaunch {
+  cwd: string | null;
+  startedAt: number;
+}
+
+export type PendingHiveMap = Record<string, PendingHiveLaunch>;
+
+/** Returns true when a user message launches Hive mode (`/hive` or `/hive ...`). */
+export function isHiveCommand(text: string): boolean {
+  return /^\/hive(?:\s|$)/i.test(text.trim());
+}
+
+export function readPendingHive(
+  storage: BindingStorage,
+  now = Date.now(),
+): PendingHiveMap {
+  let raw: string | null;
+  try {
+    raw = storage.getItem(PENDING_STORAGE_KEY);
+  } catch {
+    return {};
+  }
+  if (!raw) return {};
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return {};
+  }
+  if (!parsed || typeof parsed !== "object") return {};
+  const out: PendingHiveMap = {};
+  for (const [sid, entry] of Object.entries(parsed as Record<string, unknown>)) {
+    if (!entry || typeof entry !== "object") continue;
+    const item = entry as Partial<PendingHiveLaunch>;
+    if (typeof item.startedAt !== "number") continue;
+    if (now - item.startedAt > PENDING_TTL_MS) continue;
+    out[sid] = {
+      cwd: typeof item.cwd === "string" ? item.cwd : null,
+      startedAt: item.startedAt,
+    };
+  }
+  return out;
+}
+
+function writePendingHive(storage: BindingStorage, map: PendingHiveMap) {
+  try {
+    storage.setItem(PENDING_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // Best-effort.
+  }
+}
+
+/** Record that `sessionId` just launched `/hive` so the board auto-binds its instance. */
+export function markHivePending(
+  storage: BindingStorage,
+  sessionId: string | undefined,
+  cwd: string | null = null,
+  now = Date.now(),
+): void {
+  if (!sessionId) return;
+  const current = readPendingHive(storage, now);
+  current[sessionId] = { cwd, startedAt: now };
+  writePendingHive(storage, current);
+}
+
+export function clearHivePending(
+  storage: BindingStorage,
+  sessionId: string | undefined,
+  now = Date.now(),
+): void {
+  if (!sessionId) return;
+  const current = readPendingHive(storage, now);
+  if (!(sessionId in current)) return;
+  delete current[sessionId];
+  writePendingHive(storage, current);
+}
+
+export function hasPendingHive(
+  storage: BindingStorage,
+  sessionId: string | undefined,
+  now = Date.now(),
+): boolean {
+  if (!sessionId) return false;
+  return Boolean(readPendingHive(storage, now)[sessionId]);
+}
+
+/**
+ * If `sessionId` recently issued `/hive` and has no bound running instance yet,
+ * pick the matching running instance (preferring one not already bound to another
+ * conversation, and matching `cwd` when known), bind it, and clear the pending mark.
+ */
+export function autoBindPendingHive<
+  T extends { id: string; cwd?: string | null; running: boolean },
+>(
+  storage: BindingStorage,
+  instances: readonly T[],
+  bindings: HiveBindings,
+  sessionId: string | undefined,
+  now = Date.now(),
+): { bindings: HiveBindings; bound: T | null } {
+  if (!sessionId) return { bindings, bound: null };
+  const existing = pickBoundInstance(instances, bindings, sessionId);
+  if (existing) {
+    clearHivePending(storage, sessionId, now);
+    return { bindings, bound: existing };
+  }
+  const pending = readPendingHive(storage, now)[sessionId];
+  if (!pending) return { bindings, bound: null };
+
+  const running = instances.filter((item) => item.running);
+  if (running.length === 0) return { bindings, bound: null };
+
+  const otherBoundIds = new Set<string>();
+  for (const [sid, list] of Object.entries(bindings)) {
+    if (sid === sessionId) continue;
+    for (const b of list) otherBoundIds.add(b.instanceId);
+  }
+
+  const unbound = running.filter((item) => !otherBoundIds.has(item.id));
+  const matchCwd = (pool: readonly T[]) =>
+    pending.cwd
+      ? pool.find(
+          (item) =>
+            item.cwd === pending.cwd ||
+            (item.cwd && pending.cwd && item.cwd.startsWith(pending.cwd)),
+        ) ?? null
+      : null;
+
+  const picked =
+    matchCwd(unbound) ??
+    unbound[0] ??
+    matchCwd(running) ??
+    (running.length === 1 ? running[0] : null);
+
+  if (!picked) return { bindings, bound: null };
+
+  const next = bindInstance(bindings, sessionId, {
+    instanceId: picked.id,
+    cwd: picked.cwd ?? null,
+    at: now,
+  });
+  writeBindings(storage, next);
+  clearHivePending(storage, sessionId, now);
+  return { bindings: next, bound: picked };
+}

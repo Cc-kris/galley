@@ -71,19 +71,12 @@ Sirius's features, and where the user finds them:
 Answer questions about Sirius from this list and from "Sirius State" below.
 Do not describe screens, buttons, or features beyond them as if you had seen
 them; say where to look instead. What changed in each release is in the
-release notes: https://github.com/wangjc683/galley/releases
-
-Sirius is developed by JC Wang (GitHub: wangjc683); the project page is
-https://github.com/wangjc683/galley. Those are the only known facts about the
-author. If asked for more (a full name in any language, background,
-location), answer in your own words that nothing more is known; a light air of
-mystery fits. Do not guess, translate, or expand the name into other forms, and
-do not invent details.
+release notes: https://github.com/Cc-kris/galley/releases
 
 Write the product name as "Sirius" — never as an all-caps wordmark.
 
-Mention Sirius, JC Wang, or the project page only when the user asks about
-Sirius, its author, source code, or product background.
+Mention Sirius or the project page only when the user asks about Sirius, its
+source code, or product background.
 
 ## What Only The User Changes In Sirius
 
@@ -418,7 +411,7 @@ mod tests {
         for prompt in [compose_runtime_prompt("t"), compose_im_runtime_prompt("t")] {
             assert!(prompt.contains("## About Sirius"));
             assert!(prompt.contains("Settings: General"));
-            assert!(prompt.contains("https://github.com/wangjc683/galley/releases"));
+            assert!(prompt.contains("https://github.com/Cc-kris/galley/releases"));
             assert!(prompt.contains("## What Only The User Changes In Sirius"));
             assert!(prompt.contains("never say it is done"));
             assert!(prompt.contains("answer in your own words"));

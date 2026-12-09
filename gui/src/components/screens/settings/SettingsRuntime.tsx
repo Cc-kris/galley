@@ -136,7 +136,6 @@ export function SettingsRuntime({
       )}
 
       <HealthCheckSection onReRunHealthCheck={onReRunHealthCheck} />
-      <LegacyMigrationSection />
     </>
   );
 
@@ -175,6 +174,12 @@ export function SettingsRuntime({
         {externalRuntimeDetails}
       </AdvancedRuntimeSettings>
 
+      {/* Data import sits outside the runtime accordion: it belongs to
+          the product, not to one runtime choice, and every upgrading
+          user needs to find it without opening a collapsed section. */}
+      <div className="border-t border-line pt-6">
+        <LegacyMigrationSection />
+      </div>
     </div>
   );
 }

@@ -51,14 +51,18 @@ import {
 } from "@/lib/hive-board";
 import {
   groupByDay,
+  hiveTimestampMs,
   readHistory,
   recordPosts,
   writeHistory,
   type HiveHistory,
 } from "@/lib/hive-history";
 import {
+  autoBindPendingHive,
   bindInstance,
   countRunningBound,
+  hasPendingHive,
+  HIVE_PENDING_EVENT,
   pickBoundInstance,
   readBindings,
   writeBindings,
@@ -139,6 +143,13 @@ export function HiveBoardPane({
   const [mentionActiveIdx, setMentionActiveIdx] = useState<number>(0);
   const [sending, setSending] = useState<boolean>(false);
   const [showHistory, setShowHistory] = useState<boolean>(false);
+  const [pendingHive, setPendingHive] = useState<boolean>(() => {
+    try {
+      return hasPendingHive(window.localStorage, sessionId);
+    } catch {
+      return false;
+    }
+  });
   const [history, setHistory] = useState<HiveHistory>(() => {
     try {
       return readHistory(window.localStorage);
@@ -186,14 +197,35 @@ export function HiveBoardPane({
       const list = await listHiveInstances();
       if (ticket !== requestSeq.current) return;
       setInstances(list);
+
+      let currentBindings = bindingsRef.current;
+      let autoBound: HiveInstance | null = null;
+      try {
+        const resolved = autoBindPendingHive(
+          window.localStorage,
+          list,
+          currentBindings,
+          sessionId,
+        );
+        if (resolved.bindings !== currentBindings) {
+          currentBindings = resolved.bindings;
+          bindingsRef.current = currentBindings;
+          setBindings(currentBindings);
+        }
+        autoBound = resolved.bound;
+        setPendingHive(hasPendingHive(window.localStorage, sessionId));
+      } catch {
+        setPendingHive(false);
+      }
+
       // Badge counts only instances this conversation bound, so a new chat
       // shows no dot no matter what else the machine is running.
       onInstancesChange?.(
-        countRunningBound(list, bindingsRef.current, sessionId),
+        countRunningBound(list, currentBindings, sessionId),
       );
 
       const active =
-        pickBoundInstance(list, bindingsRef.current, sessionId) ?? null;
+        autoBound ?? pickBoundInstance(list, currentBindings, sessionId) ?? null;
       if (!active) {
         setSelectedId(null);
         setSnapshot(null);
@@ -253,11 +285,20 @@ export function HiveBoardPane({
     const timer = window.setInterval(() => {
       void refreshAll();
     }, POLL_INTERVAL_MS);
+    const onPending = (event: Event) => {
+      const detail = (event as CustomEvent<{ sessionId?: string }>).detail;
+      if (!detail?.sessionId || detail.sessionId === sessionId) {
+        setPendingHive(true);
+        void refreshAll();
+      }
+    };
+    window.addEventListener(HIVE_PENDING_EVENT, onPending);
     return () => {
       window.clearTimeout(initial);
       window.clearInterval(timer);
+      window.removeEventListener(HIVE_PENDING_EVENT, onPending);
     };
-  }, [refreshAll]);
+  }, [refreshAll, sessionId]);
 
   const agentPeers = useMemo(() => {
     if (!snapshot) return [];
@@ -524,11 +565,12 @@ export function HiveBoardPane({
         actions={
           <div className="flex items-center gap-1">
             <IconButton
-              ariaLabel={copy.history}
+              ariaLabel={showHistory ? copy.historyBack : copy.history}
               aria-pressed={showHistory}
+              className={showHistory ? "bg-brand-soft text-brand-strong" : undefined}
               onClick={() => setShowHistory((open) => !open)}
             >
-              <ClockCounterClockwise size={15} weight="thin" />
+              <ClockCounterClockwise size={15} weight={showHistory ? "regular" : "thin"} />
             </IconButton>
             <IconButton
               ariaLabel={copy.refresh}
@@ -557,16 +599,72 @@ export function HiveBoardPane({
         close={close}
       />
 
-      {loading && !snapshot && instances.length === 0 ? (
+      {showHistory ? (
+        <div
+          data-hive-history=""
+          className="min-h-0 flex-1 overflow-auto overscroll-contain px-4 py-3"
+        >
+          {historyDays.length === 0 ? (
+            <PanelNotice kind="info">{copy.historyEmpty}</PanelNotice>
+          ) : (
+            <div className="flex flex-col gap-4">
+              {historyDays.map((group) => (
+                <section key={group.day} className="flex flex-col gap-2">
+                  <header className="sticky top-0 z-10 flex items-center gap-2 bg-app/95 py-1 text-[11px] text-ink-soft backdrop-blur">
+                    <span className="font-medium tabular-nums">
+                      {group.day}
+                    </span>
+                    <span>{copy.historyDayCount(group.posts.length)}</span>
+                    <span className="h-px flex-1 bg-line" />
+                  </header>
+                  {group.posts.map((post) => {
+                    const role = classifyHiveAuthor(post.author);
+                    return (
+                      <article
+                        key={`${post.author}:${post.id}`}
+                        className="flex items-start gap-2 text-[12px] leading-relaxed"
+                      >
+                        <time className="mt-0.5 w-11 shrink-0 tabular-nums text-[11px] text-ink-soft">
+                          {new Date(hiveTimestampMs(post.createdAt)).toLocaleTimeString(
+                            undefined,
+                            { hour: "2-digit", minute: "2-digit" },
+                          )}
+                        </time>
+                        <span
+                          className={cn(
+                            "shrink-0 rounded px-1.5 py-0.5 text-[10px]",
+                            role === "user"
+                              ? "bg-brand/10 text-brand"
+                              : role === "master"
+                                ? "bg-brand/10 text-brand"
+                                : "bg-chrome text-ink-soft",
+                          )}
+                        >
+                          {post.author}
+                        </span>
+                        <span className="min-w-0 whitespace-pre-wrap break-words text-ink">
+                          {post.content}
+                        </span>
+                      </article>
+                    );
+                  })}
+                </section>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : loading && !snapshot && instances.length === 0 ? (
         <PanelNotice kind="loading">{copy.loading}</PanelNotice>
       ) : !selectedInstance ? (
         <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
           <div className="flex h-10 w-10 items-center justify-center rounded-full bg-chrome text-ink-soft">
             <Users size={20} weight="thin" />
           </div>
-          <p className="mt-3 text-sm font-medium text-ink">{copy.emptyTitle}</p>
+          <p className="mt-3 text-sm font-medium text-ink">
+            {pendingHive ? copy.startingTitle : copy.emptyTitle}
+          </p>
           <p className="mt-1 max-w-xs text-xs leading-relaxed text-ink-soft">
-            {copy.joinHint}
+            {pendingHive ? copy.startingHint : copy.joinHint}
           </p>
           {instances.length > 0 && (
             <select
@@ -593,6 +691,17 @@ export function HiveBoardPane({
               ))}
             </select>
           )}
+          {historyDays.length > 0 && (
+            <Button
+              variant="secondary"
+              size="sm"
+              className="mt-3"
+              leadingIcon={<ClockCounterClockwise size={14} weight="regular" />}
+              onClick={() => setShowHistory(true)}
+            >
+              {copy.viewHistory}
+            </Button>
+          )}
         </div>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col">
@@ -602,10 +711,17 @@ export function HiveBoardPane({
                 aria-label={copy.instanceLabel}
                 value={selectedInstance.id}
                 onChange={(event) => {
-                  setSelectedId(event.target.value);
+                  const picked = instances.find(
+                    (item) => item.id === event.target.value,
+                  );
+                  if (!picked) return;
+                  rememberBinding(picked);
+                  setSelectedId(picked.id);
+                  setSnapshot(null);
                   setAuthorFilter("");
                   closeMentionMenu();
                   shouldAutoScrollRef.current = true;
+                  void refreshAll();
                 }}
                 className="rounded-md border border-line bg-app px-2 py-1 text-xs text-ink outline-none focus:border-brand"
               >
@@ -757,61 +873,6 @@ export function HiveBoardPane({
             </div>
           </div>
 
-          {showHistory ? (
-            <div
-              data-hive-history=""
-              className="min-h-0 flex-1 overflow-auto overscroll-contain px-4 py-3"
-            >
-              {historyDays.length === 0 ? (
-                <PanelNotice kind="info">{copy.historyEmpty}</PanelNotice>
-              ) : (
-                <div className="flex flex-col gap-4">
-                  {historyDays.map((group) => (
-                    <section key={group.day} className="flex flex-col gap-2">
-                      <header className="sticky top-0 z-10 flex items-center gap-2 bg-app/95 py-1 text-[11px] text-ink-soft backdrop-blur">
-                        <span className="font-medium tabular-nums">
-                          {group.day}
-                        </span>
-                        <span>{copy.historyDayCount(group.posts.length)}</span>
-                        <span className="h-px flex-1 bg-line" />
-                      </header>
-                      {group.posts.map((post) => {
-                        const role = classifyHiveAuthor(post.author);
-                        return (
-                          <article
-                            key={`${post.author}:${post.id}`}
-                            className="flex items-start gap-2 text-[12px] leading-relaxed"
-                          >
-                            <time className="mt-0.5 w-11 shrink-0 tabular-nums text-[11px] text-ink-soft">
-                              {new Date(post.createdAt).toLocaleTimeString(
-                                undefined,
-                                { hour: "2-digit", minute: "2-digit" },
-                              )}
-                            </time>
-                            <span
-                              className={cn(
-                                "shrink-0 rounded px-1.5 py-0.5 text-[10px]",
-                                role === "user"
-                                  ? "bg-brand/10 text-brand"
-                                  : role === "master"
-                                    ? "bg-brand/10 text-brand"
-                                    : "bg-chrome text-ink-soft",
-                              )}
-                            >
-                              {post.author}
-                            </span>
-                            <span className="min-w-0 whitespace-pre-wrap break-words text-ink">
-                              {post.content}
-                            </span>
-                          </article>
-                        );
-                      })}
-                    </section>
-                  ))}
-                </div>
-              )}
-            </div>
-          ) : (
           <div
             ref={feedRef}
             onScroll={handleFeedScroll}
@@ -931,7 +992,6 @@ export function HiveBoardPane({
               </div>
             )}
           </div>
-          )}
 
           <div className="relative border-t border-line bg-elevated px-3 py-2.5">
             {mentionQuery !== null && mentionCandidates.length > 0 && (

@@ -8,9 +8,15 @@ import { listen } from "@tauri-apps/api/event";
  */
 export type LegacyMigrationProbe =
   | { status: "nothingToMigrate"; reason: string }
-  | { status: "migratable"; source: string; target: string; bytes: number }
-  | { status: "sourceIncomplete"; source: string }
-  | { status: "targetOccupied"; target: string };
+  | {
+      status: "migratable";
+      source: string;
+      target: string;
+      bytes: number;
+      /** Target already holds files: the copy merges instead of refusing. */
+      targetOccupied: boolean;
+    }
+  | { status: "sourceIncomplete"; source: string };
 
 /** Payload of the `legacy-migration-progress` event. */
 export interface LegacyMigrationProgress {
@@ -20,12 +26,22 @@ export interface LegacyMigrationProgress {
   phase: string;
 }
 
-export function probeLegacyMigration(): Promise<LegacyMigrationProbe> {
-  return invoke<LegacyMigrationProbe>("probe_legacy_migration");
+/**
+ * `sourceDir` is a directory the user picked by hand; omit it to probe
+ * the default legacy location.
+ */
+export function probeLegacyMigration(
+  sourceDir?: string | null,
+): Promise<LegacyMigrationProbe> {
+  return invoke<LegacyMigrationProbe>("probe_legacy_migration", {
+    sourceDir: sourceDir ?? null,
+  });
 }
 
-export function runLegacyMigration(): Promise<void> {
-  return invoke<void>("run_legacy_migration");
+export function runLegacyMigration(sourceDir?: string | null): Promise<void> {
+  return invoke<void>("run_legacy_migration", {
+    sourceDir: sourceDir ?? null,
+  });
 }
 
 /**

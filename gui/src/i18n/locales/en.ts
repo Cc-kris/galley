@@ -204,6 +204,10 @@ export const enCopy: AppCopy = {
     clearMention: "Clear @mention",
     chatPlaceholder: "Use @ to assign tasks to a specific worker… (Enter to send, Shift+Enter for newline)",
     history: "Group chat history",
+    historyBack: "Back to live board",
+    viewHistory: "View history",
+    startingTitle: "Waiting for Hive to start…",
+    startingHint: "Hive mode was launched in this conversation. The group chat will connect automatically once ready.",
     historyEmpty: "No group chat has been archived for this conversation yet. Open the board and messages are saved here automatically.",
     historyDayCount: (count: number) => `${count}`,
     chatPlaceholderTarget: (name) => `Send instruction to @${name}… (Enter to send)`,
@@ -222,6 +226,7 @@ export const enCopy: AppCopy = {
     previewTitle: "File preview",
     viewMode: "View mode",
     viewSource: "Source",
+    viewEdit: "Edit",
     edit: "Edit source",
     save: "Save",
     saving: "Saving…",
@@ -989,17 +994,22 @@ export const enCopy: AppCopy = {
         "Run a full Health Check: re-detect Python, verify the runtime, and check required files.",
       runHealthCheck: "Run Health Check",
       legacyMigration: {
-        title: "Import from Sirius",
+        title: "Migrate from Galley",
+        description:
+          "Bring conversations, attachments and settings from an older Galley install into Sirius. Pick a data folder, or use the detected one; the old folder is never modified or deleted.",
         foundHint: (size: string) =>
-          `Found data from a previous Sirius install (${size}). The import copies conversations, attachments and settings in full; the old folder is left untouched.`,
+          `Found data from a previous Galley install (${size}). The migration copies conversations, attachments and settings; the old folder is left untouched.`,
+        foundMergeHint: (size: string) =>
+          `Found data from a previous Galley install (${size}). Some data already exists here, so the migration only fills in what is missing and never overwrites existing conversations or settings.`,
+        notFoundHint:
+          "No previous Galley data found in the default location. If it lives on another drive or in a backup, point to it with Choose Folder.",
+        pickFolder: "Choose Folder",
         incompleteHint:
-          "A legacy data folder exists but holds no workbench.db — it looks like a leftover, with nothing worth importing.",
-        occupiedHint:
-          "The current data folder already exists and is not empty. The import will not run, to avoid overwriting it.",
-        action: "Start import",
-        running: "Importing…",
-        doneHint: "Import complete. Restart to use the previous data.",
-        failed: (reason: string) => `Import failed: ${reason}`,
+          "That folder holds no workbench.db — it does not look like a Galley data folder.",
+        action: "Start migration",
+        running: "Migrating…",
+        doneHint: "Migration complete. Restart to use the previous data.",
+        failed: (reason: string) => `Migration failed: ${reason}`,
       },
       setupAssistant: "Setup Assistant",
       setupAssistantDescription:
@@ -1351,19 +1361,7 @@ export const enCopy: AppCopy = {
     about: {
       subtitle: "A lightweight local AI assistant",
       version: "Version",
-      links: "Links",
-      origin:
-        "Sirius started as a workbench for GenericAgent, built on top of the open-source GenericAgent engine. The credit stays with where it came from.",
-      gaKernelDetail: (commit: string, date?: string) =>
-        date ? `Engine ${commit} · ${date}` : `Engine ${commit}`,
-      typesetting: "Typesetting",
-      typesettingDetail:
-        "Body set in Newsreader with PingFang and Microsoft YaHei; monospace in JetBrains Mono.",
-      epigraphSource: "— Philosophical Investigations, §43",
-      alsoBy: "More by JC Wang",
-      subsageDetail: "Your AI Agent's Subscription Memory · subsage.top",
-      filmDetail: "IMAX Film Database · 15perf70mm.com",
-      madeBy: "Built by JC Wang · MIT License",
+      madeBy: "MIT License",
     },
     agent: {
       subtitle: "Let a local Agent coordinate Sirius",

@@ -2,7 +2,6 @@ import {
   ArrowClockwise,
   DotsThree,
   FolderOpen,
-  PencilSimple,
   X,
 } from "@phosphor-icons/react";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -129,13 +128,9 @@ export function LocalFileWorkspace({
   }
   const preview =
     documentPreview?.sessionId === sessionId ? documentPreview : null;
-  // HTML files open as source by default (the workbench's references are
-  // mostly code); their panel offers a source ⇄ display toggle. Reset on
-  // every fresh open so a file always starts readable as code.
-  const [htmlDisplay, setHtmlDisplay] = useState(false);
-  // Source view doubles as an editor when the user asks for it. Off by
-  // default: opening a file to read it should not put a caret in it.
-  const [editing, setEditing] = useState(false);
+  // Unified reading mode for text files: HTML supports display / source / edit,
+  // other text files support source / edit. Reset to source on every fresh open.
+  const [viewMode, setViewMode] = useState<"display" | "source" | "edit">("source");
   const [review, setReview] = useState<{
     path?: string;
     id: number;
@@ -416,7 +411,7 @@ export function LocalFileWorkspace({
       setHiveOpen(false);
       setEmptyReading(false);
       if (!refresh) scroll.current = 0;
-      if (!refresh) setHtmlDisplay(false);
+      if (!refresh) setViewMode("source");
       setPreview({ sessionId, path, kind: expected, content: null, error: null });
       try {
         const file = await accessLocalFile(path, "inspect");
@@ -482,28 +477,32 @@ export function LocalFileWorkspace({
         subtitleMono
         actions={
           <>
-            {preview.kind === "text" && isHtmlPath(preview.path) && (
+            {preview.kind === "text" && (
               <SegmentedControl
                 ariaLabel={copy.localFiles.viewMode}
                 size="sm"
                 className="mr-1 self-center"
-                value={htmlDisplay ? "display" : "source"}
-                options={[
-                  { value: "source", label: copy.localFiles.viewSource },
-                  { value: "display", label: copy.localFiles.viewDisplay },
-                ]}
-                onValueChange={(mode) => setHtmlDisplay(mode === "display")}
+                value={
+                  isHtmlPath(preview.path)
+                    ? viewMode
+                    : viewMode === "edit"
+                      ? "edit"
+                      : "source"
+                }
+                options={
+                  isHtmlPath(preview.path)
+                    ? [
+                        { value: "display", label: copy.localFiles.viewDisplay },
+                        { value: "source", label: copy.localFiles.viewSource },
+                        { value: "edit", label: copy.localFiles.viewEdit },
+                      ]
+                    : [
+                        { value: "source", label: copy.localFiles.viewSource },
+                        { value: "edit", label: copy.localFiles.viewEdit },
+                      ]
+                }
+                onValueChange={(mode) => setViewMode(mode)}
               />
-            )}
-            {preview.kind === "text" && !(isHtmlPath(preview.path) && htmlDisplay) && (
-              <IconButton
-                ariaLabel={copy.localFiles.edit}
-                aria-pressed={editing}
-                className={editing ? "text-brand" : undefined}
-                onClick={() => setEditing((current) => !current)}
-              >
-                <PencilSimple size={16} weight="thin" />
-              </IconButton>
             )}
             <IconButton
               ariaLabel={copy.localFiles.locate}
@@ -625,11 +624,7 @@ export function LocalFileWorkspace({
               <PanelNotice kind="loading">{copy.localFiles.loading}</PanelNotice>
             ) : preview.kind === "image" ? (
               <ImagePreview src={preview.content} alt={fileName(preview.path)} />
-            ) : preview.content === "" ? (
-              <PanelNotice kind="info">{copy.localFiles.empty}</PanelNotice>
-            ) : preview.kind === "text" && isHtmlPath(preview.path) && htmlDisplay ? (
-              <HtmlPreview source={preview.content} />
-            ) : preview.kind === "text" && editing ? (
+            ) : preview.kind === "text" && viewMode === "edit" ? (
               <SourceEditor
                 key={`${preview.path}\u0000${preview.content.length}`}
                 path={preview.path}
@@ -642,6 +637,10 @@ export function LocalFileWorkspace({
                   )
                 }
               />
+            ) : preview.content === "" ? (
+              <PanelNotice kind="info">{copy.localFiles.empty}</PanelNotice>
+            ) : preview.kind === "text" && isHtmlPath(preview.path) && viewMode === "display" ? (
+              <HtmlPreview source={preview.content} />
             ) : preview.kind === "text" ? (
               <TextPreview path={preview.path} content={preview.content} />
             ) : (

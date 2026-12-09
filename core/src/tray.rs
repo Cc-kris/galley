@@ -449,7 +449,7 @@ pub(crate) fn setup_background_mode(app: &tauri::App, autostart_launch: bool) ->
             "github" => {
                 let _ = app
                     .opener()
-                    .open_url("https://github.com/wangjc683/galley", None::<&str>);
+                    .open_url("https://github.com/Cc-kris/galley", None::<&str>);
             }
             // Opens Settings → Report an Issue, whose bug button
             // pre-fills the environment info; the GitHub chooser this

@@ -17,9 +17,14 @@ import { TopBarIconButton } from "../TopBarIconButton";
 export function BrowserToggleButton({
   open,
   onToggle,
+  label,
 }: {
   open: boolean;
   onToggle: (source: HTMLElement) => void;
+  /** Visible short label next to the icon. An icon-only entry in a row of
+   *  icon-only lamps reads as "not there" — the entry is permanent, so it
+   *  states its name (2026-12-08). */
+  label?: string;
 }) {
   const copy = useCopy().browserPanel;
   const tooltip = open ? copy.close : copy.open;
@@ -29,10 +34,15 @@ export function BrowserToggleButton({
       <TopBarIconButton
         aria-label={copy.open}
         aria-pressed={open}
-        className="aria-pressed:text-ink"
+        className={
+          label
+            ? "w-auto gap-1.5 border-line px-2 text-[12px] aria-pressed:border-brand/50 aria-pressed:bg-brand/10 aria-pressed:text-ink"
+            : "aria-pressed:text-ink"
+        }
         onClick={(event) => onToggle(event.currentTarget)}
       >
         <Browser size={16} weight="thin" />
+        {label && <span className="whitespace-nowrap">{label}</span>}
       </TopBarIconButton>
     </TooltipLabel>
   );

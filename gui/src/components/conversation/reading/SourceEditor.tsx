@@ -50,16 +50,21 @@ export function SourceEditor({
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center gap-2 border-b border-line px-4 py-2 text-ui-tertiary text-ink-muted">
-        <span>{copy.lines(lineCount)}</span>
-        {dirty && <span className="text-brand">{copy.unsaved}</span>}
-        <div className="ml-auto flex items-center gap-2">
+    <div className="flex h-full min-h-0 flex-1 flex-col">
+      <div className="flex items-center gap-2 border-b border-line bg-elevated px-4 py-1.5 text-ui-tertiary text-ink-muted">
+        <span className="tabular-nums">{copy.lines(lineCount)}</span>
+        {dirty && (
+          <span className="inline-flex items-center gap-1 rounded-sm bg-brand-soft px-1.5 py-0.5 text-[11px] font-medium text-brand-strong">
+            <span className="h-1.5 w-1.5 rounded-full bg-brand" />
+            {copy.unsaved}
+          </span>
+        )}
+        <div className="ml-auto flex items-center gap-1.5">
           <button
             type="button"
             disabled={!dirty || saving}
             onClick={() => setDraft(content)}
-            className="rounded px-2 py-1 hover:bg-chrome disabled:opacity-40"
+            className="rounded-sm border border-line bg-surface px-2.5 py-1 text-[12px] text-ink-soft transition-colors hover:bg-chrome hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
           >
             {copy.revert}
           </button>
@@ -67,7 +72,7 @@ export function SourceEditor({
             type="button"
             disabled={!dirty || saving}
             onClick={() => void save()}
-            className="rounded bg-brand px-2.5 py-1 text-white disabled:opacity-40"
+            className="rounded-sm bg-brand px-2.5 py-1 text-[12px] font-medium text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
           >
             {saving ? copy.saving : copy.save}
           </button>
@@ -77,7 +82,7 @@ export function SourceEditor({
         value={draft}
         spellCheck={false}
         onChange={(event) => setDraft(event.target.value)}
-        className="min-h-0 flex-1 resize-none bg-transparent px-4 py-3 font-mono text-code leading-relaxed text-ink outline-none"
+        className="min-h-0 flex-1 resize-none bg-app px-4 py-3 font-mono text-code leading-relaxed text-ink outline-none"
         aria-label={copy.editLabel}
         onKeyDown={(event) => {
           // ⌘S / Ctrl+S is the reflex from every other editor; make it save

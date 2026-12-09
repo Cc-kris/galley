@@ -192,6 +192,10 @@ export const zhCopy = {
     clearMention: "取消 @",
     chatPlaceholder: "可使用 @ 对特定 worker 安排任务…（Enter 发送，Shift+Enter 换行）",
     history: "群聊历史",
+    historyBack: "返回实时看板",
+    viewHistory: "查看历史记录",
+    startingTitle: "正在等待蜂群启动…",
+    startingHint: "当前会话已启动 Hive 模式，蜂群就绪后会自动接入并展示群聊。",
     historyEmpty: "本对话还没有保存的群聊记录。打开看板后，消息会自动归档到当前对话。",
     historyDayCount: (count: number) => `${count} 条`,
     chatPlaceholderTarget: (name: string) => `给 @${name} 发送定向指示…（Enter 发送）`,
@@ -210,6 +214,7 @@ export const zhCopy = {
     previewTitle: "文件预览",
     viewMode: "查看方式",
     viewSource: "源码",
+    viewEdit: "编辑",
     edit: "编辑源码",
     save: "保存",
     saving: "保存中…",
@@ -968,13 +973,18 @@ export const zhCopy = {
       healthDescription: "重新探测 Python 解释器、检查运行环境与必要文件。",
       runHealthCheck: "跑一次 Health Check",
       legacyMigration: {
-        title: "从 Sirius 迁移",
+        title: "从 Galley 迁移",
+        description:
+          "把旧版 Galley 的会话、附件与设置导入到 Sirius。选一个数据目录，或直接用自动检测到的位置；旧目录始终保持原样，不删不改。",
         foundHint: (size: string) =>
-          `检测到旧版 Sirius 的数据（约 ${size}）。迁移会完整复制会话、附件与设置，旧目录保持原样不动。`,
+          `检测到旧版 Galley 的数据（约 ${size}）。迁移会复制会话、附件与设置，旧目录保持原样不动。`,
+        foundMergeHint: (size: string) =>
+          `检测到旧版 Galley 的数据（约 ${size}）。当前已有一些数据，迁移只补充缺少的部分，不会覆盖已有的会话与设置。`,
+        notFoundHint:
+          "没有在默认位置找到旧版 Galley 的数据。如果它在别的盘或备份里，用「选择目录」指过去。",
+        pickFolder: "选择目录",
         incompleteHint:
-          "检测到旧版数据目录，但其中没有 workbench.db，看起来是残留目录，没有可迁移的内容。",
-        occupiedHint:
-          "当前数据目录已存在且不为空，为避免覆盖，迁移不会执行。请先确认现有数据如何处理。",
+          "这个目录里没有 workbench.db，看起来不是 Galley 的数据目录。",
         action: "开始迁移",
         running: "正在迁移…",
         doneHint: "迁移完成，重新启动后即可使用旧数据。",
@@ -1310,19 +1320,7 @@ export const zhCopy = {
     about: {
       subtitle: "极简 harness 的本地全能 AI 助手",
       version: "版本",
-      links: "链接",
-      origin:
-        "Sirius 最初是 GenericAgent 的 workbench，底层跑的就是那套开源的 GenericAgent 引擎；这份出处我们照实写明。",
-      gaKernelDetail: (commit: string, date?: string) =>
-        date ? `内核 ${commit} · ${date}` : `内核 ${commit}`,
-      typesetting: "版式",
-      typesettingDetail:
-        "正文以 Newsreader 与苹方、雅黑排印；等宽用 JetBrains Mono。",
-      epigraphSource: "——《哲学研究》§43",
-      alsoBy: "JC Wang 的更多作品",
-      subsageDetail: "AI Agent 原生订阅管家 · subsage.top",
-      filmDetail: "IMAX 胶片电影资料库 · 15perf70mm.com",
-      madeBy: "由 JC Wang 开发 · MIT License",
+      madeBy: "MIT License",
     },
     agent: {
       subtitle: "把 Sirius 交给本地 Agent 调度",

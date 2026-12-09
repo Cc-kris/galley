@@ -130,11 +130,21 @@ export interface HistoryDay {
   posts: HivePost[];
 }
 
+/**
+ * Normalize a Hive post timestamp to epoch milliseconds.
+ * The BBS / Rust backend returns Unix seconds, while tests or legacy entries
+ * may already be in milliseconds.
+ */
+export function hiveTimestampMs(timestamp: number): number {
+  if (!Number.isFinite(timestamp) || timestamp <= 0) return 0;
+  return timestamp < 1e12 ? timestamp * 1000 : timestamp;
+}
+
 /** Group posts by local day, newest day first, posts ascending inside. */
 export function groupByDay(posts: readonly HivePost[]): HistoryDay[] {
   const days = new Map<string, HivePost[]>();
   for (const post of posts) {
-    const date = new Date(post.createdAt);
+    const date = new Date(hiveTimestampMs(post.createdAt));
     const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(
       2,
       "0",

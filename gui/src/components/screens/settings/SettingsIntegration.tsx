@@ -469,7 +469,7 @@ export function SettingsIntegration() {
                     size="sm"
                     onClick={() =>
                       void openExternal(
-                        "https://github.com/wangjc683/sirius/blob/main/docs/agent-api/README.md",
+                        "https://github.com/Cc-kris/galley/blob/main/docs/agent-api/README.md",
                       )
                     }
                     leadingIcon={<BookOpen size={14} weight="thin" />}

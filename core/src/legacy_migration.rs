@@ -53,17 +53,20 @@ pub enum LegacyMigrationProbe {
     NothingToMigrate { reason: String },
     /// A legacy data directory exists and holds a database; the copy
     /// can start. `bytes` is the total size to transfer.
+    ///
+    /// `targetOccupied` means the current data directory already holds
+    /// files. The migration merges in that case (rows go in with
+    /// `INSERT OR IGNORE`, files are skipped when the name exists), so
+    /// the GUI shows a merge hint rather than a refusal.
     Migratable {
         source: String,
         target: String,
         bytes: u64,
+        target_occupied: bool,
     },
     /// A legacy directory exists but holds no `workbench.db`, so it is
     /// almost certainly a leftover or empty install. Not worth copying.
     SourceIncomplete { source: String },
-    /// The target directory already exists and is not empty but has no
-    /// marker. Refuse to guess — the user must decide what to keep.
-    TargetOccupied { target: String },
 }
 
 /// Progress payload broadcast during the copy.
@@ -137,14 +140,20 @@ fn estimate_size(source: &Path, excluded: &[&[&str]]) -> Option<u64> {
 }
 
 /// Probe whether a migration is possible and worth running.
+/// Probe whether a migration is possible and worth running.
+///
+/// `source_dir` lets the user point at any old data directory by hand
+/// (the `从 Galley 迁移` block in Settings → Runtime), for the case
+/// where the previous app kept its data somewhere else — a different
+/// drive, a restored backup, another home folder.
 #[tauri::command]
-pub fn probe_legacy_migration() -> LegacyMigrationProbe {
+pub fn probe_legacy_migration(source_dir: Option<String>) -> LegacyMigrationProbe {
     let Some(target) = current_config_dir() else {
         return LegacyMigrationProbe::NothingToMigrate {
             reason: "无法解析当前数据目录".into(),
         };
     };
-    let Some(source) = legacy_config_dir() else {
+    let Some(source) = resolve_source(source_dir.as_deref()) else {
         return LegacyMigrationProbe::NothingToMigrate {
             reason: "无法解析遗留数据目录".into(),
         };
@@ -168,13 +177,14 @@ pub fn probe_legacy_migration() -> LegacyMigrationProbe {
             source: source.display().to_string(),
         };
     }
-    // Target exists and is not a completed migration — refuse to
-    // guess whether the user wants it merged or kept separate.
-    if target.exists() && fs::read_dir(&target).map(|mut it| it.next().is_some()).unwrap_or(false) {
-        return LegacyMigrationProbe::TargetOccupied {
-            target: target.display().to_string(),
-        };
-    }
+    // A non-empty target is no longer a refusal: the copy merges
+    // (rows via INSERT OR IGNORE, files only when absent). The GUI
+    // tells the user it will be a merge.
+    let target_occupied = target
+        .exists()
+        && fs::read_dir(&target)
+            .map(|mut it| it.next().is_some())
+            .unwrap_or(false);
 
     let bytes = match estimate_size(&source, EXCLUDED_DIRS) {
         Some(bytes) => bytes,
@@ -188,6 +198,19 @@ pub fn probe_legacy_migration() -> LegacyMigrationProbe {
         source: source.display().to_string(),
         target: target.display().to_string(),
         bytes,
+        target_occupied,
+    }
+}
+
+/// Turn an optional user-picked directory into the source to migrate.
+/// An explicitly chosen path wins over the default legacy location; an
+/// explicit but unusable path is reported as missing (rather than
+/// silently falling back to the default), so the GUI can say what went
+/// wrong.
+fn resolve_source(source_dir: Option<&str>) -> Option<PathBuf> {
+    match source_dir.map(str::trim).filter(|s| !s.is_empty()) {
+        Some(dir) => Some(PathBuf::from(dir)),
+        None => legacy_config_dir(),
     }
 }
 
@@ -224,8 +247,10 @@ pub fn probe_legacy_migration() -> LegacyMigrationProbe {
 pub async fn run_legacy_migration<R: Runtime>(
     app: AppHandle<R>,
     galley: State<'_, SqliteGalley>,
+    source_dir: Option<String>,
 ) -> Result<(), String> {
-    let source = legacy_config_dir().ok_or_else(|| "无法定位 Sirius 数据目录".to_string())?;
+    let source =
+        resolve_source(source_dir.as_deref()).ok_or_else(|| "无法定位要迁移的数据目录".to_string())?;
     let target = current_config_dir().ok_or_else(|| "无法定位 Sirius 数据目录".to_string())?;
 
     if target.join(MIGRATION_MARKER).exists() {
@@ -540,6 +565,24 @@ mod tests {
         assert!(is_database_file(std::ffi::OsStr::new("workbench.db-wal")));
         assert!(is_database_file(std::ffi::OsStr::new("workbench.db-shm")));
         assert!(!is_database_file(std::ffi::OsStr::new("workbench.db.bak")));
+    }
+
+    /// The user can point the migration at a folder that is not the
+    /// default `app.galley` location (a backup on another disk, a copy
+    /// of a dead machine). An explicit path wins; blank or missing
+    /// input falls back to the detected legacy directory, which is what
+    /// keeps the default flow unchanged.
+    #[test]
+    fn explicit_source_dir_overrides_the_detected_one() {
+        let dir = TempDir::new().unwrap();
+        let picked = dir.path().join("from-backup");
+        let resolved = resolve_source(Some(picked.to_str().unwrap())).unwrap();
+        assert_eq!(resolved, picked);
+
+        // Whitespace-only input is not a path: it must fold back to
+        // the detected legacy directory rather than resolve to "".
+        let blank = resolve_source(Some("   ")).unwrap();
+        assert_eq!(blank, resolve_source(None).unwrap());
     }
 
     #[test]

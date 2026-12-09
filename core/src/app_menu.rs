@@ -119,7 +119,7 @@ pub(crate) fn install_macos_menu(app: &tauri::App) -> tauri::Result<()> {
     let about_metadata = AboutMetadataBuilder::new()
         .name(Some("Sirius"))
         .version(Some(env!("CARGO_PKG_VERSION")))
-        .credits(Some("Made by JC Wang".to_string()))
+        .credits(Some("Sirius".to_string()))
         .build();
 
     let app_submenu = SubmenuBuilder::new(app, "Sirius")

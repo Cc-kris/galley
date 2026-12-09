@@ -79,7 +79,7 @@ const PREF_PREPARED_VERSION = "app_update_prepared_version";
 // under that key are harmless.
 const PREF_COMPLETED_TOAST_VERSION = "app_update_completed_toast_version";
 const APP_UPDATE_MANUAL_DOWNLOAD_URL =
-  "https://github.com/wangjc683/galley/releases/latest";
+  "https://github.com/Cc-kris/galley/releases/latest";
 
 export const useAppUpdateStore = create<AppUpdateStore>((set, get) => ({
   status: { kind: "idle" },
@@ -232,7 +232,7 @@ export const useAppUpdateStore = create<AppUpdateStore>((set, get) => ({
 //   __appUpdateStore.setState({ status: { kind: "downloading", version: "0.4.0", phase: "downloading", progress: { downloaded: 42_000_000, total: 100_000_000 } } })
 //   __appUpdateStore.setState({ status: { kind: "ready", currentVersion: "0.3.1", version: "0.4.0" } })
 //   __appUpdateStore.setState({ status: { kind: "downloading", version: "0.4.0", phase: "installing" } })
-//   __appUpdateStore.setState({ status: { kind: "error", message: "下载更新失败，请稍后重试。", detail: "download request failed: connection reset", manualDownloadUrl: "https://github.com/wangjc683/galley/releases/latest" } })
+//   __appUpdateStore.setState({ status: { kind: "error", message: "下载更新失败，请稍后重试。", detail: "download request failed: connection reset", manualDownloadUrl: "https://github.com/Cc-kris/galley/releases/latest" } })
 //
 // The download / restart buttons call Core for real; in dev they end in
 // an error (no channel, nothing downloaded).

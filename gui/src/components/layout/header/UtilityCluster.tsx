@@ -77,15 +77,18 @@ export function TopBarUtilityCluster({
       <BrowserToggleButton
         open={browserOpen}
         onToggle={onToggleBrowser ?? (() => {})}
+        label={copy.browserEntryLabel}
       />
       <HiveToggleButton
         open={hiveOpen}
         activeCount={hiveActiveCount}
         onToggle={onToggleHive ?? (() => {})}
+        label={copy.hiveEntryLabel}
       />
       <ChangesToggleButton
         open={changesOpen}
         onToggle={onToggleChanges ?? (() => {})}
+        label={copy.changesEntryLabel}
       />
       <DisplayMenu
         conversationWidth={conversationWidth}
