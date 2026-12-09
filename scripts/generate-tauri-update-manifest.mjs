@@ -3,20 +3,38 @@
 import fs from "node:fs";
 import path from "node:path";
 
+// Product name drives the artifact prefix. Read it from tauri.conf.json
+// instead of hardcoding "Galley", so a product rename cannot silently
+// break the updater manifest (v1.1.0 renamed the product to "Sirius").
+const TAURI_CONF_PATH = path.join(
+  path.dirname(new URL(import.meta.url).pathname),
+  "..",
+  "core",
+  "tauri.conf.json",
+);
+const productName =
+  process.env.GALLEY_PRODUCT_NAME ||
+  JSON.parse(fs.readFileSync(TAURI_CONF_PATH, "utf8")).productName;
+const prefix = escapeRegExp(productName);
+
 const PLATFORM_ARTIFACTS = [
   {
     key: "darwin-aarch64",
-    packagePattern: /^Galley_(.+)_macOS_aarch64\.app\.tar\.gz$/,
+    packagePattern: new RegExp(`^${prefix}_(.+)_macOS_aarch64\\.app\\.tar\\.gz$`),
   },
   {
     key: "darwin-x86_64",
-    packagePattern: /^Galley_(.+)_macOS_x64\.app\.tar\.gz$/,
+    packagePattern: new RegExp(`^${prefix}_(.+)_macOS_x64\\.app\\.tar\\.gz$`),
   },
   {
     key: "windows-x86_64",
-    packagePattern: /^Galley_(.+)_Windows_x64-setup\.exe$/,
+    packagePattern: new RegExp(`^${prefix}_(.+)_Windows_x64-setup\\.exe$`),
   },
 ];
+
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
 
 const args = parseArgs(process.argv.slice(2));
 

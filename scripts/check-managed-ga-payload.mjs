@@ -118,7 +118,7 @@ const requiredRuntimeDependencies = {
   "qq-botpy": "1.2.1",
   "dingtalk-stream": "0.24.3",
   "wecom-aibot-sdk": "1.0.8",
-  cryptography: "51.0.0",
+  cryptography: "48.0.0",
 };
 for (const [distribution, version] of Object.entries(requiredRuntimeDependencies)) {
   if (!bundlePythonSource.includes(`"${distribution}==${version}"`)) {

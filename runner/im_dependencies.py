@@ -40,7 +40,7 @@ DEPENDENCIES: dict[str, tuple[DependencySpec, ...]] = {
         ),
     ),
     "mesh": (
-        DependencySpec("cryptography", "51.0.0", "cryptography", "https://pypi.org/project/cryptography/51.0.0/"),
+        DependencySpec("cryptography", "48.0.0", "cryptography", "https://pypi.org/project/cryptography/48.0.0/"),
     ),
 }
 

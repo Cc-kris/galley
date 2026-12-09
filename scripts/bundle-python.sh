@@ -40,7 +40,9 @@ GA_DEPS=(
   "qq-botpy==1.2.1"
   "dingtalk-stream==0.24.3"
   "wecom-aibot-sdk==1.0.8"
-  "cryptography==51.0.0"
+  # Keep <=48: 49+ drops macOS x86_64 wheels (universal2 only up to 48.0.0),
+  # which makes the Intel-mac bundle fall back to a source build and fail.
+  "cryptography==48.0.0"
 )
 
 ARCH="${1:-}"
