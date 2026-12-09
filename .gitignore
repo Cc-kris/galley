@@ -72,3 +72,29 @@ v0.6.*_handoff.md
 project_memory.md
 migrations_*_reapply.sql
 repo-v1.0/
+
+# ==== release 1.1: keep scratch out of the public repo ====
+# These were accidentally committed by 968b0656 (brand rename). They are
+# never needed to build or test the product; keep them locally.
+artifacts/
+e2e/home/
+e2e/app.pid
+e2e/ax_click.py
+e2e/probe_ax*.py
+bbs-demo/
+backup_icons_orig/
+backup_html_preview/
+v1-doc-review*/
+tasks/pw-e2e-1029/
+logs/
+notool_corpus.json
+analyze_notool.py
+analyze_continue.py
+app_e2e.py
+maskA.npy
+maskC.npy
+worker_pids.txt
+verify_torn_live.py
+tray-color*.png
+tray_mac_*.png
+tray_preview.py
