@@ -164,6 +164,9 @@ def _spawn_channel(
         }
     )
     env[_channel_env_name(platform)] = json.dumps(config)
+    # install_managed_prompt_profile reads GALLEY_RUNTIME_PROMPT_TEXT, not
+    # the supervisor-prompt env above; inside Galley it is exported already.
+    env[managed_runtime.GALLEY_RUNTIME_PROMPT_TEXT_ENV] = "test runtime prompt"
     env[managed_im_supervisor.IM_SUPERVISOR_PROMPT_ENV] = "test supervisor prompt"
     env["GALLEY_IM_STUB_GATEWAY"] = "1"
     return subprocess.Popen(
