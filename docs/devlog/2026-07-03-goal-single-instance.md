@@ -79,7 +79,7 @@ Hive 背书的合理默认,非缺陷)。
 `cli/Cargo.toml` + `cli/src/goal/controller.rs`(fs2 重入锁)·
 `cli/src/goal/mod.rs` + `args.rs` + `main.rs`(goal active)·
 `gui`(App / MainView / EmptyState / Composer / i18n)·
-`docs/integrations/galley-supervisor-sop.md` + reference(+ 4 副本)+
+`docs/integrations/sirius-supervisor-sop.md` + reference(+ 4 副本)+
 `docs/agent-api.md`。
 
 ## 验证

@@ -4,7 +4,7 @@
 关联：[galley#30](https://github.com/wangjc683/galley/issues/30)、`core/src/runner_manager/manager.rs`（`queue_offer`、`RunState`）、
 `core/src/runner_manager/queue.rs`（`settle_run`）、`cli/src/session.rs`（`session wait --until-idle`）、`core/src/api/message.rs`
 （`askUser`）、[Agent API §5.2 / §5.5a / §5.5d / §5.10](../agent-api/session-commands.md)、[§7.1 变更记录](../agent-api/stability-and-versioning.md)、
-[Supervisor SOP](../integrations/galley-supervisor-sop.md)、[消息队列 08-12](./2026-08-12-session-message-queue.md)（决定 5）、
+[Supervisor SOP](../integrations/sirius-supervisor-sop.md)、[消息队列 08-12](./2026-08-12-session-message-queue.md)（决定 5）、
 [#29 跑满步数上限](./2026-10-01-max-turns-run-end.md)、[deferred](./deferred.md)「Supervisor 的队列操作面」
 
 ## 现象

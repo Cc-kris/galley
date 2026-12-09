@@ -2,7 +2,7 @@
 
 > Status: implemented · Related:
 > [2026-07-03 主动汇报 devlog](./2026-07-03-supervisor-proactive-reporting-design.md)（O5 的收口）·
-> `docs/integrations/galley-supervisor-sop.md` · `docs/agent-api.md`
+> `docs/integrations/sirius-supervisor-sop.md` · `docs/agent-api.md`
 
 ## Context
 

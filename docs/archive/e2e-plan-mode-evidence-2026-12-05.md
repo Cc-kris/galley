@@ -1,3 +1,6 @@
+> **ARCHIVED 2026-12-09** — one-off E2E acceptance evidence; the feature shipped and its
+> regression now lives in `gui/src/lib/plan-card-from-real-reply.test.tsx`. Not a current rule.
+
 # 计划模式（自动判定 + 聊天框上方计划确认）E2E 验收证据
 
 日期：2026-12-05

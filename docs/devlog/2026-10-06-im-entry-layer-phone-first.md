@@ -34,7 +34,7 @@ IM 的定位是**同一个助手，用户从手机 IM 上对话**；按方案 A 
   示例 `内存：20 GB（63%）`）、不用标题、少用粗体；段落和列表要短，代码块只留几行。微信版多一行：URL 直接写，步骤用 `1、`
   编号。这一行只给微信，别的渠道链接和序号都正常。
 - **委派**：只在用户要求、或任务会让这个聊天长时间占着时，才交给桌面会话；第一次 CLI 写操作前先读 SOP
-  （Core 已把它写到 `im/reference/galley-supervisor-sop.md`）。查状态用默认的 `sessions list`，用户问归档或更早的会话时
+  （Core 已把它写到 `im/reference/sirius-supervisor-sop.md`）。查状态用默认的 `sessions list`，用户问归档或更早的会话时
   才加 `--all` / `--runtime all`，解决膨胀票。
 - **supervisor 身份**：保留，完成汇报的路由靠它，错了会静默失效。汇报请求自带指令（`runner/im_reporter.py:218`），
   入口层只说「到了照做」。

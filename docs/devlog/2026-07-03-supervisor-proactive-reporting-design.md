@@ -2,7 +2,7 @@
 
 > Status: implemented（同日，见文末「实施更新」）· Related: [docs/PRD.md](../PRD.md) §1/§14 ·
 > [2026-05-15 vision pivot devlog](./2026-05-15-vision-pivot-to-orchestrator.md) ·
-> `docs/integrations/galley-supervisor-sop.md` · `core/src/managed_prompt.rs`
+> `docs/integrations/sirius-supervisor-sop.md` · `core/src/managed_prompt.rs`
 
 ## Context
 
