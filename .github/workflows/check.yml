@@ -61,7 +61,10 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v6
         with:
-          node-version: 20
+          # undici@8 (a vite/vitest transitive dep) declares engines >=22.19 and
+          # touches zlib APIs Node 20 lacks; on 20 every vitest worker died at
+          # import. Pin the major that matches what ships in the app bundle.
+          node-version: 22
           cache: pnpm
           cache-dependency-path: gui/pnpm-lock.yaml
 

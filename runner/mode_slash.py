@@ -24,8 +24,9 @@ from __future__ import annotations
 
 import re
 import sys
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable, Optional
+from types import ModuleType
 
 #: Slashes the Composer's mode menu can emit. Kept in sync with
 #: ``gui/src/lib/modes.ts`` (transport = "ga-slash").
@@ -36,11 +37,11 @@ _GA_CODE_DIR = _REPO_ROOT / "managed-ga" / "code"
 
 _SLASH_RE = re.compile(r"^\s*(/[A-Za-z]+)(?:[ \t]+(.*))?$", re.S)
 
-_prompt_for: Optional[Callable[[str, str], Optional[str]]] = None
+_prompt_for: Callable[[str, str], str | None] | None = None
 _loaded = False
 
 
-def _load_module_from_path(path: Path, name: str):
+def _load_module_from_path(path: Path, name: str) -> ModuleType | None:
     """Import a module straight from a file, bypassing package resolution.
 
     ``sys.modules`` is process-global, so a suite that imported *some*
@@ -61,7 +62,7 @@ def _load_module_from_path(path: Path, name: str):
     return module
 
 
-def _load_prompt_for() -> Optional[Callable[[str, str], Optional[str]]]:
+def _load_prompt_for() -> Callable[[str, str], str | None] | None:
     """Locate GA's ``slash_cmds.prompt_for``, once.
 
     Prefers the vendored copy under ``managed-ga/code`` (the source of truth,
@@ -95,7 +96,7 @@ def _load_prompt_for() -> Optional[Callable[[str, str], Optional[str]]]:
     return _prompt_for
 
 
-def split_mode_slash(text: str) -> Optional[tuple[str, str]]:
+def split_mode_slash(text: str) -> tuple[str, str] | None:
     """Return ``(command, args)`` for a mode slash, else ``None``."""
     if not isinstance(text, str):
         return None
@@ -111,7 +112,7 @@ def split_mode_slash(text: str) -> Optional[tuple[str, str]]:
 def expand_mode_slash(
     text: str,
     *,
-    prompt_for: Optional[Callable[[str, str], Optional[str]]] = None,
+    prompt_for: Callable[[str, str], str | None] | None = None,
 ) -> str:
     """Rewrite a mode slash into its injected prompt, or return it as-is.
 

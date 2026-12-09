@@ -185,7 +185,7 @@ def managed_model_config_from_env() -> dict[str, Any]:
 
 def install_managed_mykey_loader() -> None:
     """Patch managed GA's llmcore to read Galley-owned model config."""
-    import llmcore  # type: ignore[import-not-found]
+    import llmcore
 
     marker = os.environ.get(GALLEY_MANAGED_MODEL_CONFIG_PATH_ENV)
     if not marker:

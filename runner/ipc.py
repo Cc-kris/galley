@@ -127,7 +127,9 @@ class TurnEndEvent:
     toolResults: list[dict[str, Any]]
     responseContent: str
     exitReason: dict[str, Any] | None = None
-    telemetry: dict[str, int | None] | None = None
+    # int metrics plus `model` (str) for cost attribution — mirrors
+    # Rust `MessageTelemetry` (core/src/api/message.rs).
+    telemetry: dict[str, int | str | None] | None = None
     visibility: str = "visible"
     absoluteTurnIndex: int | None = None
     # User-voice next-step suggestion extracted from the final answer's

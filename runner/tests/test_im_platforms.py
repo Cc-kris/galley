@@ -10,8 +10,8 @@ from __future__ import annotations
 
 import io
 import json
-import logging
 import os
+import subprocess
 import sys
 import types
 from pathlib import Path
@@ -52,7 +52,8 @@ def _channel_config(platform: str, **fields: Any) -> dict[str, Any]:
 
 
 def _channel_env_name(platform: str) -> str:
-    return managed_im_supervisor.CHANNEL_SPECS[platform]["env"]
+    name: str = managed_im_supervisor.CHANNEL_SPECS[platform]["env"]
+    return name
 
 
 def test_channel_config_from_env_reads_prefixed_keys(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -93,7 +94,7 @@ def test_channel_mykeys_overlay_drops_galley_only_keys(
 
     config = _channel_config("qq", app_id="id-1", app_secret="secret-1")
     managed_im_supervisor._install_channel_mykeys("qq", config)
-    merged = fake._load_mykeys()  # type: ignore[attr-defined]
+    merged = fake._load_mykeys()
 
     assert merged["tg_bot_token"] == "kept"
     assert merged["qq_app_id"] == "id-1"
@@ -122,8 +123,9 @@ def test_channel_secrets_are_redacted_in_logs(
     assert "…9f3a" in logged
 
 
-def _spawn_channel(tmp_path: Path, platform: str, config: dict[str, Any]):
-    import subprocess
+def _spawn_channel(
+    tmp_path: Path, platform: str, config: dict[str, Any]
+) -> subprocess.Popen[str]:
 
     state_dir = tmp_path / platform
     state_dir.mkdir(parents=True, exist_ok=True)
@@ -165,15 +167,17 @@ def _spawn_channel(tmp_path: Path, platform: str, config: dict[str, Any]):
     )
 
 
-def _read_status(proc) -> dict[str, Any]:
+def _read_status(proc: subprocess.Popen[str]) -> dict[str, Any]:
     import time
 
+    assert proc.stdout is not None and proc.stderr is not None
     deadline = time.time() + 30
     line = ""
     while time.time() < deadline:
         line = proc.stdout.readline()
         if line.strip():
-            return json.loads(line)
+            parsed: dict[str, Any] = json.loads(line)
+            return parsed
     raise AssertionError(f"no status line: {proc.stderr.read()[:500]}")
 
 
@@ -234,7 +238,6 @@ def test_channel_stub_gateway_closes_loop(tmp_path: Path, platform: str) -> None
     reason="managed GA payload is not checked out",
 )
 def test_channel_second_start_is_refused(tmp_path: Path) -> None:
-    import subprocess
 
     config = _channel_config("qq", app_id="id-1", app_secret="s-1")
     proc = _spawn_channel(tmp_path, "qq", config)
@@ -274,6 +277,7 @@ def test_channel_missing_sdk_stops_before_vendor_import(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     import argparse
+
     from runner import im_dependencies
 
     platform = "qq"
@@ -284,12 +288,12 @@ def test_channel_missing_sdk_stops_before_vendor_import(
     monkeypatch.delenv("GALLEY_IM_STUB_GATEWAY", raising=False)
     monkeypatch.setattr(managed_im_supervisor, "_install_paths", lambda _: None)
     monkeypatch.setattr(
-        managed_im_supervisor.managed_runtime,
+        managed_runtime,
         "install_managed_mykey_loader",
         lambda: None,
     )
     monkeypatch.setattr(
-        managed_im_supervisor.managed_runtime, "managed_state_root", lambda: None
+        managed_runtime, "managed_state_root", lambda: None
     )
     monkeypatch.setattr(
         im_dependencies,
