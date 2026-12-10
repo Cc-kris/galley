@@ -1,4 +1,34 @@
-# v1.1.2 补齐 Windows 产物的操作步骤（待 CI runner 恢复后执行）
+# v1.1.2 Windows 产物补齐（✅ 已完成 2026-12-10）
+
+状态：**已完成**。Windows 安装包已发布并进入更新通道。
+
+## 实际做法（已验证可复用）
+`release.yml` 支持 `workflow_dispatch`，此时**只构建产物、不创建 Release**，因此可单独拿 Windows 产物：
+```bash
+gh workflow run Release --repo Cc-kris/galley --ref main
+# 注意：两个 macos-15 job 会一直是 queued 直到 cancelled，不影响 Windows（fail-fast: false）
+gh api "repos/Cc-kris/galley/actions/runs/<RUN_ID>/artifacts"   # 找到 galley-windows-2022-x64
+gh api "repos/Cc-kris/galley/actions/artifacts/<ART_ID>/zip" > a.zip
+```
+产物：`Sirius_<ver>_Windows_x64-setup.exe`（NSIS）+ `.sig`。
+
+之后：
+```bash
+gh release upload v1.1.2 <exe> <exe>.sig --repo Cc-kris/galley --clobber
+# 把 exe+sig 放进本地产物目录，重新生成三平台 manifest
+node scripts/generate-tauri-update-manifest.mjs --artifacts <dir> --repo Cc-kris/galley --tag v1.1.2 --out <dir>/latest.json
+gh release upload v1.1.2 <dir>/latest.json --repo Cc-kris/galley --clobber
+# 频道分支 worktree 更新 updates/stable|beta/latest.json 后 push
+```
+
+## 验证要点
+- 三平台签名都要用 `msverify` 实测，并确认 manifest 的 `signature` 字段与 `.sig` 文件文本完全一致。
+- `scripts/check-update-channel.mjs` 走 GitHub API，**未认证会 HTTP 403 限流**；此时改用
+  `curl -sL https://raw.githubusercontent.com/Cc-kris/galley/galley-update-channel/updates/stable/latest.json` 验证。
+
+---
+（以下为原计划记录，已按上述流程执行完毕）
+
 
 一句话前提：本次 v1.1.2 只发布了两个 macOS 平台；Windows 产物缺失，需补。
 
