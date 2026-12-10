@@ -1,15 +1,15 @@
 {
-  "version": "1.1.1",
-  "notes": "https://github.com/Cc-kris/galley/releases/tag/v1.1.1",
-  "pub_date": "2026-12-09T15:29:17.642Z",
+  "version": "1.1.2",
+  "notes": "https://github.com/Cc-kris/galley/releases/tag/v1.1.2",
+  "pub_date": "2026-12-10T10:10:09.132Z",
   "platforms": {
     "darwin-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRNExPeUROMjRSR0dLK2xya29lU3llOVViN0ZUSm9Ea1J6QlE0cDFKRGJ3Rmx2MnpOekZmSCsybEptRVNTbmVta0t0a3RJSS90ZG9xZTduZWprODdHRjFZQWdxVDhDQ2dZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2ODI5MjgyCWZpbGU6U2lyaXVzLmFwcC50YXIuZ3oKbkNLbm5qb2JBN1F0OGVlR3pERFR6YnA4bzdyUmltclplWW83UlZpMCtpYVBTYjI1SW50KzJLVG1nL2RsU1dsYktuWDZrOTMzcCtYd1diaWFIOHhQQVE9PQo=",
-      "url": "https://github.com/Cc-kris/galley/releases/download/v1.1.1/Sirius_1.1.1_macOS_aarch64.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRNExPeUROMjRSR0p2bi90a0J2K09rdXF3MHdTQlp6YXV0ZW5MYXZIdFBLejBxeWxKV1VmRk9CbjdNamZKWUJwbWdHMW00bjlsZjJaZzYyUkVVZVpUNHJwbEkxNndlclEwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2ODk2NzEzCWZpbGU6U2lyaXVzLmFwcC50YXIuZ3oKWmJSN2JZVHMrcnQ2L05IMnFrU2dPS3BjU0pFaEZWVDIxNFN4Z0ZqZGUrYks5Z2U2R0pubkhSYnp0RlNDV1VFR2MrUXBUV3YvRkVhZElHbFpxK1RVREE9PQo=",
+      "url": "https://github.com/Cc-kris/galley/releases/download/v1.1.2/Sirius_1.1.2_macOS_aarch64.app.tar.gz"
     },
     "darwin-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRNExPeUROMjRSR0VCU29QQ1ZuZCszVFZCc0dORFZ3VXpzV2NIUHJCTUc4V0hZRTgvdTM5L2pOR09zcXpKVVE5MDd4aUFKQ2Y3ZHVtMXFQOTVURERUQ3cwMGVuTVNVakE4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2ODI5NjQ5CWZpbGU6U2lyaXVzLmFwcC50YXIuZ3oKaFh6U3REZU5QY0dYYTRPc3FNRjk2bDFWbG4wK1hHR1RQcnZ6M1k2Z05pd2tYTkVaOWtVTzI3U2FxMjJTMStQQVdUcWc3dmF5NzNDZ2xhYWYvYWY4QVE9PQo=",
-      "url": "https://github.com/Cc-kris/galley/releases/download/v1.1.1/Sirius_1.1.1_macOS_x64.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRNExPeUROMjRSR0g0dkVZK3NoR05SVG9ubXpaSmNBRm5URWRBdnNlWlQ1LzNTUmRidjB3b2VicjJUSjl6NDZqVzhXOUpFMTQ0T0FIQXpEQjFycUJWQlhyN3hENW9MRWdjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2ODk3MjUyCWZpbGU6U2lyaXVzLmFwcC50YXIuZ3oKWFpsNVk0dVpHeTFhOHZwUituZ295VWtTdUo4RU5LbS9sWE1ja2NqbFlhMW1aWWh5d2hVL0NqODZtYndVQTc0TllwQ2VZQkordlNOdU1kQmZpVmgvREE9PQo=",
+      "url": "https://github.com/Cc-kris/galley/releases/download/v1.1.2/Sirius_1.1.2_macOS_x64.app.tar.gz"
     }
   }
 }
