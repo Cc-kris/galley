@@ -21,6 +21,18 @@ https://github.com/Cc-kris/galley/releases/tag/v1.1.2
   commit `7c707205`，因为 `promote-update-channel.yml` 硬要求三平台产物、本次无 Windows 包无法走它。
   线上 raw CDN 已确认 stable = 1.1.2。
 
+## 发布后质量验证（2026-12-10 实测）
+- 前端 `pnpm --dir gui typecheck`：通过（0 错误）
+- 前端 `pnpm --dir gui lint --max-warnings 0`：通过（0 警告）
+- Python 单测 `pytest runner/tests`：589 passed, 6 deselected, 0 failed
+  - 坑①：系统 `python3`(3.9) 会在 import 时因 `X | Y` 新式类型注解报 TypeError，需用 Python ≥3.10。
+  - 坑②：应用内置 Python 无 pytest；用 `/opt/homebrew/bin/python3.12 -m venv /tmp/vtest` 建临时环境。
+  - 坑③：缺 `requests` 会让 5 个 IM 通道子进程测试报 `IM_RUNTIME_MISSING: No module named 'requests'`（伪失败），`pip install requests` 后全绿。
+
+## 代码签名状态（实测）
+- 本机无 Apple 开发者证书：aarch64 为 **ad-hoc** 签名，x86_64 **完全未签名**（dmg 内同样如此）。
+- 因此发布说明中的 `xattr -dr com.apple.quarantine /Applications/Sirius.app` 是必需步骤，与历史版本一致。
+
 ## 已知遗留
 - `scripts/check-update-channel.mjs` 硬校验 `windows-x86_64`，当前会报 `manifest.platforms.windows-x86_64 is missing`。
   仅影响审计脚本，不影响 macOS 客户端升级；v1.1.1 的频道旧态同样只有两平台。
