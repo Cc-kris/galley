@@ -60,7 +60,6 @@ import {
 import {
   autoBindPendingHive,
   bindInstance,
-  bindSoleRunningInstance,
   countRunningBound,
   hasPendingHive,
   HIVE_PENDING_EVENT,
@@ -186,6 +185,23 @@ export function HiveBoardPane({
   const shouldAutoScrollRef = useRef(true);
   const lastPostIdRef = useRef<number | null>(null);
 
+  /**
+   * Boards this conversation may join by hand: running, and not already the
+   * group chat of another conversation. The empty state lists these instead of
+   * silently adopting one — a chat only ever joins what the user picked here
+   * (or what its own `/hive` launched).
+   */
+  const runningCandidates = useMemo(() => {
+    const claimed = new Set<string>();
+    for (const [sid, list] of Object.entries(bindings)) {
+      if (sid === sessionId) continue;
+      for (const item of list) claimed.add(item.instanceId);
+    }
+    return instances.filter(
+      (item) => item.running && !claimed.has(item.id),
+    );
+  }, [instances, bindings, sessionId]);
+
   const selectedInstance = useMemo(() => {
     // Only an instance this conversation bound. No `instances[0]` fallback:
     // that is what let a fresh chat inherit someone else's running board.
@@ -214,25 +230,13 @@ export function HiveBoardPane({
           setBindings(currentBindings);
         }
         autoBound = resolved.bound;
-        // No `/hive` pending mark (the BBS was started from a shell, another
-        // agent or a launch script) but exactly one running board this
-        // conversation has not claimed: opening 群聊看板 is the request to see
-        // it, so adopt it instead of showing "no running instance" next to a
-        // live board. Two candidates still land on the picker.
-        if (!autoBound) {
-          const sole = bindSoleRunningInstance(
-            window.localStorage,
-            list,
-            currentBindings,
-            sessionId,
-          );
-          if (sole.bindings !== currentBindings) {
-            currentBindings = sole.bindings;
-            bindingsRef.current = currentBindings;
-            setBindings(currentBindings);
-          }
-          autoBound = sole.bound;
-        }
+        // Deliberately no "adopt the sole running board" fallback any more.
+        // It made every conversation (including a brand-new one) inherit the
+        // machine's only live group chat, so a restart lit the badge on a chat
+        // that never joined anything and opening it showed another
+        // conversation's swarm (user 2026-12-10). A conversation now only ever
+        // binds through `/hive` (autoBindPendingHive) or by picking an instance
+        // in the empty state below.
         setPendingHive(hasPendingHive(window.localStorage, sessionId));
       } catch {
         setPendingHive(false);
@@ -686,6 +690,28 @@ export function HiveBoardPane({
           <p className="mt-1 max-w-xs text-xs leading-relaxed text-ink-soft">
             {pendingHive ? copy.startingHint : copy.joinHint}
           </p>
+          {!pendingHive && runningCandidates.length > 0 && (
+            <select
+              aria-label={copy.joinPick}
+              value=""
+              onChange={(event) => {
+                const picked = runningCandidates.find(
+                  (item) => item.id === event.target.value,
+                );
+                // Joining is the conversation's own act, so it is also what
+                // creates the binding — never a side effect of the poll.
+                if (picked) rememberBinding(picked);
+              }}
+              className="mt-3 max-w-full rounded-md border border-line bg-app px-2 py-1 text-xs text-ink outline-none focus:border-brand"
+            >
+              <option value="">{copy.joinPick}</option>
+              {runningCandidates.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.cwd ?? item.id}
+                </option>
+              ))}
+            </select>
+          )}
           {historyDays.length > 0 && (
             <Button
               variant="secondary"

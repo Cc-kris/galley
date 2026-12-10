@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 
 import { CandidateOptions } from "@/components/conversation/CandidateOption";
 import { useCopy } from "@/lib/i18n";
+import { conversationTypographyStyle } from "@/lib/conversation-font-size";
 import {
   createUltraplan,
   parseVolunteeredPlan,
@@ -120,13 +121,14 @@ export function UltraplanPanel({
     <section
       aria-label={text.ultraplanTitle}
       data-ultraplan-panel=""
+      style={conversationTypographyStyle("large")}
       className={cn(
         // Same column as the composer, pushed in rather than floating over
         // anything — see the header comment.
-        // Fixed height (half the app window) so a very long task list scrolls
-        // inside the card instead of stretching the whole plan window.
-        "galley-pop-in mb-2 flex h-[50vh] flex-col overflow-hidden rounded-lg border border-line bg-elevated",
-        "shadow-[var(--shadow-float)]",
+        // Natural height, capped at half the conversation column. Both chat
+        // screens establish the size container used by cqh units.
+        "galley-pop-in mb-2 flex max-h-[50cqh] flex-col overflow-y-auto rounded-lg border border-line bg-elevated",
+        "shadow-[var(--shadow-float)] [&_button]:text-[length:var(--conversation-body-size)] [&_[data-candidate-layout]_button_span]:text-inherit",
       )}
     >
       <header className="flex shrink-0 items-start gap-2.5 px-3.5 pt-3 pb-2.5">
@@ -134,10 +136,10 @@ export function UltraplanPanel({
           <ListChecks size={14} weight="bold" />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="text-ui-label font-semibold leading-snug text-ink">
+          <h2 className="text-[length:var(--conversation-body-size)] font-semibold leading-snug text-ink">
             {text.ultraplanTitle}
           </h2>
-          <p className="mt-0.5 truncate text-ui-meta leading-secondary text-ink-muted">
+          <p className="mt-0.5 truncate text-[length:var(--conversation-body-size)] leading-secondary text-ink-muted">
             {plan.goal || text.ultraplanDescription}
           </p>
         </div>
@@ -151,9 +153,9 @@ export function UltraplanPanel({
         </button>
       </header>
 
-      {/* Task list scrolls inside the fixed-height card. A long plan must not
-          grow the panel past half the window. */}
-      <div className="min-h-0 flex-1 overflow-y-auto px-3.5 pb-2.5">
+      {/* Scroll the whole card so actions stay reachable in short windows.
+          Short lists retain their natural height. */}
+      <div className="shrink-0 px-3.5 pb-2.5">
         <ol className="space-y-0.5" aria-label={text.ultraplanTasks}>
           {plan.tasks.map((task, index) => (
             <li key={task.id}>
@@ -164,12 +166,12 @@ export function UltraplanPanel({
                   onChange={() => setPlan(toggleUltraplanTask(plan, task.id))}
                   className="mt-0.5 size-3.5 shrink-0 accent-brand"
                 />
-                <span className="mt-px w-4 shrink-0 text-right text-ui-meta tabular-nums text-ink-muted">
+                <span className="mt-px w-4 shrink-0 text-right text-[length:var(--conversation-body-size)] tabular-nums text-ink-muted">
                   {index + 1}
                 </span>
                 <span
                   className={cn(
-                    "min-w-0 text-ui-meta leading-secondary",
+                    "min-w-0 text-[length:var(--conversation-body-size)] leading-secondary",
                     task.done ? "text-ink-muted line-through" : "text-ink",
                   )}
                 >
@@ -188,10 +190,10 @@ export function UltraplanPanel({
           The first option carries the recommendation and a one-line reason. */}
       <footer className="flex shrink-0 flex-col gap-1.5 border-t border-line bg-surface/60 px-3 py-2">
         <div className="flex items-baseline gap-1.5">
-          <p className="min-w-0 flex-1 text-ui-meta leading-secondary text-ink-muted">
+          <p className="min-w-0 flex-1 text-[length:var(--conversation-body-size)] leading-secondary text-ink-muted">
             {text.ultraplanConfirmQuestion}
           </p>
-          <span className="shrink-0 text-ui-meta tabular-nums text-ink-muted">
+          <span className="shrink-0 text-[length:var(--conversation-body-size)] tabular-nums text-ink-muted">
             {plan.tasks.length - pending}/{plan.tasks.length}
           </span>
         </div>

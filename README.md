@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/wangjc683/sirius/releases"><strong>Download</strong></a>
+  <a href="https://github.com/Cc-kris/galley/releases"><strong>Download</strong></a>
   ·
   <a href="#quick-start">Quick Start</a>
   ·
@@ -22,8 +22,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/wangjc683/sirius/releases"><img src="https://img.shields.io/github/v/release/wangjc683/sirius?include_prereleases&style=flat-square&label=release&color=c68762&labelColor=211f1c" alt="Latest Release" /></a>
-  <a href="https://github.com/wangjc683/sirius/releases"><img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows-c68762?style=flat-square&labelColor=211f1c" alt="Platform: macOS | Windows" /></a>
+  <a href="https://github.com/Cc-kris/galley/releases"><img src="https://img.shields.io/github/v/release/Cc-kris/galley?include_prereleases&style=flat-square&label=release&color=c68762&labelColor=211f1c" alt="Latest Release" /></a>
+  <a href="https://github.com/Cc-kris/galley/releases"><img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows-c68762?style=flat-square&labelColor=211f1c" alt="Platform: macOS | Windows" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-c68762?style=flat-square&labelColor=211f1c" alt="License: MIT" /></a>
 </p>
 
@@ -87,7 +87,7 @@ Sirius's orchestration layer. You operate in the GUI; a Supervisor Agent goes th
 
 Decide how you'll connect a model first. Presets for ChatGPT / Codex, OpenAI, Anthropic, DeepSeek, Kimi for Coding, MiniMax, OpenRouter, SiliconFlow, Xiaomi MiMo, and Zhipu GLM are built in, with the endpoint prefilled: ChatGPT / Codex signs in with your ChatGPT account, the others take an API Key. For any other OpenAI- or Anthropic-compatible endpoint, pick Custom and enter its URL; a local server such as Ollama needs no key.
 
-1. **Download Sirius** — the macOS / Windows installer from [Releases](https://github.com/wangjc683/sirius/releases).
+1. **Download Sirius** — the macOS / Windows installer from [Releases](https://github.com/Cc-kris/galley/releases).
 2. **Configure a model** — on first launch, pick a provider and paste your API Key (or sign in with ChatGPT); the connection is tested automatically.
 3. **Start using it** — click "Start using Sirius" to enter the main conversation view (a ChatGPT sign-in takes you straight there).
 
@@ -247,7 +247,7 @@ Sirius is that shared table: humans drive work from the GUI, while Supervisor Ag
 ## Contributing / Building From Source
 
 ```bash
-git clone https://github.com/wangjc683/sirius
+git clone https://github.com/Cc-kris/galley
 cd sirius
 pnpm --dir gui install
 ./scripts/bundle-python.sh mac-arm64   # or mac-x64 / win-x64: stages the bundled Python once

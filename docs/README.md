@@ -28,7 +28,7 @@ subset of the task table below; when the two disagree, this index wins and
 | Change Supervisor / Agent integration | [Supervisor SOP](./integrations/sirius-supervisor-sop.md), then [Supervisor reference](./integrations/sirius-supervisor-reference.md) |
 | Plan or design Sirius Native runtime | [Sirius Native](./sirius-native/README.md) — charter, RFC set, implementation slices |
 | Check architecture invariants | [architecture demo](./architecture-demo.md) — code-level proofs and grep gates; hard engineering invariants (I3/I5/I6/I9/I11) are in [engineering workflow](./engineering-workflow.md) |
-| Prepare or update a release | [release / update SOP](./release-update-sop.md) (runbook), then [release workflow](./release-workflow.md) (background) |
+| Prepare or update a release | [release / update SOP](./release-update-sop.md) (runbook), then [release workflow](./release-workflow.md) (background); per-version build records: [v1.1.0](./release-v1.1.0-local-build.md), [v1.1.1](./release-v1.1.1-local-build.md) |
 | Write GitHub Release notes | [release notes guide](./release-notes-guide.md) — writing rules and bilingual templates |
 | Retake README screenshots | [screenshot playbook](./screenshot-playbook.md) — scene list, seed script, mv-swap isolation, asset policy |
 | Close a long coding session or sync project knowledge | [session close SOP](./session-close-sop.md) |

@@ -1,6 +1,6 @@
-# Contributing to Galley
+# Contributing to Sirius
 
-Thanks for taking a look at Galley. The project is still pre-v1, so the most
+Thanks for taking a look at Sirius. The project is still pre-v1, so the most
 useful contributions are focused fixes, clear bug reports, Windows/macOS smoke
 results, documentation improvements, and small improvements that fit the
 existing architecture.
@@ -17,7 +17,7 @@ Before changing code, read:
 
 ## Local Development
 
-Galley is a desktop client app. You need Node.js 20+, pnpm (the version pinned
+Sirius is a desktop client app. You need Node.js 20+, pnpm (the version pinned
 by `packageManager` in the root `package.json`; `corepack enable` picks it up),
 a stable Rust toolchain, and Python 3.10+. Windows also needs the MSVC Build
 Tools; see [windows-build-checklist](./docs/windows-build-checklist.md).
@@ -92,18 +92,18 @@ Windows builds follow the [windows-build-checklist](./docs/windows-build-checkli
 
 Keep these constraints intact:
 
-- Galley must not modify GenericAgent files, memory, venv, PATH, or runtime
+- Sirius must not modify GenericAgent files, memory, venv, PATH, or runtime
   internals.
-- Galley Core stays localhost-only: Unix socket on macOS/Linux, named pipe on
+- Sirius Core stays localhost-only: Unix socket on macOS/Linux, named pipe on
   Windows. No TCP server or token auth.
-- Rust Galley Core is authoritative for SQLite writes, session lifecycle,
+- Rust Sirius Core is authoritative for SQLite writes, session lifecycle,
   runner ownership, and command dispatch.
 - The CLI JSON contract is stable. Read [agent-api](./docs/agent-api/README.md)
   before changing CLI output.
 
 ## Good First Contributions
 
-- Reproduce and document a bug with exact OS, Galley version, and steps.
+- Reproduce and document a bug with exact OS, Sirius version, and steps.
 - Improve docs clarity or fix stale links.
 - Add focused tests around existing behavior.
 - Improve Windows smoke coverage using [windows-build-checklist](./docs/windows-build-checklist.md).

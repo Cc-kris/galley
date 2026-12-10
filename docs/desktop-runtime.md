@@ -69,7 +69,7 @@ provide both compile-time variables:
 Current stable endpoint:
 
 ```text
-https://raw.githubusercontent.com/wangjc683/sirius/galley-update-channel/updates/stable/latest.json
+https://raw.githubusercontent.com/Cc-kris/galley/galley-update-channel/updates/stable/latest.json
 ```
 
 `updates/beta/latest.json` is kept as a legacy alias for builds compiled before

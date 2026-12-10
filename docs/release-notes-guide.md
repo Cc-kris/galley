@@ -107,8 +107,8 @@ the package version (for example `0.2.5`).
 
 ### macOS
 
-- [Download for Apple Silicon](https://github.com/wangjc683/sirius/releases/download/<TAG>/Sirius_<VERSION>_macOS_aarch64.dmg)
-- [Download for Intel](https://github.com/wangjc683/sirius/releases/download/<TAG>/Sirius_<VERSION>_macOS_x64.dmg)
+- [Download for Apple Silicon](https://github.com/Cc-kris/galley/releases/download/<TAG>/Sirius_<VERSION>_macOS_aarch64.dmg)
+- [Download for Intel](https://github.com/Cc-kris/galley/releases/download/<TAG>/Sirius_<VERSION>_macOS_x64.dmg)
 
 If macOS says Sirius cannot be opened, run this in Terminal:
 
@@ -118,11 +118,11 @@ xattr -dr com.apple.quarantine /Applications/Sirius.app
 
 ### Windows
 
-- [Download for Windows](https://github.com/wangjc683/sirius/releases/download/<TAG>/Sirius_<VERSION>_Windows_x64-setup.exe)
+- [Download for Windows](https://github.com/Cc-kris/galley/releases/download/<TAG>/Sirius_<VERSION>_Windows_x64-setup.exe)
 
 If Windows SmartScreen shows a warning, click "More info" -> "Run anyway".
 
-**Full Changelog**: https://github.com/wangjc683/sirius/compare/<PREVIOUS_TAG>...<TAG>
+**Full Changelog**: https://github.com/Cc-kris/galley/compare/<PREVIOUS_TAG>...<TAG>
 
 ---
 
@@ -140,8 +140,8 @@ If Windows SmartScreen shows a warning, click "More info" -> "Run anyway".
 
 ### macOS
 
-- [下载 Apple Silicon 版](https://github.com/wangjc683/sirius/releases/download/<TAG>/Sirius_<VERSION>_macOS_aarch64.dmg)
-- [下载 Intel 版](https://github.com/wangjc683/sirius/releases/download/<TAG>/Sirius_<VERSION>_macOS_x64.dmg)
+- [下载 Apple Silicon 版](https://github.com/Cc-kris/galley/releases/download/<TAG>/Sirius_<VERSION>_macOS_aarch64.dmg)
+- [下载 Intel 版](https://github.com/Cc-kris/galley/releases/download/<TAG>/Sirius_<VERSION>_macOS_x64.dmg)
 
 如果 macOS 提示无法打开 Sirius，可以在终端执行：
 
@@ -151,7 +151,7 @@ xattr -dr com.apple.quarantine /Applications/Sirius.app
 
 ### Windows
 
-- [下载 Windows 版](https://github.com/wangjc683/sirius/releases/download/<TAG>/Sirius_<VERSION>_Windows_x64-setup.exe)
+- [下载 Windows 版](https://github.com/Cc-kris/galley/releases/download/<TAG>/Sirius_<VERSION>_Windows_x64-setup.exe)
 
 如果 Windows SmartScreen 提示风险，点击「更多信息」->「仍要运行」。
 ````

@@ -34,7 +34,7 @@ import tempfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "docs/assets"
 FONTS = ROOT / "gui/node_modules/@fontsource"
-ICON = ASSETS / "galley-icon.png"
+ICON = ROOT / "assets/icons/icon.png"
 
 # Light / dark inks from gui/src/styles/globals.css. Each banner also gets an
 # opaque card in GitHub's own page color (default light / dark theme): it is
@@ -81,7 +81,7 @@ def font_faces() -> str:
 def banner_html(theme: dict[str, str]) -> str:
     return f"""<div style="box-sizing:border-box;width:800px;height:320px;background:{theme['card']};border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center">
 <img src="{ICON.as_uri()}" style="width:76px;height:76px;margin-bottom:20px">
-<div style="font:italic 500 92px/1 NR;letter-spacing:.005em;color:{theme['ink']}">Galley</div>
+<div style="font:italic 500 92px/1 NR;letter-spacing:.005em;color:{theme['ink']}">Sirius</div>
 <div style="width:36px;height:1.5px;background:{theme['rule']};margin:22px 0 18px"></div>
 <div style="font:400 28px/1 NR;letter-spacing:.01em;color:{theme['soft']}">Less harness. More model.</div></div>"""
 
@@ -91,7 +91,7 @@ def social_html() -> str:
 <div style="display:flex;align-items:center;gap:40px">
 <img src="{ICON.as_uri()}" style="width:168px;height:168px">
 <div style="display:flex;flex-direction:column">
-<div style="font:italic 500 150px/1 NR;letter-spacing:.005em;color:#211f1c">Galley</div>
+<div style="font:italic 500 150px/1 NR;letter-spacing:.005em;color:#211f1c">Sirius</div>
 <div style="font:400 40px/1 NR;letter-spacing:.01em;color:#57534c;margin-top:18px;padding-left:6px">Less harness. More model.</div>
 </div></div>
 <div style="margin-top:64px;font:400 26px/1.4 IN,'PingFang SC','Microsoft YaHei',sans-serif;color:#87827a;text-align:center">A lightweight local AI assistant&nbsp;&nbsp;·&nbsp;&nbsp;极简 harness 的本地全能 AI 助手</div>

@@ -182,7 +182,7 @@ export function EmptyState({
 
   return (
     <div
-      className="flex min-h-0 flex-1 flex-col items-center justify-center bg-app px-16 py-12"
+      className="flex min-h-0 flex-1 flex-col items-center justify-center bg-app px-16 py-12 [container-type:size]"
       style={conversationTypographyStyle(conversationFontSize)}
     >
       <div

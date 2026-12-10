@@ -1,26 +1,27 @@
-# Galley
+# Sirius
 
 > This is the short startup constitution for AI coding agents working in this
 > repository. Keep it small. Put task-specific detail in `docs/` and link it
 > from here.
 
-> Galley started as a workbench for GenericAgent. The first two letters of our
-> name are a quiet bow to where we came from.
+> Sirius started as a workbench for GenericAgent, and shipped for a year under
+> the name Galley. The first two letters of that old name were a quiet bow to
+> where we came from.
 
 ## Product Shape
 
-Galley is a lightweight, general-purpose personal assistant that runs on the
+Sirius is a lightweight, general-purpose personal assistant that runs on the
 user's own computer, built on a deliberately thin harness that leans on the
 model itself (tagline since 2026-09-09: "Less harness. More model."). When one
 assistant is not enough it scales into a local agent team, and in that
 orchestration layer human and agent are both first-class operators:
 
-- Galley GUI is for the human operator at the desktop.
-- Galley CLI is for trusted Agent / Supervisor automation on the same machine.
+- Sirius GUI is for the human operator at the desktop.
+- Sirius CLI is for trusted Agent / Supervisor automation on the same machine.
 
-Positioning (2026-07-03): Galley is an **independent product built on
+Positioning (2026-07-03): Sirius is an **independent product built on
 GenericAgent** — a derivative work, not a GUI for GA. The bundled managed
-runtime (upstream GA + Galley's patch stack) is the product's engine and the
+runtime (upstream GA + Sirius's patch stack) is the product's engine and the
 primary development focus; attaching a user-owned external GA remains supported
 as the compatibility mode. User-facing copy follows the 内核 / engine naming
 rule and the "GA budget" in
@@ -37,11 +38,15 @@ change every release and are intentionally not pinned here.
 
 ## Names And Terms
 
-- Use `Galley` in prose, docs, comments, and commit messages.
-- Use `Galley` for the product name in UI display too; do not introduce an
+- Use `Sirius` in prose, docs, comments, and commit messages.
+- Use `Sirius` for the product name in UI display too; do not introduce an
   all-caps product wordmark.
+- `Galley` is the retired name. It survives only in identifiers that would
+  cost data or build breakage to rename: the Tauri identifier `app.galley`,
+  the `galley` CLI binary / `galley-cli` package, and frozen update-channel
+  variable names. Do not add new `Galley` prose.
 - Use `GenericAgent` / `GA` for the upstream engine, never as a synonym for
-  Galley.
+  Sirius.
 - `macOS` means the operating system; `Mac` means the hardware / user device.
 
 ## Non-Negotiable Rules
@@ -50,17 +55,17 @@ Violating any rule below breaks the core project contract.
 
 ### 1. GenericAgent Runtime Boundaries
 
-Galley has two GenericAgent runtime modes:
+Sirius has two GenericAgent runtime modes:
 
-- **Attach / external GA**: user-owned GenericAgent. Galley wraps it.
-- **Managed / bundled GA**: Galley-owned runtime. Galley ships and maintains it.
+- **Attach / external GA**: user-owned GenericAgent. Sirius wraps it.
+- **Managed / bundled GA**: Sirius-owned runtime. Sirius ships and maintains it.
 
-For attach / external GA, Galley must not modify GenericAgent state:
+For attach / external GA, Sirius must not modify GenericAgent state:
 
 - Do not edit files under the user's GenericAgent checkout.
 - Do not write external GA `memory/`, SOP, skills, or other user state.
 - Do not overwrite external GA venv, PATH, or environment variables.
-- Do not inject Galley Persona or managed-runtime patches.
+- Do not inject Sirius Persona or managed-runtime patches.
 - Do not monkey-patch `agent_runner_loop` or GA tool implementations.
 
 Allowed attach-mode integration points:
@@ -71,7 +76,7 @@ Allowed attach-mode integration points:
 - Subclass `GenericAgentHandler` for turn-lifecycle UX signals (emit-only;
   must not alter tool dispatch or results).
 - Read / inject `llmclient.backend.history` for restore.
-- Set Galley-namespaced in-memory attributes on the agent object (e.g.
+- Set Sirius-namespaced in-memory attributes on the agent object (e.g.
   `_ga_project_mode_*`) as process-local coordination state. These live and
   die with the child process and must never be persisted into GA files.
 - Wrap `agent.llmclient.backend.ask` for exactly one LLM call per user
@@ -86,18 +91,18 @@ Reading GA internals is allowed only when read-only and documented as a coupling
 point. Anything that reads and then writes GA files counts as modification and
 is forbidden.
 
-Supervisor SOP is copy-first: Settings -> Agent provides "Copy SOP". Galley does
+Supervisor SOP is copy-first: Settings -> Agent provides "Copy SOP". Sirius does
 not install SOP content into GA memory. Read
 [Supervisor SOP](./docs/integrations/sirius-supervisor-sop.md).
 
-For managed / bundled GA, Galley may patch and configure only its own managed
+For managed / bundled GA, Sirius may patch and configure only its own managed
 runtime, under the managed-runtime rules in
 [managed GA runtime](./docs/managed-ga-runtime/README.md):
 
 - Keep patches minimal, isolated, documented, and replayable on top of upstream.
 - Prefer explicit extension seams over broad edits.
 - Do not fork GenericAgent into a divergent product.
-- If upstream GA provides the same capability, remove the Galley patch.
+- If upstream GA provides the same capability, remove the Sirius patch.
 - Code is replaceable; user state is not. Runtime upgrades may replace managed
   GA code, but must not overwrite managed GA memory, SOP, skills, or other
   user state.
@@ -106,7 +111,7 @@ runtime, under the managed-runtime rules in
 
 ### 2. Localhost Only
 
-Galley Core listens only on AF_UNIX socket / Windows named pipe. It does not
+Sirius Core listens only on AF_UNIX socket / Windows named pipe. It does not
 open TCP, expose HTTP, or hold remote auth tokens.
 
 Remote use cases belong to the external Supervisor transport layer, such as an
@@ -117,7 +122,7 @@ change this constitution.
 
 ### 3. CLI Surface Is Public Contract
 
-Galley CLI JSON is the stable contract for agents. Read
+Sirius CLI JSON is the stable contract for agents. Read
 [agent-api](./docs/agent-api/README.md) before changing it.
 
 - `schemaVersion: 2` is current (since 2026-09-16, first shipped in `v0.5.0`).
@@ -133,22 +138,22 @@ Galley CLI JSON is the stable contract for agents. Read
 Changing the Agent API is riskier than changing GUI copy: a GUI change affects
 humans; schema drift breaks downstream agents and SOPs.
 
-### 4. Data Stays In Galley
+### 4. Data Stays In Sirius
 
-Galley stores session data and supervisor action metadata. It does not store the
+Sirius stores session data and supervisor action metadata. It does not store the
 conversation between a supervisor and the user in IM / Claude / another agent.
 
-Supervisor history belongs to the supervisor. Galley is an orchestrator, not a
+Supervisor history belongs to the supervisor. Sirius is an orchestrator, not a
 chat platform.
 
 Interpretation (2026-08-13): logs the GA engine writes for its own operation
 under the managed state root (e.g. `model_responses`, which serves `/restore`
-and debugging) are engine-internal runtime state, not Galley conversation
-storage. This rule governs Galley's own database and product surfaces.
+and debugging) are engine-internal runtime state, not Sirius conversation
+storage. This rule governs Sirius's own database and product surfaces.
 
 ### 5. Rust Core Is Authoritative
 
-Since v0.2, business authority lives in Rust Galley Core:
+Since v0.2, business authority lives in Rust Sirius Core:
 
 - SQLite writes: Rust
 - Bridge subprocess ownership: Rust
@@ -168,10 +173,10 @@ The Tauri identifier controls the user data directory. Do not change
 
 ```text
 runner/      Python bridge into GenericAgent
-core/        Rust Galley Core + Tauri backend
-cli/         Rust `galley` command for agents
+core/        Rust Sirius Core + Tauri backend
+cli/         Rust `galley` command for agents (binary name kept)
 gui/         React / Tauri frontend
-managed-ga/  Galley-managed GenericAgent runtime (code, patches, manifest)
+managed-ga/  Sirius-managed GenericAgent runtime (code, patches, manifest)
 scripts/     Build, bundle, and release / update-channel scripts
 docs/        Product, architecture, workflow, and history
 ```

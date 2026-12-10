@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/wangjc683/sirius/releases"><strong>下载</strong></a>
+  <a href="https://github.com/Cc-kris/galley/releases"><strong>下载</strong></a>
   ·
   <a href="#快速开始">快速开始</a>
   ·
@@ -22,8 +22,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/wangjc683/sirius/releases"><img src="https://img.shields.io/github/v/release/wangjc683/sirius?include_prereleases&style=flat-square&label=release&color=c68762&labelColor=211f1c" alt="Latest Release" /></a>
-  <a href="https://github.com/wangjc683/sirius/releases"><img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows-c68762?style=flat-square&labelColor=211f1c" alt="Platform: macOS | Windows" /></a>
+  <a href="https://github.com/Cc-kris/galley/releases"><img src="https://img.shields.io/github/v/release/Cc-kris/galley?include_prereleases&style=flat-square&label=release&color=c68762&labelColor=211f1c" alt="Latest Release" /></a>
+  <a href="https://github.com/Cc-kris/galley/releases"><img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows-c68762?style=flat-square&labelColor=211f1c" alt="Platform: macOS | Windows" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-c68762?style=flat-square&labelColor=211f1c" alt="License: MIT" /></a>
 </p>
 
@@ -87,7 +87,7 @@ Sirius 的编排层。你在 GUI 操作，Supervisor Agent 走稳定的 `sirius`
 
 先想好怎么接模型。ChatGPT / Codex、OpenAI、Anthropic、DeepSeek、Kimi for Coding、MiniMax、OpenRouter、SiliconFlow、Xiaomi MiMo、Zhipu GLM 预设开箱可选，端点已预填：ChatGPT / Codex 登录 ChatGPT 账号即可，其余填 API Key。其他 OpenAI 或 Anthropic 兼容端点选「自定义」，填上地址即可；Ollama 这类本地服务不用填 Key。
 
-1. **下载 Sirius**——从 [Releases](https://github.com/wangjc683/sirius/releases) 下载 macOS / Windows 安装包。
+1. **下载 Sirius**——从 [Releases](https://github.com/Cc-kris/galley/releases) 下载 macOS / Windows 安装包。
 2. **配置模型**——首次启动选择服务商、粘贴 API Key（或登录 ChatGPT），连接自动测试。
 3. **开始使用**——点击「开始使用 Sirius」，进入主对话界面（登录 ChatGPT 的会直接进入）。
 
@@ -247,7 +247,7 @@ Sirius 也是这张桌子：human 在 GUI 推进工作，Supervisor Agent 通过
 ## 贡献 / 从源码构建
 
 ```bash
-git clone https://github.com/wangjc683/sirius
+git clone https://github.com/Cc-kris/galley
 cd sirius
 pnpm --dir gui install
 ./scripts/bundle-python.sh mac-arm64   # 或 mac-x64 / win-x64：一次性备好内置 Python

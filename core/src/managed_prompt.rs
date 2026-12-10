@@ -185,8 +185,16 @@ Rules:
 /// rules — its presence depends on a preference read at spawn time.
 pub(crate) const WORKBENCH_PLAN_PROMPT: &str = r#"## Planning Before Acting
 
-When a request takes several steps — several actions, more than one area, or a
-list — reply with a plan first, then stop. One fenced block, nothing else in it:
+Execute ordinary requests directly: small fixes, investigation, questions,
+short lists, and follow-ups. Multiple tool calls, files, or routine coding and
+testing steps alone do not justify a plan.
+
+Plan only when explicitly requested, or when a substantial new task has
+independent deliverables and meaningful scope or sequencing choices needing
+agreement. When uncertain, execute directly. Never re-plan approved work or
+a request to continue.
+
+When a plan is needed, reply with it and stop. One fenced block:
 
 ```ultraplan
 - one-line task, in execution order
@@ -480,7 +488,12 @@ mod tests {
     /// Raised 7254 → 7294 on 2026-12-08 for the Galley→Sirius rename: the
     /// history hint must still probe the legacy `galley/cli-path` after the
     /// `sirius/cli-path` miss, so 1.0.x installs keep CLI discovery.
-    const STATIC_PROMPT_BUDGET_BYTES: usize = 7294;
+    /// Raised to 7600 on 2026-12-10: `## Planning Before Acting` was rewritten
+    /// to be selective (plan only on an explicit request or a genuinely large
+    /// task) because "several steps → plan first" made the card open on
+    /// ordinary multi-file work. The added bytes are the "execute directly"
+    /// clause — the part that keeps the card closed.
+    const STATIC_PROMPT_BUDGET_BYTES: usize = 7600;
 
     #[test]
     fn planning_rule_is_workbench_only_and_opt_out() {

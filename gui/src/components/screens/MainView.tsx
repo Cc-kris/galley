@@ -450,7 +450,7 @@ function MainViewContent({
           of the contract — past it the column stops shrinking and the rail
           drag stops, so neither pane can be collapsed to nothing. */}
       <div
-        className="relative flex min-h-0 min-w-0 flex-1 flex-col"
+        className="relative flex min-h-0 min-w-0 flex-1 flex-col [container-type:size]"
         data-conversation-column=""
       >
       {/* Scrollable conversation column. Width follows the TopBar
