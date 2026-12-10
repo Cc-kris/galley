@@ -106,3 +106,5 @@ tray_preview.py
 
 # local release artifacts (built by hand when CI mac runners are unavailable)
 artifacts-local/
+artifacts-v*/
+codeg-ga-architecture.html
