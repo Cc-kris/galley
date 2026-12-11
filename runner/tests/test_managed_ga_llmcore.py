@@ -6,6 +6,7 @@ import json
 import os
 import sys
 import types
+from collections.abc import Callable, Generator, Iterator, Sequence
 from pathlib import Path
 from typing import Any, cast
 
@@ -17,26 +18,7 @@ if str(_MANAGED_GA_CODE) not in sys.path:
 
 _PREVIOUS_DONT_WRITE_BYTECODE = sys.dont_write_bytecode
 sys.dont_write_bytecode = True
-# Fake request-level errors used by tests below (parameterised cases), and as
-# the *stub* exceptions when the real requests package is missing.
-class _RequestError(Exception): pass
-class _ConnectionError(_RequestError): pass
-class _Timeout(_RequestError): pass
-class _ChunkedEncodingError(_RequestError): pass
 
-# Only install stubs when the real deps are unavailable (offline dev box).
-# On CI requests/urllib3 are installed, and a bare ModuleType registered via
-# setdefault would shadow them for the whole pytest session (sys.modules is
-# shared across test modules), e.g. breaking `requests.ConnectionError`.
-try:
-    import requests as _real_requests  # noqa: F401
-except ImportError:
-    requests_stub = types.ModuleType("requests")
-    requests_stub.ConnectionError = _ConnectionError
-    requests_stub.Timeout = _Timeout
-    requests_stub.exceptions = types.SimpleNamespace(
-        RequestException=_RequestError, ChunkedEncodingError=_ChunkedEncodingError)
-    sys.modules.setdefault("requests", requests_stub)
 try:
     import urllib3 as _real_urllib3  # noqa: F401
 except ImportError:
@@ -630,32 +612,63 @@ def test_agentmain_image_content_blocks_encodes_local_images(
 
 # Safety contract: failures may retry only before output or tool activity.
 class _StreamResponse:
-    def __init__(self, events=(), status=200, headers=None, failure=None):
-        self.events, self.status_code = events, status
+    events: list[dict[str, Any]]
+    status_code: int
+    headers: dict[str, Any]
+    failure: BaseException | None
+    text: str
+    closed: bool
+
+    def __init__(
+        self,
+        events: list[dict[str, Any]] | None = None,
+        status: int = 200,
+        headers: dict[str, Any] | None = None,
+        failure: BaseException | None = None,
+    ) -> None:
+        self.events, self.status_code = list(events or []), status
         self.headers, self.failure = headers or {}, failure
         self.text = "upstream unavailable" if status >= 400 else ""
         self.closed = False
 
-    def __enter__(self): return self
-    def __exit__(self, *args): self.closed = True
-    def iter_lines(self):
+    def __enter__(self) -> _StreamResponse: return self
+
+    def __exit__(self, *_args: object) -> None: self.closed = True
+
+    def iter_lines(self) -> Iterator[str]:
         yield from _sse(*self.events)
-        if self.failure: raise self.failure
+        if self.failure:
+            raise self.failure
 
 
-def _transport(monkeypatch, responses, *, parser=None, stop=None, retries=2):
-    sent = []
-    def post(*args, **kwargs):
+_StreamItem = "_StreamResponse | Exception"
+
+
+def _transport(
+    monkeypatch: pytest.MonkeyPatch,
+    responses: Sequence[Any],
+    *,
+    parser: Callable[[Any], Iterator[Any]] | None = None,
+    stop: Callable[[], bool] | None = None,
+    retries: int = 2,
+) -> tuple[list[dict[str, Any]], list[str], Any, Any]:
+    sent: list[dict[str, Any]] = []
+
+    def post(*_args: Any, **kwargs: Any) -> _StreamResponse:
         sent.append(kwargs)
         item = responses[len(sent) - 1]
-        if isinstance(item, Exception): raise item
-        return item
+        if isinstance(item, Exception):
+            raise item
+        return cast(_StreamResponse, item)
+
     monkeypatch.setattr(llmcore.requests, "post", post, raising=False)
     # Advance only this test's retry clock, without real waits.
     clock = [0.0]
-    def now():
+
+    def now() -> float:
         clock[0] += 1.0
         return clock[0]
+
     monkeypatch.setattr(llmcore, "time", types.SimpleNamespace(time=now, sleep=lambda _: None))
     sess = types.SimpleNamespace(name="test", max_retries=retries, stream=True,
         connect_timeout=1, read_timeout=1, proxies=None, verify=True,
@@ -665,7 +678,7 @@ def _transport(monkeypatch, responses, *, parser=None, stop=None, retries=2):
     return sent, chunks, blocks, sess
 
 
-def _claude_text(text="answer"):
+def _claude_text(text: str = "answer") -> list[dict[str, Any]]:
     return [
         {"type": "content_block_start", "index": 0, "content_block": {"type": "text"}},
         {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": text}},
@@ -674,7 +687,7 @@ def _claude_text(text="answer"):
     ]
 
 
-def _claude_tool(raw='{"path":"x"}'):
+def _claude_tool(raw: str = '{"path":"x"}') -> list[dict[str, Any]]:
     return [
         {"type": "content_block_start", "index": 0,
          "content_block": {"type": "tool_use", "name": "file_read", "id": "t1"}},
@@ -683,16 +696,19 @@ def _claude_tool(raw='{"path":"x"}'):
         {"type": "content_block_stop", "index": 0},
     ]
 
-
 @pytest.mark.parametrize("first", [
     _StreamResponse([{"type": "error", "error": {"type": "api_error", "message": "unavailable"}}]),
-    _StreamResponse([{"type": "error", "error": {"type": "overloaded_error", "message": "overloaded"}}]),
+    _StreamResponse(
+        [{"type": "error", "error": {"type": "overloaded_error", "message": "overloaded"}}]
+    ),
     _StreamResponse(status=503),
     _StreamResponse(),
     _StreamResponse(failure=_Timeout("timeout before text")),
     _ConnectionError("connect failed"),
 ])
-def test_retry_before_output_hides_failed_attempt(monkeypatch, first):
+def test_retry_before_output_hides_failed_attempt(
+    monkeypatch: pytest.MonkeyPatch, first: Any
+) -> None:
     good = _StreamResponse(_claude_text())
     sent, chunks, blocks, sess = _transport(monkeypatch, [first, good])
     assert len(sent) == 2
@@ -700,11 +716,12 @@ def test_retry_before_output_hides_failed_attempt(monkeypatch, first):
     assert blocks.status == "complete"
     assert sess.active_response is None
     assert good.closed
-    if isinstance(first, _StreamResponse): assert first.closed
+    if isinstance(first, _StreamResponse):
+        assert first.closed
 
 
 @pytest.mark.parametrize("ending", [None, _Timeout("timeout"), _ChunkedEncodingError("broken")])
-def test_partial_text_is_not_retried(monkeypatch, ending):
+def test_partial_text_is_not_retried(monkeypatch: pytest.MonkeyPatch, ending: Any) -> None:
     first = _StreamResponse(_claude_text("partial")[:2], failure=ending)
     sent, chunks, blocks, _ = _transport(monkeypatch, [first])
     assert len(sent) == 1
@@ -713,7 +730,7 @@ def test_partial_text_is_not_retried(monkeypatch, ending):
     assert first.closed
 
 
-def test_forbidden_is_not_retried_on_same_endpoint(monkeypatch):
+def test_forbidden_is_not_retried_on_same_endpoint(monkeypatch: pytest.MonkeyPatch) -> None:
     first = _StreamResponse([{"type": "error", "error": {"status": 403, "message": "Forbidden"}}])
     sent, chunks, blocks, _ = _transport(monkeypatch, [first])
     assert len(sent) == 1
@@ -723,7 +740,9 @@ def test_forbidden_is_not_retried_on_same_endpoint(monkeypatch):
 
 @pytest.mark.parametrize("events", [_claude_tool()[:1], _claude_tool()[:2], _claude_tool()])
 @pytest.mark.parametrize("failure", [None, _Timeout("after tool")])
-def test_tool_activity_blocks_retry_and_tool_return(monkeypatch, events, failure):
+def test_tool_activity_blocks_retry_and_tool_return(
+    monkeypatch: pytest.MonkeyPatch, events: Any, failure: Any
+) -> None:
     first = _StreamResponse(events, failure=failure)
     sent, chunks, blocks, _ = _transport(monkeypatch, [first])
     assert len(sent) == 1
@@ -732,23 +751,27 @@ def test_tool_activity_blocks_retry_and_tool_return(monkeypatch, events, failure
     assert first.closed
 
 
-def test_complete_claude_tool_is_preserved():
+def test_complete_claude_tool_is_preserved() -> None:
     _, blocks = _collect(llmcore._parse_claude_sse(_sse(*_claude_tool(), {"type": "message_stop"})))
     assert blocks.status == "complete"
     assert blocks[0]["input"] == {"path": "x"}
 
 
-def test_invalid_tool_arguments_are_not_executable():
-    _, blocks = _collect(llmcore._parse_claude_sse(_sse(*_claude_tool('{"path":'), {"type": "message_stop"})))
+def test_invalid_tool_arguments_are_not_executable() -> None:
+    _, blocks = _collect(
+        llmcore._parse_claude_sse(_sse(*_claude_tool('{"path":'), {"type": "message_stop"}))
+    )
     assert blocks.status == "incomplete" and blocks.tool_started
     assert not any(b["type"] == "tool_use" for b in blocks)
 
 
 @pytest.mark.parametrize("when", ["before", "during", "backoff"])
-def test_cancel_never_retries_and_closes_response(monkeypatch, when):
+def test_cancel_never_retries_and_closes_response(
+    monkeypatch: pytest.MonkeyPatch, when: str
+) -> None:
     cancelled = [when == "before"]
     response = _StreamResponse(_claude_text())
-    def parser(r):
+    def parser(r: Any) -> Generator[Any, None, Any]:
         if when == "backoff":
             cancelled[0] = True
             return (yield from llmcore._parse_claude_sse(iter(())))
@@ -760,10 +783,11 @@ def test_cancel_never_retries_and_closes_response(monkeypatch, when):
         stop=lambda: cancelled[0])
     assert len(sent) == (0 if when == "before" else 1)
     assert blocks.status == "cancelled"
-    if sent: assert response.closed and sess.active_response is None
+    if sent:
+        assert response.closed and sess.active_response is None
 
 
-def test_hidden_responses_reasoning_prevents_replay(monkeypatch):
+def test_hidden_responses_reasoning_prevents_replay(monkeypatch: pytest.MonkeyPatch) -> None:
     response = _StreamResponse([{"type": "response.reasoning_text.delta", "delta": "hidden"}])
     sent, _, blocks, _ = _transport(monkeypatch, [response],
         parser=lambda r: llmcore._parse_openai_sse(r.iter_lines(), "responses"))
@@ -771,29 +795,52 @@ def test_hidden_responses_reasoning_prevents_replay(monkeypatch):
 
 
 @pytest.mark.parametrize("mode,events,status", [
-    ("chat_completions", [{"choices": [{"delta": {"content": "ok"}, "finish_reason": "stop"}]}], "complete"),
-    ("chat_completions", [{"choices": [{"delta": {"content": "partial"}, "finish_reason": "length"}]}], "incomplete"),
+    (
+        "chat_completions",
+        [{"choices": [{"delta": {"content": "ok"}, "finish_reason": "stop"}]}],
+        "complete",
+    ),
+    (
+        "chat_completions",
+        [{"choices": [{"delta": {"content": "partial"}, "finish_reason": "length"}]}],
+        "incomplete",
+    ),
     ("responses", [{"type": "response.completed", "response": {}}], "complete"),
-    ("responses", [{"type": "response.incomplete", "response": {"incomplete_details": {"reason": "max_output_tokens"}}}], "incomplete"),
-    ("responses", [{"type": "response.failed", "response": {"error": {"code": "server_error", "message": "failed"}}}], "error"),
+    (
+        "responses",
+        [{"type": "response.incomplete",
+          "response": {"incomplete_details": {"reason": "max_output_tokens"}}}],
+        "incomplete",
+    ),
+    (
+        "responses",
+        [{"type": "response.failed",
+          "response": {"error": {"code": "server_error", "message": "failed"}}}],
+        "error",
+    ),
 ])
-def test_openai_terminal_status(mode, events, status):
+def test_openai_terminal_status(mode: str, events: Any, status: str) -> None:
     _, blocks = _collect(llmcore._parse_openai_sse(_sse(*events), mode))
     assert blocks.status == status
-    if status != "complete": assert not any(b["type"] == "tool_use" for b in blocks)
+    if status != "complete":
+        assert not any(b["type"] == "tool_use" for b in blocks)
 
 
 @pytest.mark.parametrize("status,output,tool,expected", [
     ("error", False, False, 2), ("incomplete", True, False, 1),
     ("incomplete", False, True, 1), ("cancelled", False, False, 1),
 ])
-def test_pool_switch_only_before_output_and_tool_activity(status, output, tool, expected):
+def test_pool_switch_only_before_output_and_tool_activity(
+    status: str, output: bool, tool: bool, expected: int
+) -> None:
     calls = []
-    def raw(index):
+    def raw(index: int) -> Generator[Any, None, Any]:
         calls.append(index)
         if index == 0:
-            if output: yield "partial"
-            if status != "cancelled": yield "!!!Error: upstream"
+            if output:
+                yield "partial"
+            if status != "cancelled":
+                yield "!!!Error: upstream"
             return llmcore.StreamBlocks(status=status, failover=True,
                 output_started=output, tool_started=tool)
         yield "good"
@@ -803,27 +850,35 @@ def test_pool_switch_only_before_output_and_tool_activity(status, output, tool, 
     class Pool:
         _sessions = nodes
         _retries = 2
-        def _pick(self): return 0
-        def _prepare(self, idx, msgs): return msgs
+        def _pick(self) -> int:
+            return 0
+        def _prepare(self, idx: int, msgs: Any) -> Any:
+            return msgs
     chunks, blocks = _collect(llmcore.MixinSession.raw_ask(Pool(), []))
     assert len(calls) == expected
-    if expected == 2: assert chunks == ["good"] and blocks.status == "complete"
-    else: assert "good" not in chunks and blocks.status == status
+    if expected == 2:
+        assert chunks == ["good"] and blocks.status == "complete"
+    else:
+        assert "good" not in chunks and blocks.status == status
 
 
-def test_interrupted_response_never_dispatches_tools():
+def test_interrupted_response_never_dispatches_tools() -> None:
     import agent_loop
     dispatched = []
     ended = []
-    response = llmcore.MockResponse("", "partial", [llmcore.MockToolCall("file_write", {})], "", stream_status="incomplete")
+    response = llmcore.MockResponse(
+        "", "partial", [llmcore.MockToolCall("file_write", {})], "", stream_status="incomplete"
+    )
     class Client:
-        def chat(self, **kwargs):
+        def chat(self, **kwargs: Any) -> Generator[Any, None, Any]:
             yield "partial"
             return response
     handler = types.SimpleNamespace(parent=types.SimpleNamespace(task_dir=None),
         dispatch=lambda *args, **kwargs: dispatched.append(args),
         turn_end_callback=lambda *args: ended.append(args))
-    _, result = _collect(agent_loop.agent_runner_loop(Client(), "", "do it", handler, [], max_turns=1))
+    _, result = _collect(
+        agent_loop.agent_runner_loop(Client(), "", "do it", handler, [], max_turns=1)
+    )
     assert not dispatched
     assert result["result"] == "EXITED"
     assert result["data"]["stream_status"] == "incomplete"
@@ -832,25 +887,57 @@ def test_interrupted_response_never_dispatches_tools():
 
 @pytest.mark.parametrize("mode,data,status", [
     ("claude", {"error": {"type": "overloaded_error", "message": "busy"}}, "error"),
-    ("responses", {"status": "failed", "error": {"code": "server_error", "message": "unavailable"}}, "error"),
+    (
+        "responses",
+        {"status": "failed", "error": {"code": "server_error", "message": "unavailable"}},
+        "error",
+    ),
     ("chat_completions", {"error": {"code": 403, "message": "forbidden"}}, "error"),
-    ("claude", {"stop_reason": "max_tokens", "content": [{"type": "tool_use", "name": "file_write", "input": {}}]}, "incomplete"),
-    ("responses", {"status": "incomplete", "output": [{"type": "function_call", "name": "file_write", "arguments": "{}"}]}, "incomplete"),
-    ("chat_completions", {"choices": [{"finish_reason": "length", "message": {"content": "partial"}}]}, "incomplete"),
-    ("claude", {"stop_reason": "end_turn", "content": [{"type": "text", "text": "ok"}]}, "complete"),
-    ("responses", {"status": "completed", "output": [{"type": "message", "content": [{"type": "output_text", "text": "ok"}]}]}, "complete"),
+    (
+        "claude",
+        {"stop_reason": "max_tokens",
+         "content": [{"type": "tool_use", "name": "file_write", "input": {}}]},
+        "incomplete",
+    ),
+    (
+        "responses",
+        {"status": "incomplete",
+         "output": [{"type": "function_call", "name": "file_write", "arguments": "{}"}]},
+        "incomplete",
+    ),
+    (
+        "chat_completions",
+        {"choices": [{"finish_reason": "length", "message": {"content": "partial"}}]},
+        "incomplete",
+    ),
+    (
+        "claude",
+        {"stop_reason": "end_turn", "content": [{"type": "text", "text": "ok"}]},
+        "complete",
+    ),
+    (
+        "responses",
+        {"status": "completed",
+         "output": [{"type": "message", "content": [{"type": "output_text", "text": "ok"}]}]},
+        "complete",
+    ),
 ])
-def test_json_transport_status(mode, data, status):
-    parser = llmcore._parse_claude_json if mode == "claude" else lambda d: llmcore._parse_openai_json(d, mode)
+def test_json_transport_status(mode: str, data: Any, status: str) -> None:
+    parser = (
+        llmcore._parse_claude_json
+        if mode == "claude"
+        else lambda d: llmcore._parse_openai_json(d, mode)
+    )
     chunks, blocks = _collect(parser(data))
     assert blocks.status == status
-    if status != "complete": assert not any(b["type"] == "tool_use" for b in blocks)
+    if status != "complete":
+        assert not any(b["type"] == "tool_use" for b in blocks)
     if status == "error":
         assert not blocks.output_started
         assert blocks.failover
 
 
-def test_json_error_retries_before_output(monkeypatch):
+def test_json_error_retries_before_output(monkeypatch: pytest.MonkeyPatch) -> None:
     errors = iter([{"error": {"type": "overloaded_error", "message": "busy"}},
                    {"content": [{"type": "text", "text": "ok"}], "stop_reason": "end_turn"}])
     sent, chunks, blocks, _ = _transport(monkeypatch, [_StreamResponse(), _StreamResponse()],
