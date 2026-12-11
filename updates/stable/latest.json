@@ -1,19 +1,19 @@
 {
-  "version": "1.1.2",
-  "notes": "https://github.com/Cc-kris/galley/releases/tag/v1.1.2",
-  "pub_date": "2026-12-10T14:25:12.030Z",
+  "version": "1.2.0",
+  "notes": "https://github.com/Cc-kris/galley/releases/tag/v1.2.0",
+  "pub_date": "2026-12-11T10:13:00.069Z",
   "platforms": {
     "darwin-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRNExPeUROMjRSR0p2bi90a0J2K09rdXF3MHdTQlp6YXV0ZW5MYXZIdFBLejBxeWxKV1VmRk9CbjdNamZKWUJwbWdHMW00bjlsZjJaZzYyUkVVZVpUNHJwbEkxNndlclEwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2ODk2NzEzCWZpbGU6U2lyaXVzLmFwcC50YXIuZ3oKWmJSN2JZVHMrcnQ2L05IMnFrU2dPS3BjU0pFaEZWVDIxNFN4Z0ZqZGUrYks5Z2U2R0pubkhSYnp0RlNDV1VFR2MrUXBUV3YvRkVhZElHbFpxK1RVREE9PQo=",
-      "url": "https://github.com/Cc-kris/galley/releases/download/v1.1.2/Sirius_1.1.2_macOS_aarch64.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRNExPeUROMjRSR0ZicEtUWnRkSkpFWG45ZjN4bTJTbVJ4T2N3Y2F1VFMxNmlzaTBCQjBDT1NMZUM1OG9JZVRveDJ4Y0hobFFHSHhJZGNFdlc0NEdXTDcwZWdPbHlmUXcwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTgzODk3CWZpbGU6U2lyaXVzLmFwcC50YXIuZ3oKbHIzc2o2Z0VIWkF1V3BtV3lFV1k1QXJuYUpnU00yd2l1N2JvU01BM2VjdmZvZm1YcW5pdXBVME90YzM0QlpsaDBWZ1FlZ1JSa3l3SjZzaGh6SVJwRHc9PQo=",
+      "url": "https://github.com/Cc-kris/galley/releases/download/v1.2.0/Sirius_1.2.0_macOS_aarch64.app.tar.gz"
     },
     "darwin-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRNExPeUROMjRSR0g0dkVZK3NoR05SVG9ubXpaSmNBRm5URWRBdnNlWlQ1LzNTUmRidjB3b2VicjJUSjl6NDZqVzhXOUpFMTQ0T0FIQXpEQjFycUJWQlhyN3hENW9MRWdjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2ODk3MjUyCWZpbGU6U2lyaXVzLmFwcC50YXIuZ3oKWFpsNVk0dVpHeTFhOHZwUituZ295VWtTdUo4RU5LbS9sWE1ja2NqbFlhMW1aWWh5d2hVL0NqODZtYndVQTc0TllwQ2VZQkordlNOdU1kQmZpVmgvREE9PQo=",
-      "url": "https://github.com/Cc-kris/galley/releases/download/v1.1.2/Sirius_1.1.2_macOS_x64.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRNExPeUROMjRSR0ZDdXdJeDF4MUN6eUl4VnFTQmZ6TlNZaWwwYkhtTnpIUDNTUWJ1clQySTZTQ2J4UVJJMVFXZFNYalhPczh0VU1COEZTZkp5WjQ5NGQ1dFoxYUZ2Z2djPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTgzNzY1CWZpbGU6U2lyaXVzLmFwcC50YXIuZ3oKeVdlNjFITTZvTTBDVVJjMG1NRlZha3ZLemttZW5tU081VDU1OEgzbUVZZmk2SVM1cFJMWHhNTmNVaXJqSzlDUkFqbGw1eHRuQlp1eUlPN2Y5OWtHQVE9PQo=",
+      "url": "https://github.com/Cc-kris/galley/releases/download/v1.2.0/Sirius_1.2.0_macOS_x64.app.tar.gz"
     },
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRNExPeUROMjRSR0pXYnlLNjROa0l3djYvOENiVmZCYmlzNjBrVUlMVFZSemt6VmJFUFA2dS85TkVXZW4wN2xzcFdRUlk0WlU1WXlBeFg0cm9KWitqQ3Q5SlZPV3RlV0FrPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTExOTI1CWZpbGU6U2lyaXVzXzEuMS4yX3g2NC1zZXR1cC5leGUKVHZxdTd0cFlPT1d2S2lPVVR5ZHhGWmNHZ3BoUHhkZHgzSDNtaVpwVjdrRG0zZmM5ejV5NDNzM3dJVS8rR1lLS21aY1FmWnhFb0pBbHg4ZGxlVzFwQ0E9PQo=",
-      "url": "https://github.com/Cc-kris/galley/releases/download/v1.1.2/Sirius_1.1.2_Windows_x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRNExPeUROMjRSR0FPWnRZckM1cXdoUjNrb3pMSFZST3VWV0w3S1BvWlE3b3hpdWRBOXdaUG9YaE40S3hHWHk0M3V6c1VYczM0aHVvVTZrQ0FvN3dzNTdKOXQ0UTBGT2dzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTgyOTI3CWZpbGU6U2lyaXVzXzEuMi4wX3g2NC1zZXR1cC5leGUKVS9qMkY1ZWZ3K3Vmdk5MSlRFWkt4dU9XWnB5WTg5NStwZUJreVhyTE5vQmRzblkzanpVRTEvTHVlQ0FCMjlzTHFXdXNXZXhQQUgwNVA2N1ZPbHBEQUE9PQo=",
+      "url": "https://github.com/Cc-kris/galley/releases/download/v1.2.0/Sirius_1.2.0_Windows_x64-setup.exe"
     }
   }
 }
