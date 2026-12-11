@@ -1265,7 +1265,11 @@ export function TurnMarker({
       {hasDetail && (
         <ExpandSection open={open}>
           <div className="pl-(--step-gutter)">
-            <DetailPanel thinking={thinkingContent} preamble={preamble} />
+            <DetailPanel
+              thinking={thinkingContent}
+              preamble={preamble}
+              onCollapse={() => setOpen(false)}
+            />
           </div>
         </ExpandSection>
       )}
@@ -1336,14 +1340,34 @@ function ThinkingStatus({
 function DetailPanel({
   thinking,
   preamble,
+  onCollapse,
 }: {
   thinking?: string;
   preamble?: string;
+  /** Closes the panel. Rendered as a footer control (2026-12-10) —
+   * the panel sits OUTSIDE the marker row, so clicking the body
+   * never reaches the row's toggle and a long reasoning block could
+   * only be closed by scrolling back up to the marker. The footer
+   * gives the open panel its own way back. */
+  onCollapse?: () => void;
 }) {
+  const copy = useCopy();
   return (
     <div className="mb-3 space-y-2">
       {thinking && <MarkdownView source={thinking} variant="thinking" />}
       {preamble && <MarkdownView source={preamble} variant="thinking" />}
+      {onCollapse && (
+        <div className="pt-0.5">
+          <button
+            type="button"
+            onClick={onCollapse}
+            className="inline-flex items-center gap-1 text-(--conversation-step-size) text-ink-muted hover:text-ink focus-visible:text-ink outline-none focus-visible:underline"
+          >
+            <CaretDown size={11} weight="thin" className="rotate-180" />
+            {copy.conversation.collapseDetail}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

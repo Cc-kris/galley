@@ -1,0 +1,418 @@
+--- a/llmcore.py
++++ b/llmcore.py
+@@ -139 +139 @@
+-def _parse_claude_json(data):
++def _parse_claude_json_unchecked(data):
+@@ -164,0 +165,155 @@
++class StreamBlocks(list):
++    """Content blocks plus a transport outcome; plain lists remain compatible."""
++    def __init__(self, blocks=(), status='complete', retryable=False, failover=False,
++                 output_started=False, tool_started=False, error=''):
++        super().__init__(b for b in blocks if status == 'complete' or b.get('type') != 'tool_use')
++        self.status = status
++        self.retryable = retryable
++        self.failover = failover
++        self.output_started = output_started
++        self.tool_started = tool_started
++        self.error = error
++
++class _StreamFailure(Exception):
++    def __init__(self, message, status='error', retryable=False, failover=False):
++        super().__init__(message)
++        self.status, self.retryable, self.failover = status, retryable, failover
++
++def _stream_error(error):
++    """Prefer structured upstream codes, falling back to known relay messages."""
++    err = error if isinstance(error, dict) else {'message': str(error)}
++    message = str(err.get('message') or err.get('type') or 'Unknown upstream error')
++    kind = str(err.get('type') or err.get('code') or '').lower()
++    code = err.get('status_code') or err.get('status') or err.get('code')
++    if str(code) in ('400', '401', '403', '404', '422') or re.search(
++            r'authentication|permission|forbidden|invalid_request|not_found', kind + ' ' + message, re.I):
++        return _StreamFailure(message, failover=True)
++    transient = str(code) in ('408', '409', '429', '500', '502', '503', '504', '529') or bool(re.search(
++        r'overload|rate.?limit|temporar|unavailable|concurrency|retry later|server_error|api_error', kind + ' ' + message, re.I))
++    return _StreamFailure(message, retryable=transient, failover=transient)
++
++class _StreamEvents:
++    def __init__(self, lines, mode):
++        self.lines, self.mode = iter(lines), mode
++        self.complete = False
++        self.tool_started = False
++        self.open_tools = set()
++        self.output_started = False
++        self.event_type = ''
++    def __iter__(self): return self
++    def __next__(self):
++        try: line = next(self.lines)
++        except StopIteration:
++            if not self.complete:
++                raise _StreamFailure('Stream ended without a completion signal', 'incomplete', True, True)
++            raise
++        text = line.decode('utf-8', errors='replace') if isinstance(line, bytes) else line
++        if text and text.startswith('event:'):
++            self.event_type = text[6:].strip()
++            return line
++        if not text or not text.startswith('data:'):
++            if text and text.lstrip().startswith('{'):
++                try: body = json.loads(text)
++                except (ValueError, TypeError): body = {}
++                if isinstance(body, dict) and body.get('error'): raise _stream_error(body['error'])
++            return line
++        data = text[5:].strip()
++        if data == '[DONE]':
++            if self.mode == 'responses' and not self.complete:
++                raise _StreamFailure('Responses stream ended without response.completed', 'incomplete', True, True)
++            if self.mode != 'claude': self.complete = True
++            return line
++        try: event = json.loads(data)
++        except (ValueError, TypeError): return line
++        if not isinstance(event, dict): return line
++        kind = event.get('type') or self.event_type
++        if kind in ('error', 'response.failed') or event.get('error'):
++            raise _stream_error(event.get('error') or (event.get('response') or {}).get('error') or event)
++        if kind == 'response.incomplete':
++            _record_usage((event.get('response') or {}).get('usage') or {}, 'responses')
++            reason = ((event.get('response') or {}).get('incomplete_details') or {}).get('reason', 'unknown')
++            raise _StreamFailure('output truncated: ' + str(reason), 'incomplete')
++        if self.mode == 'claude':
++            delta = event.get('delta') or {}
++            if delta.get('text') or delta.get('thinking'): self.output_started = True
++            if delta.get('type') == 'input_json_delta': self.tool_started = True
++            if kind == 'content_block_start' and event.get('content_block', {}).get('type') == 'tool_use':
++                self.tool_started = True; self.open_tools.add(event.get('index', 0))
++            if kind == 'content_block_stop': self.open_tools.discard(event.get('index', 0))
++            if kind == 'message_delta' and event.get('delta', {}).get('stop_reason') in ('max_tokens', 'pause_turn', 'refusal'):
++                raise _StreamFailure('output truncated: ' + event['delta']['stop_reason'], 'incomplete')
++            if kind == 'message_stop':
++                if self.open_tools: raise _StreamFailure('Unfinished tool block', 'incomplete')
++                self.complete = True
++        elif self.mode == 'responses':
++            if kind.startswith(('response.reasoning_', 'response.output_text.')) and (event.get('delta') or event.get('text')): self.output_started = True
++            if kind in ('response.output_item.added', 'response.output_item.done') and event.get('item', {}).get('type') == 'function_call': self.tool_started = True
++            if kind.startswith('response.function_call_arguments.'): self.tool_started = True
++            if kind == 'response.completed': self.complete = True
++        else:
++            for choice in event.get('choices') or []:
++                delta = choice.get('delta') or {}
++                if delta.get('content') or delta.get('reasoning_content') or delta.get('reasoning'): self.output_started = True
++                if delta.get('tool_calls'): self.tool_started = True
++                reason = choice.get('finish_reason')
++                if reason in ('length', 'content_filter'):
++                    raise _StreamFailure('output truncated: ' + reason, 'incomplete')
++                if reason: self.complete = True
++        return line
++
++def _checked_stream(parser, lines, mode):
++    events = _StreamEvents(lines, mode)
++    output = []
++    try:
++        blocks = yield from _capture_stream(parser(events), output)
++        if not events.complete: raise _StreamFailure('Stream ended without a completion signal', 'incomplete', True, True)
++        if any(b.get('type') == 'tool_use' and (not b.get('name') or not isinstance(b.get('input'), dict) or '_raw' in b['input']) for b in blocks):
++            raise _StreamFailure('Incomplete tool arguments', 'incomplete')
++        return StreamBlocks(blocks, output_started=events.output_started or any(output), tool_started=events.tool_started)
++    except Exception as exc:
++        network = isinstance(exc, (requests.ConnectionError, requests.Timeout, requests.exceptions.ChunkedEncodingError))
++        failure = exc if isinstance(exc, _StreamFailure) else _StreamFailure(str(exc), 'incomplete', network, network)
++        marker = ('[!!! Stream interrupted: ' if failure.status == 'incomplete' else '!!!Error: SSE ') + str(failure)
++        if failure.status == 'incomplete': marker += ']'
++        # Close in-band thinking before diagnostics; never leak a partial tool call.
++        if ''.join(output).count('<thinking>') > ''.join(output).count('</thinking>'):
++            output.append('</thinking>'); yield '</thinking>'
++        if output: marker = '\n\n' + marker
++        yield marker
++        return StreamBlocks([{'type': 'text', 'text': ''.join(output) + marker}], failure.status,
++                            failure.retryable, failure.failover, events.output_started or any(output), events.tool_started, str(failure))
++
++def _checked_json(data, parser, mode):
++    error = data.get('error')
++    if error or data.get('type') == 'error' or data.get('status') == 'failed':
++        err = error if isinstance(error, dict) else {'message': str(error or 'Upstream error')}
++        failure = _stream_error(err)
++        marker = '!!!Error: ' + str(failure)
++        yield marker
++        return StreamBlocks([{'type': 'text', 'text': marker}], 'error', failure.retryable, failure.failover, error=str(failure))
++    output = []
++    blocks = yield from _capture_stream(parser(data), output)
++    stop = data.get('stop_reason') if mode == 'claude' else ((data.get('choices') or [{}])[0].get('finish_reason'))
++    incomplete = data.get('status') == 'incomplete' or stop in ('max_tokens', 'length', 'content_filter', 'refusal', 'pause_turn')
++    malformed = any(b.get('type') == 'tool_use' and (not b.get('name') or not isinstance(b.get('input'), dict) or '_raw' in b['input']) for b in blocks)
++    status = 'incomplete' if incomplete or malformed else 'complete'
++    if status != 'complete' and not any('output truncated' in x for x in output):
++        marker = '[!!! Stream interrupted: incomplete response]'
++        yield marker
++        blocks = [*blocks, {'type': 'text', 'text': marker}]
++    return StreamBlocks(blocks, status, output_started=any(b.get('type') in ('text', 'thinking') for b in blocks),
++                        tool_started=any(b.get('type') == 'tool_use' for b in blocks))
++
++def _parse_claude_json(data):
++    return (yield from _checked_json(data, _parse_claude_json_unchecked, 'claude'))
++
++def _parse_openai_json(data, api_mode="chat_completions"):
++    return (yield from _checked_json(data, lambda d: _parse_openai_json_unchecked(d, api_mode), api_mode))
++
++def _capture_stream(gen, output):
++    while True:
++        try: chunk = next(gen)
++        except StopIteration as end: return end.value or []
++        output.append(chunk)
++        yield chunk
++
+@@ -180 +335 @@
+-def _parse_claude_sse(resp_lines):
++def _parse_claude_sse_unchecked(resp_lines):
+@@ -254 +409,2 @@
+-        elif evt_type == "message_stop": got_message_stop = True
++        elif evt_type == "message_stop":
++            got_message_stop = True; break
+@@ -292 +448 @@
+-def _parse_openai_sse(resp_lines, api_mode="chat_completions"):
++def _parse_openai_sse_unchecked(resp_lines, api_mode="chat_completions"):
+@@ -435,0 +592,6 @@
++def _parse_claude_sse(resp_lines):
++    return (yield from _checked_stream(_parse_claude_sse_unchecked, resp_lines, 'claude'))
++
++def _parse_openai_sse(resp_lines, api_mode="chat_completions"):
++    return (yield from _checked_stream(lambda lines: _parse_openai_sse_unchecked(lines, api_mode), resp_lines, api_mode))
++
+@@ -461 +623 @@
+-def _parse_openai_json(data, api_mode="chat_completions"):
++def _parse_openai_json_unchecked(data, api_mode="chat_completions"):
+@@ -533 +695 @@
+-    _RETRYABLE = {408, 409, 425, 429, 500, 502, 503, 504, 520, 521, 522, 523, 524, 525, 526, 527, 529}
++    retry_codes = {408, 409, 425, 429, 500, 502, 503, 504, 520, 521, 522, 523, 524, 525, 526, 527, 529}
+@@ -536,2 +698,2 @@
+-        try: ra = float((resp.headers or {}).get("retry-after"))
+-        except: ra = None
++        try: ra = float((resp.headers or {}).get('retry-after'))
++        except (AttributeError, TypeError, ValueError): ra = None
+@@ -542,3 +704,3 @@
+-    def _stopped(): return getattr(sess, 'should_stop', None) and sess.should_stop()
+-    def _sleep(d):  # interruptible sleep; True if aborted
+-        end = time.time() + d
++    def stopped(): return bool(getattr(sess, 'should_stop', None) and sess.should_stop())
++    def wait(seconds):
++        end = time.time() + seconds
+@@ -546 +708 @@
+-            if _stopped(): return True
++            if stopped(): return True
+@@ -548 +710 @@
+-        return _stopped()
++        return stopped()
+@@ -550,2 +712,2 @@
+-        if _stopped(): return []
+-        streamed = False
++        if stopped(): return StreamBlocks(status='cancelled')
++        emitted = False; pending = []; result = None; gen = None; retry_delay = None; r = None
+@@ -555 +717 @@
+-            sess._tid = threading.get_ident()  # abort() looks up _INFLIGHT[_tid]
++            sess._tid = threading.get_ident()
+@@ -560,8 +722 @@
+-                    #pathlib.Path(__file__).parent.joinpath('temp','bad_requests.json').write_text(json.dumps({"url":url,"headers":headers,"payload":payload,"t":time.time()},ensure_ascii=False),encoding='utf-8')
+-                    d = _delay(r, attempt) if r.status_code in _RETRYABLE and attempt < sess.max_retries else None
+-                    if d is not None:
+-                        print(f"[LLM Retry] HTTP {r.status_code}, retry in {d:.1f}s ({attempt+1}/{sess.max_retries+1})")
+-                        if _sleep(d): return []
+-                        continue
+-                    try: body = r.text.strip()[:500]
+-                    except: body = ""
++                    body = r.text.strip()[:500]
+@@ -570,11 +725,9 @@
+-                    err = f"!!!Error: HTTP {r.status_code}" + (f" (retry-after {(r.headers or {}).get('retry-after')}s > {cap:.0f}s cap)" if d is None and r.status_code in _RETRYABLE and attempt < sess.max_retries else "") + (f": {body}" if body else "")
+-                    yield err; return [{"type": "text", "text": err}]
+-                if sess.stream:  # TTFT = first SSE event (prefill done), not first visible chunk; hidden thinking must count in decode window
+-                    _il = r.iter_lines
+-                    def _probe(*a, **k):
+-                        for line in _il(*a, **k):
+-                            if line and STATS.get('t_ttft') is None: STATS['t_ttft'] = time.time()
+-                            yield line
+-                    r.iter_lines = _probe
+-                gen = parse_fn(r)
+-                try:
++                    msg = f'HTTP {r.status_code}' + (f': {body}' if body else '')
++                    if r.status_code in retry_codes and attempt < sess.max_retries and _delay(r, attempt) is None:
++                        msg = f"HTTP {r.status_code} (retry-after {(r.headers or {}).get('retry-after')}s > {cap:.0f}s cap)" + (f': {body}' if body else '')
++                    failure = _stream_error({'status': r.status_code, 'message': msg})
++                    result = StreamBlocks(status='error', retryable=r.status_code in retry_codes,
++                                          failover=failure.failover, error=str(failure))
++                    retry_delay = _delay(r, attempt)
++                else:
++                    gen = parse_fn(r)
+@@ -582,22 +735,50 @@
+-                        if getattr(sess, 'should_stop', None) and sess.should_stop():
+-                            STATS['t_end'] = time.time(); return []
+-                        chunk = next(gen)
+-                        if chunk and STATS.get('t_ttft') is None: STATS['t_ttft'] = time.time()
+-                        streamed = True; yield chunk
+-                except StopIteration as e:
+-                    if not e.value and not streamed: raise requests.ConnectionError("empty response")
+-                    STATS['t_end'] = time.time()
+-                    STATS['tps'] = STATS.get('out', 0) / max(1e-9, STATS['t_end'] - max(STATS['t_ttft'] or 0, STATS['t_start']))
+-                    return e.value or []
+-        except (requests.Timeout, requests.ConnectionError, requests.exceptions.ChunkedEncodingError) as e:
+-            err = f"!!!Error: {type(e).__name__}: {e}" if str(e) else f"!!!Error: {type(e).__name__}"
+-            if getattr(sess, 'should_stop', None) and sess.should_stop(): return []
+-            if attempt < sess.max_retries:
+-                d = _delay(None, attempt)
+-                print(f"[LLM Retry] {type(e).__name__}, retry in {d:.1f}s ({attempt+1}/{sess.max_retries+1})")
+-                if _sleep(d): return []
+-                continue
+-            yield err; return [{"type": "text", "text": err}]
+-        except Exception as e:
+-            err = f"\n\n[!!! 流异常中断 {type(e).__name__}: {e} !!!]" if streamed else f"!!!Error: {type(e).__name__}: {e}"
+-            yield err; return [{"type": "text", "text": err}]
++                        if stopped(): return StreamBlocks(status='cancelled', output_started=emitted)
++                        try: chunk = next(gen)
++                        except StopIteration as end:
++                            result = end.value if end.value is not None else []
++                            break
++                        # Error chunks are emitted only once the attempt is known to be final.
++                        if isinstance(chunk, str) and chunk.lstrip().startswith(('!!!Error:', '[Error:', '[!!! 流异常中断', '[!!! Stream interrupted:')):
++                            pending.append(chunk); continue
++                        if pending:
++                            for warning in pending: yield warning
++                            pending.clear()
++                            emitted = True
++                        if chunk:
++                            if STATS.get('t_ttft') is None: STATS['t_ttft'] = time.time()
++                            emitted = True
++                        yield chunk
++                    if not result and not emitted and getattr(result, 'status', 'complete') == 'complete':
++                        result = StreamBlocks(status='incomplete', retryable=True, failover=True, error='empty response')
++        except (requests.Timeout, requests.ConnectionError, requests.exceptions.ChunkedEncodingError) as exc:
++            result = StreamBlocks(status='incomplete' if emitted else 'error', retryable=True,
++                                  failover=True, output_started=emitted, error=f'{type(exc).__name__}: {exc}')
++        except Exception as exc:
++            result = StreamBlocks(status='incomplete' if emitted else 'error',
++                                  output_started=emitted, error=f'{type(exc).__name__}: {exc}')
++        finally:
++            if gen is not None and hasattr(gen, 'close'): gen.close()
++            sess.active_response = None
++            _INFLIGHT.pop(threading.get_ident(), None)
++        if stopped(): return StreamBlocks(status='cancelled', output_started=emitted)
++        if getattr(result, 'status', 'complete') != 'complete':
++            safe = not emitted and not getattr(result, 'output_started', False) and not getattr(result, 'tool_started', False)
++            if safe and result.retryable and attempt < sess.max_retries:
++                d = retry_delay if retry_delay is not None else _delay(None, attempt)
++                # Respect a Retry-After that exceeds the configured cap.
++                if retry_delay is None and r is not None and getattr(r, 'status_code', 0) >= 400:
++                    d = _delay(r, attempt)
++                if d is not None:
++                    print(f'[LLM Retry] {result.error}, retry in {d:.1f}s ({attempt+1}/{sess.max_retries+1})')
++                    if wait(d): return StreamBlocks(status='cancelled')
++                    continue
++            if not pending:
++                pending = [f'\n\n[!!! 流异常中断: {result.error} !!!]' if emitted else f'!!!Error: {result.error}']
++            for chunk in pending: yield chunk
++            if not any(b.get('type') == 'text' for b in result):
++                result.append({'type': 'text', 'text': ''.join(pending)})
++        else:
++            for chunk in pending: yield chunk
++        STATS['t_end'] = time.time()
++        STATS['tps'] = STATS.get('out', 0) / max(1e-9, STATS['t_end'] - max(STATS.get('t_ttft') or 0, STATS['t_start']))
++        return result
+@@ -962 +1143 @@
+-            except StopIteration as e: content_blocks = e.value or []
++            except StopIteration as e: content_blocks = e.value if e.value is not None else []
+@@ -968 +1149,2 @@
+-            if content.strip() and not content.startswith("!!!Error:"): self.history.append({"role": "assistant", "content": [{"type": "text", "text": content}]})
++            if getattr(content_blocks, 'status', 'complete') == 'complete' and content.strip() and not content.startswith("!!!Error:"): self.history.append({"role": "assistant", "content": [{"type": "text", "text": content}]})
++            return content_blocks
+@@ -1114 +1296 @@
+-        except StopIteration as e: content_blocks = e.value or []
++        except StopIteration as e: content_blocks = e.value if e.value is not None else []
+@@ -1116 +1298 @@
+-        if content_blocks and not (len(content_blocks) == 1 and content_blocks[0].get("text", "").startswith("!!!Error:")):
++        if getattr(content_blocks, 'status', 'complete') == 'complete' and content_blocks and not (len(content_blocks) == 1 and content_blocks[0].get("text", "").startswith("!!!Error:")):
+@@ -1123 +1305 @@
+-        if not tool_calls: tool_calls, content = _parse_text_tool_calls(content)
++        if not tool_calls and getattr(content_blocks, 'status', 'complete') == 'complete': tool_calls, content = _parse_text_tool_calls(content)
+@@ -1133 +1315 @@
+-        return MockResponse(thinking, content, tool_calls, raw)
++        return MockResponse(thinking, content, tool_calls, raw, stream_status=getattr(content_blocks, 'status', 'complete'))
+@@ -1161 +1343,2 @@
+-    def __init__(self, thinking, content, tool_calls, raw, stop_reason='end_turn'):
++    def __init__(self, thinking, content, tool_calls, raw, stop_reason='end_turn', stream_status='complete'):
++        self.stream_status = stream_status
+@@ -1192 +1375,6 @@
+-        for chunk in gen:
++        blocks = []
++        while True:
++            try: chunk = next(gen)
++            except StopIteration as end:
++                blocks = end.value if end.value is not None else []
++                break
+@@ -1194,0 +1383,2 @@
++        status = getattr(blocks, 'status', 'complete')
++        if status != 'complete': return MockResponse('', raw_text, [], raw_text, stream_status=status)
+@@ -1449 +1638,0 @@
+-        test_error = lambda x: isinstance(x, str) and x.lstrip().startswith(('!!!Error:', '[Error:'))
+@@ -1452,0 +1642,2 @@
++            if getattr(session, 'should_stop', None) and session.should_stop():
++                return StreamBlocks(status='cancelled')
+@@ -1454,2 +1645 @@
+-            print(f'[MixinSession] Using session ({session.name})')
+-            last_chunk, return_val, yielded = None, [], False
++            pending = []; yielded = False
+@@ -1458,21 +1648,26 @@
+-                    chunk = next(gen); last_chunk = chunk
+-                    if not yielded and test_error(chunk): continue
+-                    yield chunk; yielded = True
+-            except StopIteration as e: return_val = e.value or []
+-            is_err = test_error(last_chunk)
+-            if not is_err:
+-                if attempt > 0: self._cur_idx = idx; self._switched_at = time.time()
+-                elif isinstance(last_chunk, str) and '[!!! 流异常中断' in last_chunk and n > 1:
+-                    self._cur_idx = (idx + 1) % n; self._switched_at = time.time()
+-                    print(f'[MixinSession] Partial failure, next call → s{self._cur_idx} ({self.current.name})')
+-                return return_val
+-            if attempt >= self._retries:
+-                yield last_chunk; return return_val
+-            nxt = (base + attempt + 1) % n
+-            if nxt == base:
+-                rnd = (attempt + 1) // n
+-                delay = min(30, self._base_delay * (1.5 ** rnd))
+-                print(f'[MixinSession] {last_chunk[:80]}, round {rnd} exhausted, retry in {delay:.1f}s')
+-                time.sleep(delay)
+-            else:
+-                print(f'[MixinSession] {last_chunk[:80]}, retry {attempt+1}/{self._retries} (s{idx}→s{nxt})')
++                    try: chunk = next(gen)
++                    except StopIteration as end:
++                        result = end.value if end.value is not None else []
++                        break
++                    if isinstance(chunk, str) and chunk.lstrip().startswith(('!!!Error:', '[Error:', '[!!! 流异常中断', '[!!! Stream interrupted:')):
++                        pending.append(chunk); continue
++                    for warning in pending: yield warning
++                    if pending: yielded = True
++                    pending.clear()
++                    if chunk: yielded = True
++                    yield chunk
++            finally:
++                if hasattr(gen, 'close'): gen.close()
++            status = getattr(result, 'status', 'error' if pending else 'complete')
++            cancelled = status == 'cancelled' or (getattr(session, 'should_stop', None) and session.should_stop())
++            if cancelled: return StreamBlocks(status='cancelled', output_started=yielded)
++            safe = not yielded and not getattr(result, 'output_started', False) and not getattr(result, 'tool_started', False)
++            if status != 'complete' and safe and getattr(result, 'failover', bool(pending)) and attempt < self._retries:
++                print(f'[MixinSession] {session.name} failed before output, switching node')
++                continue
++            for warning in pending: yield warning
++            if status == 'complete' and attempt:
++                self._cur_idx = idx; self._switched_at = time.time()
++            if not isinstance(result, StreamBlocks) and status != 'complete':
++                result = StreamBlocks(result, status=status, output_started=yielded)
++            return result
+--- a/ga.py
++++ b/ga.py
+@@ -517,0 +518,2 @@
++        if getattr(response, 'stream_status', 'complete') != 'complete':
++            return StepOutcome({}, should_exit=True)
+--- a/agent_loop.py
++++ b/agent_loop.py
+@@ -68,0 +69,5 @@
++        tool_calls = []; tool_results = []
++        stream_status = getattr(response, 'stream_status', 'complete')
++        if stream_status != 'complete':
++            exit_reason = {'result': 'EXITED', 'data': {'stream_status': stream_status}}
++            break

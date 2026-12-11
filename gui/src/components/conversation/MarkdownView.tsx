@@ -12,12 +12,14 @@ import remarkCjkFriendly from "remark-cjk-friendly/parseOnly";
 import remarkGfm from "remark-gfm";
 
 import { CodeBlock } from "@/components/conversation/CodeBlock";
+import { InlineErrorBox } from "@/components/conversation/InlineErrorBox";
 import { MarkdownImage } from "@/components/conversation/MarkdownImage";
 import {
   FileAnchor,
   FileInlineCode,
 } from "@/components/conversation/LocalFileReference";
 import { CodeBlockContext } from "@/lib/code-block-context";
+import { splitInlineErrorSegments } from "@/lib/ipc/inline-error-notice";
 import { DocumentPathContext } from "@/lib/local-files";
 import { remarkDocumentHeadings } from "@/lib/remark-document-headings";
 import { markdownUrlTransform } from "@/lib/markdown-image-src";
@@ -146,6 +148,15 @@ export const MarkdownView = memo(function MarkdownView({
   const proseStyle = {
     "--galley-prose-serif": "var(--font-serif)",
   } as CSSProperties;
+  const remarkPlugins = [
+    remarkGfm,
+    remarkCjkFriendly,
+    ...(documentPath ? [remarkDocumentHeadings] : []),
+    ...(softBreaks ? [remarkBreaks] : []),
+  ];
+  const segments = documentPath ? null : splitInlineErrorSegments(source);
+  const hasInlineError =
+    segments !== null && segments.some((seg) => seg.kind === "error");
   return (
     <div
       data-document-preview={documentPath ? "" : undefined}
@@ -160,18 +171,33 @@ export const MarkdownView = memo(function MarkdownView({
         <CodeBlockContext.Provider
           value={streaming ? CODE_BLOCKS_STREAMING : CODE_BLOCKS_SETTLED}
         >
-          <ReactMarkdown
-            remarkPlugins={[
-              remarkGfm,
-              remarkCjkFriendly,
-              ...(documentPath ? [remarkDocumentHeadings] : []),
-              ...(softBreaks ? [remarkBreaks] : []),
-            ]}
-            components={COMPONENTS}
-            urlTransform={markdownUrlTransform}
-          >
-            {source}
-          </ReactMarkdown>
+          {hasInlineError && segments ? (
+            segments.map((seg, idx) =>
+              seg.kind === "error" ? (
+                <InlineErrorBox
+                  key={`err-${idx}-${seg.notice.code}`}
+                  notice={seg.notice}
+                />
+              ) : (
+                <ReactMarkdown
+                  key={`md-${idx}`}
+                  remarkPlugins={remarkPlugins}
+                  components={COMPONENTS}
+                  urlTransform={markdownUrlTransform}
+                >
+                  {seg.text}
+                </ReactMarkdown>
+              ),
+            )
+          ) : (
+            <ReactMarkdown
+              remarkPlugins={remarkPlugins}
+              components={COMPONENTS}
+              urlTransform={markdownUrlTransform}
+            >
+              {source}
+            </ReactMarkdown>
+          )}
         </CodeBlockContext.Provider>
       </DocumentPathContext.Provider>
     </div>

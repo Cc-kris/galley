@@ -62,6 +62,7 @@ jobs:
           - platform: macos-15
             target: aarch64-apple-darwin
             arch: aarch64
+            app_name: Sirius
             bundle_dir: dmg
             bundle_glob: "*.dmg"
           # Mac Intel via cross-compile on macos-15 (arm64 runner).
@@ -70,11 +71,13 @@ jobs:
           - platform: macos-15
             target: x86_64-apple-darwin
             arch: x64
+            app_name: Sirius
             bundle_dir: dmg
             bundle_glob: "*.dmg"
           - platform: windows-2022
             target: x86_64-pc-windows-msvc
             arch: x64
+            app_name: Sirius
             bundle_dir: nsis
             bundle_glob: "*-setup.exe"
 
@@ -279,7 +282,7 @@ jobs:
 
       - name: Managed GA app bundle gate
         if: matrix.target == 'aarch64-apple-darwin' || matrix.target == 'x86_64-apple-darwin'
-        run: node scripts/check-managed-ga-app-bundle.mjs core/target/${{ matrix.target }}/release/bundle/macos/Galley.app
+        run: node scripts/check-managed-ga-app-bundle.mjs core/target/${{ matrix.target }}/release/bundle/macos/${{ matrix.app_name }}.app
 
       # Tauri's bundler names artifacts `Galley_<version>_<arch>.<ext>`
       # with no `artifactName` config to customize. Post-build, insert
@@ -317,7 +320,7 @@ jobs:
               for file in "$bundle_root/macos"/*.app.tar.gz "$bundle_root/macos"/*.app.tar.gz.sig; do
                 name="$(basename "$file")"
                 suffix="${name#*.app.tar.gz}"
-                cp "$file" "$out/Galley_${version}_macOS_${{ matrix.arch }}.app.tar.gz${suffix}"
+                cp "$file" "$out/${{ matrix.app_name }}_${version}_macOS_${{ matrix.arch }}.app.tar.gz${suffix}"
                 updater_count=$((updater_count + 1))
               done
               ;;

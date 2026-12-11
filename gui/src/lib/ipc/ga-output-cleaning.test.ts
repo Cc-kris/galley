@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  cleanFinalAnswer,
   cleanPartialContent,
   extractLiveThinking,
   extractPreamble,
@@ -291,5 +292,32 @@ describe("extractLiveThinking", () => {
     expect(
       extractLiveThinking(`<thinking>unterminated\n${dispatch}output`),
     ).toEqual({ text: "unterminated", open: false });
+  });
+});
+
+describe("unclosed bare <summary> prefix (2026-12-11)", () => {
+  // 模型漏写 </summary> 时，裸前缀会让 micromark 把整条回复当成 HTML block
+  // 吞进一个 <pre><code>（实测整段回复渲染成单个代码块）。两条清洗路径
+  // 都必须先剥掉前缀标签本身，正文照常当 markdown 渲染。
+  const raw =
+    "<summary>诊断已闭环：文本文件，标签必须完整闭合。\n\n## 正文\n\n**那不是我发的。**";
+
+  it("cleanFinalAnswer keeps the body and drops the bare tag", () => {
+    const out = cleanFinalAnswer(raw);
+    expect(out.startsWith("<summary>")).toBe(false);
+    expect(out).toContain("## 正文");
+    expect(out).toContain("那不是我发的");
+  });
+
+  it("cleanPartialContent no longer returns an empty string mid-stream", () => {
+    // 回归点：修复前这里返回 ""，整个流式区域空白，直到 turn_end 才突然出现。
+    const out = cleanPartialContent(raw);
+    expect(out.length).toBeGreaterThan(20);
+    expect(out).toContain("那不是我发的");
+  });
+
+  it("leaves a properly closed <summary> block untouched in shape", () => {
+    const closed = "<summary>一句话</summary>\n\n正文。";
+    expect(cleanFinalAnswer(closed)).toBe("正文。");
   });
 });

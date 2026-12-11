@@ -1943,6 +1943,7 @@ export const enCopy: AppCopy = {
     foldDenied: (n) => (n === 1 ? "1 denial" : `${n} denials`),
     foldExpand: "Show steps",
     foldCollapse: "Hide steps",
+    collapseDetail: "Collapse",
     thinking: "Thinking…",
     answering: "Answering…",
     runWorking: "Working",
@@ -2057,6 +2058,43 @@ export const enCopy: AppCopy = {
       "Sirius's bundled runtime is incomplete. Reinstall or update Sirius.",
     gaPathInvalid:
       "The connected GenericAgent folder is unavailable. Choose the GA folder again in Settings > Runtime.",
+    inline: {
+      upstreamDown: "Service temporarily unavailable. Please try again shortly.",
+      rateLimited: "Too many requests. Please try again shortly.",
+      retryAfterTooLong: (retryAfter: string, retryCap: string) =>
+        `Service busy — wait ${retryAfter}s (exceeds ${retryCap}s auto-retry cap).`,
+      authFailed:
+        "Invalid API Key or no access to this model. Check Settings > Models.",
+      badRequest: "Invalid request parameters or model not found.",
+      accountInvalid:
+        "API Key disabled or quota exhausted. Check your key and balance in Settings > Models.",
+      upstreamRejected: "Upstream rejected this request. Please try again.",
+      streamCut: "Connection interrupted before a complete reply arrived.",
+      streamCutPartial: "Output interrupted: connection dropped mid-reply.",
+      streamNoStop: "Connection interrupted without a complete reply.",
+      truncatedMaxTokens:
+        "Reply truncated at token limit. Send “Continue” to finish in steps.",
+      truncatedLength: "Reply truncated at length limit. Continue in smaller steps.",
+      truncatedContentFilter: "Reply blocked by safety content filter.",
+      truncatedPauseTurn: "Model paused output. Send “Continue” to resume.",
+      truncatedOther: (reason: string) => `Reply truncated (${reason}).`,
+      refusal: "The model declined to answer this request.",
+      toolUnfinished: "Tool call was cut off and cancelled.",
+      toolArgsInvalid: "Incomplete tool arguments; call cancelled.",
+      toolMarkupLeak: "Malformed tool output detected; regenerating…",
+      toolTextFallback: "Recovered text-form tool call and executed it.",
+      retryScheduled: (delaySec: string, attempt: string, maxAttempts: string) =>
+        `Upstream error — retrying in ${delaySec}s (${attempt}/${maxAttempts})…`,
+      emptyResponse: "Model returned an empty response; retrying…",
+      upstreamErrorAsReply: "Upstream returned an error as reply; retrying…",
+      planPrematureDone: "Plan mode requires verification before finishing.",
+      httpError: (statusCode: number) => `Service error (HTTP ${statusCode}).`,
+      requestFailed: "Request failed. Please try again shortly.",
+      expandRaw: "Show full",
+      collapseRaw: "Collapse",
+      copyNotice: "Copy error notice",
+      copiedNotice: "Copied",
+    },
   },
   toasts: {
     conversationUpdated: "Conversation updated",

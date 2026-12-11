@@ -18,6 +18,18 @@ const GA_TAG_PATTERNS: RegExp[] = [
 const FILE_REF_PATTERN = /\[FILE:[^\]]+\]/g;
 
 /**
+ * 2026-12-11：未闭合的裸 `<summary>` 前缀。
+ *
+ * `GA_TAG_PATTERNS` 只吃成对的 `<summary>…</summary>`。模型有时把快照写成
+ * 裸前缀（漏写闭合）再跟整段正文，标签便原样进到 MarkdownView；micromark
+ * 把它当成 HTML block 起始 → 其后整段正文被吞进一个 `<pre><code>`，用户
+ * 看到的就是"整条回复变成一个代码块"。
+ *
+ * 这里只剥掉这个裸前缀标签本身，正文继续按 markdown 渲染；DB 数据不动。
+ */
+const UNCLOSED_SUMMARY_PREFIX = /^(\s*)<summary>/;
+
+/**
  * Strip GA's internal structured tags + file refs from a free-text
  * field the LLM wrote. Used for ask_user's `question` / `candidates`:
  * those arrive raw from the tool args, and the LLM occasionally wraps
@@ -179,6 +191,8 @@ export function cleanFinalAnswer(text: string): string {
   if (!text) return "";
   let out = text;
   for (const p of GA_TAG_PATTERNS) out = out.replace(p, "");
+  // 裸 <summary> 会变成 markdown 的 HTML block 起始符，吞掉整段正文。
+  out = out.replace(UNCLOSED_SUMMARY_PREFIX, "$1");
   out = out.replace(LLM_RUNNING_MARKER, "");
   out = out.replace(TOOL_ACTION_LINE, "");
   out = out.replace(PHASE_PREAMBLE, "");
@@ -290,6 +304,12 @@ export function cleanPartialContent(text: string): string {
   //     → TurnMarker副标题; the prose preamble is a duplicate the
   //     user reads twice. See PHASE_PREAMBLE comment.
   out = out.replace(PHASE_PREAMBLE, "");
+
+  // 1i. 裸 <summary>（无闭合）先剥掉前缀标签本身，再进第 2 步的
+  //     "未闭合标签 ⇒ 截断" 判定。否则模型把快照写成裸前缀时，
+  //     位置 0 的开标签会把整段已到达的正文截成空串（用户看到
+  //     回复流式区域空白，turn_end 后才突然出现）。
+  out = out.replace(UNCLOSED_SUMMARY_PREFIX, "$1");
 
   // 2. Unclosed open tag — truncate at its position.
   let earliestUnclosed = -1;

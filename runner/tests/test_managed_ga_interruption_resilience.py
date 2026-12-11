@@ -31,7 +31,14 @@ if str(_MANAGED_GA_CODE) not in sys.path:
 
 _PREVIOUS_DONT_WRITE_BYTECODE = sys.dont_write_bytecode
 sys.dont_write_bytecode = True
-sys.modules.setdefault("requests", types.ModuleType("requests"))
+# Only stub `requests` when the real package is unavailable (offline dev
+# box). On CI / release runners requests is a declared dependency, and a
+# bare ModuleType would shadow it for *every* later test in the session
+# (pytest shares sys.modules), breaking `requests.ConnectionError` etc.
+try:
+    import requests as _real_requests  # noqa: F401
+except ImportError:
+    sys.modules.setdefault("requests", types.ModuleType("requests"))
 urllib3_stub = types.ModuleType("urllib3")
 urllib3_typed = cast(Any, urllib3_stub)
 urllib3_typed.exceptions = types.SimpleNamespace(InsecureRetryWarning=Warning)
