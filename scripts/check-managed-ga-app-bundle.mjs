@@ -7,6 +7,13 @@ import { fileURLToPath } from "node:url";
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, "..");
 
+// Default app name comes from tauri.conf.json `productName` so a product
+// rename (v1.1.0: Galley → Sirius) cannot silently break this gate.
+const tauriConf = JSON.parse(
+  fs.readFileSync(path.join(repoRoot, "core", "tauri.conf.json"), "utf8"),
+);
+const defaultAppName = `${tauriConf.productName}.app`;
+
 const appPath =
   process.argv[2] ??
   path.join(
@@ -16,7 +23,7 @@ const appPath =
     "release",
     "bundle",
     "macos",
-    "Galley.app",
+    defaultAppName,
   );
 const macOsRoot = path.join(appPath, "Contents", "MacOS");
 const resourcesRoot = path.join(appPath, "Contents", "Resources");

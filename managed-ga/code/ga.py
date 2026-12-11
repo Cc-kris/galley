@@ -248,8 +248,46 @@ def _scan_files(base, depth=2):
             if e.is_file(): yield (e.name, e.path)
             elif depth > 0 and e.is_dir(follow_symlinks=False): yield from _scan_files(e.path, depth - 1)
     except (PermissionError, OSError): pass
+
+# 2026-12-11：判断「未闭合 <summary> 是否真被截断」用的句末标点集。
+# 正文以这些字符收尾 → 是完整答复，只是漏写闭合标签，不该当成上游截断。
+_SENTENCE_ENDERS = set("。！？!?.;；:：…）)】」』\"'\u201d\u2019")
+
+_BINARY_MAGIC = (
+    b'\x89PNG\r\n\x1a\n', b'\xff\xd8\xff', b'GIF87a', b'GIF89a', b'BM', b'II*\x00', b'MM\x00*',
+    b'%PDF-', b'PK\x03\x04', b'PK\x05\x06', b'\x1f\x8b', b'BZh', b'\x7fELF', b'\xca\xfe\xba\xbe',
+    b'RIFF', b'OggS', b'ID3', b'\x00\x00\x01\x00', b'\x00\x00\x00\x0cjP', b'ftyp',
+)
+
+def _looks_binary(path):
+    """返回 (is_binary, detail)。按扩展名 + 头部魔数 + 前 8KB 控制字符比例判断。"""
+    ext = os.path.splitext(path)[1].lower()
+    bins = {'.png','.jpg','.jpeg','.gif','.bmp','.webp','.ico','.tif','.tiff','.heic','.avif',
+            '.pdf','.zip','.gz','.bz2','.xz','.7z','.rar','.tar','.jar','.whl','.apk','.ipa','.dmg',
+            '.mp3','.mp4','.mov','.avi','.mkv','.flac','.wav','.ogg','.webm',
+            '.xlsx','.docx','.pptx','.sqlite','.db','.pyc','.so','.dylib','.dll','.exe','.woff','.woff2','.ttf','.otf'}
+    try:
+        with open(path, 'rb') as fb: head = fb.read(8192)
+    except Exception as e:
+        return False, str(e)
+    if not head: return False, 'empty'
+    if ext in bins: return True, f'扩展名 {ext}'
+    for magic in _BINARY_MAGIC:
+        if head.startswith(magic): return True, f'魔数 {magic[:6]!r}'
+    if b'\x00' in head: return True, '含 NUL 字节'
+    ctrl = sum(1 for b in head if b < 0x09 or (0x0e <= b < 0x20))
+    if ctrl / len(head) > 0.10: return True, f'控制字符占比 {ctrl/len(head):.0%}'
+    return False, ext or 'text'
+
 def file_read(path, start=1, keyword=None, count=200, show_linenos=True):
     try:
+        _isbin, _why = _looks_binary(path)
+        if _isbin:
+            sz = os.path.getsize(path) if os.path.exists(path) else -1
+            return (f"Error: 这不是文本文件（{_why}，{sz} bytes），file_read 无法读取。\n"
+                    f"看图/PDF/扫描件：图片用多模态模型直接看图（把图片作为 image 附件发给模型），无需 OCR 转述；\n"
+                    f"确需文本化时可用 ocr_utils 做本地 OCR。\n"
+                    f"二进制解析：请用 code_run 配合对应库处理。")
         with open(path, 'r', encoding='utf-8', errors='replace') as f:
             stream = ((i, l.rstrip('\r\n')) for i, l in enumerate(f, 1))
             stream = itertools.dropwhile(lambda x: x[0] < start, stream)
@@ -515,19 +553,26 @@ class GenericAgentHandler(BaseHandler):
         '''这是一个特殊工具，由引擎自主调用，不要包含在TOOLS_SCHEMA里。
         当模型在一轮中未显式调用任何工具时，由引擎自动触发。
         二次确认仅在回复几乎只包含<thinking>/<summary>和一段大代码块时触发。'''
+        if getattr(response, 'stream_status', 'complete') != 'complete':
+            return StepOutcome({}, should_exit=True)
         content = getattr(response, 'content', '') or ""
         thinking = getattr(response, 'thinking', '') or ""
         if not response or (not content.strip() and not thinking.strip()):
             yield "[Warn] LLM returned an empty response. Retrying...\n"
             return (yield from self._retry_or_exit("[ERROR] Blank response, regenerate and tooluse"))
-        # 1.4 未闭合的 <summary> = 上游把回复截断在半句上。
-        # 旧条件只认 content.endswith('</summary>')，而截断的摘要永远不会有闭合标签，
-        # 于是最该重试的形态恰好是唯一逃过检测的形态：落到下方兜底 next_prompt=None
-        # → agent_loop 判 CURRENT_TASK_DONE → 会话静默收工（用户只看到"自己断了"）。
-        # 会话库实测：以 <summary> 开头的 no_tool 收工点 879 个，其中未闭合 17 个，
-        # 这 17 个无一例外没有任何后续正文，是 100% 可靠的截断信号。
-        _truncated_summary = (content.lstrip().startswith('<summary>')
-                              and '</summary>' not in content)
+
+        # 1.4 未闭合的 <summary> —— 只有"看起来真的断在半句上"才算上游截断。
+        # 旧条件（开头是 <summary> 且无 </summary>）会把"模型忘了写闭合标签、
+        # 但正文已完整收尾"的正常答复也判成截断，于是引擎自动重发一句
+        # "[ERROR] Incomplete response. Regenerate and tooluse." 当作用户消息，
+        # 用户看到的就是"我没发过这句话，它自己反复重试"。
+        # 新判定：正文（剥掉前缀标签后）短于 40 字，或以非句末标点结尾 → 才判截断。
+        _truncated_summary = False
+        if content.lstrip().startswith('<summary>') and '</summary>' not in content:
+            _body = content.lstrip()[len('<summary>'):].strip()
+            _tail = _body[-1:] if _body else ""
+            _truncated_summary = (len(_body) < 40 or _tail not in _SENTENCE_ENDERS)
+
         if ('[!!! 流异常中断' in content[-100:] or '!!!Error:' in content[50:][-100:]
                 or _truncated_summary or (content.endswith('</summary>') and len(content) < 100)):
             return (yield from self._retry_or_exit("[ERROR] Incomplete response. Regenerate and tooluse."))
@@ -659,7 +704,8 @@ class GenericAgentHandler(BaseHandler):
             summary = smart_format(raw.replace('\n', ''), max_str_len=80)
             self.history_info.append('[Agent] ' + summary)
         if not rsumm and tool_calls and tool_calls[0]['tool_name'] != 'no_tool':
-            next_prompt += "\n\n\n[TIPS] 必须在回复文本中包含<summary>！\n\n"
+            next_prompt += ("\n\n\n[TIPS] 必须在回复正文最前面写 `<summary>一句话快照</summary>`，"
+                            "**标签必须完整闭合**（漏写 </summary> 会被判成上游截断并自动重试）。看细节先 file_read。\n\n")
         _plan = self._in_plan_mode()
 
         if turn % 175 == 0 and (not _plan):

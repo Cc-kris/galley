@@ -108,3 +108,10 @@ tray_preview.py
 artifacts-local/
 artifacts-v*/
 codeg-ga-architecture.html
+
+# Local scratch / audit artifacts (not part of the product)
+codeg-audit/
+.ultraplan-codeg-boundary/
+CHECKPOINT.md
+DIAG_summary_truncation_*.md
+managed-ga/runtime-backup-before-*/

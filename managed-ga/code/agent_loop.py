@@ -1,4 +1,4 @@
-import json, re, os
+import json, re, os, difflib
 from dataclasses import dataclass
 from typing import Any, Optional
 try: from plugins.hooks import trigger as _hook
@@ -13,10 +13,29 @@ def try_call_generator(func, *args, **kwargs):
     if hasattr(ret, '__iter__') and not isinstance(ret, (str, bytes, dict, list)): ret = yield from ret
     return ret
 
+# 模型常见幻觉工具名 → 真实注册名（历史数据里 read 出现 6 次、bash 3 次等）
+TOOL_ALIASES = {
+    'read': 'file_read', 'read_file': 'file_read', 'view': 'file_read', 'view_file': 'file_read',
+    'cat': 'file_read', 'open_file': 'file_read',
+    'write': 'file_write', 'write_file': 'file_write', 'create_file': 'file_write',
+    'patch': 'file_patch', 'edit': 'file_patch', 'edit_file': 'file_patch',
+    'apply_patch': 'file_patch', 'str_replace': 'file_patch',
+    'bash': 'code_run', 'sh': 'code_run', 'shell': 'code_run', 'exec': 'code_run',
+    'run': 'code_run', 'run_command': 'code_run', 'python': 'code_run',
+    'scan': 'web_scan', 'browser_scan': 'web_scan',
+    'js': 'web_execute_js', 'execute_js': 'web_execute_js', 'eval': 'web_execute_js',
+}
+
+def _known_tool_names(handler):
+    return sorted(n[3:] for n in dir(handler) if n.startswith('do_') and n not in ('do_no_tool', 'do_bad_json'))
+
 class BaseHandler:
     def turn_end_callback(self, response, tool_calls, tool_results, turn, next_prompt, exit_reason): return next_prompt
     def dispatch(self, tool_name, args, response, index=0, tool_num=1):
         method_name = f"do_{tool_name}"
+        if not hasattr(self, method_name) and tool_name in TOOL_ALIASES:
+            tool_name = TOOL_ALIASES[tool_name]
+            method_name = f"do_{tool_name}"
         if hasattr(self, method_name):
             args['_index'] = index; args['_tool_num'] = tool_num
             _hook('tool_before', locals())
@@ -25,8 +44,13 @@ class BaseHandler:
             return ret
         elif tool_name == 'bad_json': return StepOutcome(None, next_prompt=args.get('msg', 'bad_json'), should_exit=False)
         else:
-            yield f"未知工具: {tool_name}\n"
-            return StepOutcome(None, next_prompt=f"未知工具 {tool_name}", should_exit=False)
+            _known = _known_tool_names(self)
+            _close = difflib.get_close_matches(tool_name, _known + list(TOOL_ALIASES), n=3, cutoff=0.5)
+            _msg = (f"未知工具 '{tool_name}'。可用工具: {', '.join(_known)}"
+                    + (f"。最接近的是: {', '.join(_close)}" if _close else "")
+                    + "。请改用上述工具名重新调用。")
+            yield _msg + "\n"
+            return StepOutcome({"status": "error", "msg": _msg}, next_prompt=_msg, should_exit=False)
 
 def json_default(o): return list(o) if isinstance(o, set) else str(o)
 def exhaust(g):
@@ -66,6 +90,11 @@ def agent_runner_loop(client, system_prompt, user_input, handler, tools_schema,
             if cleaned: yield cleaned + '\n'
         _hook('llm_after', locals())
 
+        tool_calls = []; tool_results = []
+        stream_status = getattr(response, 'stream_status', 'complete')
+        if stream_status != 'complete':
+            exit_reason = {'result': 'EXITED', 'data': {'stream_status': stream_status}}
+            break
         if not response.tool_calls: tool_calls = [{'tool_name': 'no_tool', 'args': {}}]
         else: tool_calls = [{'tool_name': tc.function.name, 'args': json.loads(tc.function.arguments), 'id': tc.id}
                           for tc in response.tool_calls]

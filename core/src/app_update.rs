@@ -190,7 +190,7 @@ pub async fn check_app_update<R: Runtime>(
 ) -> Result<AppUpdateCheckResult, String> {
     let current_version = app_version(&app);
     let Some(update) = check_available_update(&app).await? else {
-        if updater_configured() {
+        if updater_configured(&app) {
             return Ok(AppUpdateCheckResult::UpToDate { current_version });
         }
         return Ok(AppUpdateCheckResult::Unconfigured { current_version });
@@ -289,39 +289,65 @@ async fn stop_galley_child_processes<R: Runtime>(app: &AppHandle<R>) {
 }
 
 async fn check_available_update<R: Runtime>(app: &AppHandle<R>) -> Result<Option<Update>, String> {
-    let Some((pubkey, endpoint_raw)) = updater_inputs() else {
+    let Some((pubkey, endpoint_raw)) = updater_inputs(app) else {
         return Ok(None);
     };
 
     let endpoint = endpoint_raw
         .parse()
-        .map_err(|e| format_invalid_update_endpoint(endpoint_raw, e))?;
+        .map_err(|e| format_invalid_update_endpoint(&endpoint_raw, e))?;
     let updater = app
         .updater_builder()
         .pubkey(pubkey)
         .endpoints(vec![endpoint])
-        .map_err(|e| format_update_error_with_endpoint("check", endpoint_raw, e))?
+        .map_err(|e| format_update_error_with_endpoint("check", &endpoint_raw, e))?
         .build()
-        .map_err(|e| format_update_error_with_endpoint("check", endpoint_raw, e))?;
+        .map_err(|e| format_update_error_with_endpoint("check", &endpoint_raw, e))?;
 
     updater
         .check()
         .await
-        .map_err(|e| format_update_error_with_endpoint("check", endpoint_raw, e))
+        .map_err(|e| format_update_error_with_endpoint("check", &endpoint_raw, e))
 }
 
-fn updater_configured() -> bool {
-    updater_inputs().is_some()
+fn updater_configured<R: Runtime>(app: &AppHandle<R>) -> bool {
+    updater_inputs(app).is_some()
 }
 
-fn updater_inputs() -> Option<(&'static str, &'static str)> {
-    let pubkey = option_env!("GALLEY_UPDATER_PUBKEY")
-        .map(str::trim)
-        .filter(|s| !s.is_empty())?;
-    let endpoint = option_env!("GALLEY_UPDATER_ENDPOINT")
-        .map(str::trim)
-        .filter(|s| !s.is_empty())?;
-    Some((pubkey, endpoint))
+/// Updater credentials, first match wins:
+///
+/// 1. **Compile-time env** (`GALLEY_UPDATER_PUBKEY` / `GALLEY_UPDATER_ENDPOINT`) —
+///    what CI sets (`.github/workflows/release.yml`).
+/// 2. **The baked `plugins.updater` block** — what `tauri build --config
+///    tauri.updater.generated.conf.json` writes into the binary.
+///
+/// The fallback matters: a local build has no env vars, so before it existed
+/// every hand-built app reported `Unconfigured` ("开发版未连接更新通道") even
+/// though the release channel config was already compiled into the same
+/// binary — the plugin read it, this module did not.
+fn updater_inputs<R: Runtime>(app: &AppHandle<R>) -> Option<(String, String)> {
+    fn non_empty(s: &str) -> Option<&str> {
+        let s = s.trim();
+        (!s.is_empty()).then_some(s)
+    }
+
+    let from_env = || {
+        let pubkey = option_env!("GALLEY_UPDATER_PUBKEY").and_then(non_empty)?;
+        let endpoint = option_env!("GALLEY_UPDATER_ENDPOINT").and_then(non_empty)?;
+        Some((pubkey.to_string(), endpoint.to_string()))
+    };
+
+    from_env().or_else(|| {
+        let updater_cfg = app.config().plugins.0.get("updater")?;
+        let pubkey = updater_cfg.get("pubkey")?.as_str().and_then(non_empty)?;
+        let endpoint = updater_cfg
+            .get("endpoints")?
+            .as_array()?
+            .first()?
+            .as_str()
+            .and_then(non_empty)?;
+        Some((pubkey.to_string(), endpoint.to_string()))
+    })
 }
 
 fn app_version<R: Runtime>(app: &AppHandle<R>) -> String {

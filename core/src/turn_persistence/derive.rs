@@ -265,6 +265,21 @@ fn strip_ga_tag_blocks(text: &str) -> String {
     out
 }
 
+/// 2026-12-11：剥掉**未闭合**的裸 `<summary>` 前缀（`/^(\s*)<summary>/`）。
+///
+/// `GA_TAG_BLOCKS` 只吃成对的 `<summary>…</summary>`。模型有时把快照写成裸
+/// 前缀（漏闭合）再跟整段正文，标签原样进 MarkdownView 后被 micromark 当成
+/// HTML block 起始 → 整条回复连同正文被吞进一个代码块（实测整段渲染成单个
+/// `<pre><code>`）。这里只去掉前缀标签本身，正文继续按 markdown 解析；
+/// 行首空白与位置不变，摘要快照还能照常抽取。
+fn strip_unclosed_summary_prefix(text: &str) -> String {
+    let lead = text.len() - text.trim_start_matches(is_js_space).len();
+    match text[lead..].strip_prefix("<summary>") {
+        Some(tail) => format!("{}{}", &text[..lead], tail),
+        None => text.to_string(),
+    }
+}
+
 // ---------------- the derivations ----------------
 
 /// `cleanFinalAnswer`.
@@ -273,6 +288,7 @@ pub(crate) fn clean_final_answer(text: &str) -> String {
         return String::new();
     }
     let mut out = strip_ga_tag_blocks(text);
+    out = strip_unclosed_summary_prefix(&out);
     out = replace_line_anchored(&out, llm_running_marker_at);
     out = replace_line_anchored(&out, action_line_at);
     out = replace_line_anchored(&out, phase_preamble_at);
@@ -463,6 +479,22 @@ mod tests {
         for (x, want) in cases {
             assert_eq!(js_number_to_string(x), want, "{x:e}");
         }
+    }
+
+    #[test]
+    fn unclosed_bare_summary_prefix_is_stripped_from_final_answer() {
+        // 模型漏写 </summary> 时，裸前缀会让 markdown 把整条回复当成 HTML
+        // block 吞进一个代码块。clean_final_answer 必须剥掉这个前缀标签，
+        // 正文原样保留；成对标签则整块删除（原有行为不变）。
+        let raw = "<summary>诊断已闭环：文本文件，标签必须完整闭合。\n\n## 正文\n\n**那不是我发的。**";
+        let got = clean_final_answer(raw);
+        assert!(!got.starts_with("<summary>"), "裸前缀未剥离: {got}");
+        assert!(got.contains("## 正文"), "正文丢失: {got}");
+        assert!(got.contains("那不是我发的"), "正文丢失: {got}");
+        assert_eq!(got, "诊断已闭环：文本文件，标签必须完整闭合。\n\n## 正文\n\n**那不是我发的。**");
+
+        // 行首有空白也要剥。
+        assert_eq!(clean_final_answer("  <summary>x 完成。</summary>正文"), "正文");
     }
 
     #[test]
