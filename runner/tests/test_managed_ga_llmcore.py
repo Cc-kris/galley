@@ -17,31 +17,53 @@ if str(_MANAGED_GA_CODE) not in sys.path:
 
 _PREVIOUS_DONT_WRITE_BYTECODE = sys.dont_write_bytecode
 sys.dont_write_bytecode = True
-requests_stub = types.ModuleType("requests")
+# Fake request-level errors used by tests below (parameterised cases), and as
+# the *stub* exceptions when the real requests package is missing.
 class _RequestError(Exception): pass
 class _ConnectionError(_RequestError): pass
 class _Timeout(_RequestError): pass
 class _ChunkedEncodingError(_RequestError): pass
-requests_stub.ConnectionError = _ConnectionError
-requests_stub.Timeout = _Timeout
-requests_stub.exceptions = types.SimpleNamespace(
-    RequestException=_RequestError, ChunkedEncodingError=_ChunkedEncodingError)
-sys.modules.setdefault("requests", requests_stub)
-urllib3_stub = types.ModuleType("urllib3")
-urllib3_typed = cast(Any, urllib3_stub)
-urllib3_typed.exceptions = types.SimpleNamespace(InsecureRequestWarning=Warning)
-urllib3_typed.disable_warnings = lambda *_args, **_kwargs: None
-# Upstream 1b6442f hooks urllib3.connection.HTTPConnection.request at import
-# time (abort() socket registry); the stub needs that attribute chain.
-urllib3_typed.connection = types.SimpleNamespace(
-    HTTPConnection=type("HTTPConnection", (), {"request": lambda self, *a, **k: None})
-)
-sys.modules.setdefault("urllib3", urllib3_stub)
+
+# Only install stubs when the real deps are unavailable (offline dev box).
+# On CI requests/urllib3 are installed, and a bare ModuleType registered via
+# setdefault would shadow them for the whole pytest session (sys.modules is
+# shared across test modules), e.g. breaking `requests.ConnectionError`.
+try:
+    import requests as _real_requests  # noqa: F401
+except ImportError:
+    requests_stub = types.ModuleType("requests")
+    requests_stub.ConnectionError = _ConnectionError
+    requests_stub.Timeout = _Timeout
+    requests_stub.exceptions = types.SimpleNamespace(
+        RequestException=_RequestError, ChunkedEncodingError=_ChunkedEncodingError)
+    sys.modules.setdefault("requests", requests_stub)
+try:
+    import urllib3 as _real_urllib3  # noqa: F401
+except ImportError:
+    urllib3_stub = types.ModuleType("urllib3")
+    urllib3_typed = cast(Any, urllib3_stub)
+    urllib3_typed.exceptions = types.SimpleNamespace(InsecureRequestWarning=Warning)
+    urllib3_typed.disable_warnings = lambda *_args, **_kwargs: None
+    # Upstream 1b6442f hooks urllib3.connection.HTTPConnection.request at import
+    # time (abort() socket registry); the stub needs that attribute chain.
+    urllib3_typed.connection = types.SimpleNamespace(
+        HTTPConnection=type("HTTPConnection", (), {"request": lambda self, *a, **k: None})
+    )
+    sys.modules.setdefault("urllib3", urllib3_stub)
 
 try:
     import llmcore  # noqa: E402
 finally:
     sys.dont_write_bytecode = _PREVIOUS_DONT_WRITE_BYTECODE
+
+# Re-bind the fake transport errors to the `requests` implementation the tests
+# actually imported (real package on CI, stub locally). llmcore's retry
+# classifier does `isinstance(exc, requests.ConnectionError/Timeout/...)`, so
+# locally-invented classes would silently stop counting as network failures.
+_RequestError = llmcore.requests.exceptions.RequestException
+_ConnectionError = llmcore.requests.ConnectionError
+_Timeout = llmcore.requests.Timeout
+_ChunkedEncodingError = llmcore.requests.exceptions.ChunkedEncodingError
 
 
 def test_tryparse_repairs_raw_windows_path_backslashes() -> None:
