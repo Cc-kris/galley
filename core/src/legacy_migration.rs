@@ -521,6 +521,222 @@ pub async fn run_legacy_migration<R: Runtime>(
         .map(|_| ())
 }
 
+/// Take over a previous install's data directory at startup, before the
+/// SQL plugin opens anything.
+///
+/// Why this exists: renaming the bundle identifier moved the data
+/// directory from `app.galley` to `app.sirius`. Every existing install
+/// therefore starts against an *empty* directory, and the GUI — seeing
+/// no models configured — drops the user into onboarding, which reads
+/// exactly like "the upgrade deleted all my data". The migration used
+/// to be reachable only as a button in Settings, which nobody finds
+/// from an onboarding screen. Upgrading must be invisible: the old
+/// directory is adopted here, on the first launch, and the app opens
+/// on the user's own conversations.
+///
+/// Two shapes, because both states occur in the wild:
+///
+/// * **Nothing on the new side yet** (the normal upgrade path): the
+///   whole directory is copied byte for byte. Fast, exact, and the
+///   schema ledger travels with it — verified against a real 0.6.6
+///   install: all 44 recorded migrations match the bundled SQL
+///   checksums, so the plugin only has to run the newer ones.
+/// * **The new side already exists but is empty** (the user already
+///   started the broken build once and got dropped into onboarding):
+///   the directory cannot be replaced wholesale without destroying
+///   whatever the new build wrote, so rows are merged in instead.
+///
+/// A marker file records the adoption. It is the *only* thing that
+/// makes this a one-shot: a user who deliberately starts fresh must
+/// not get their old data resurrected on every launch.
+/// Same decision tree as [`adopt_legacy_data_on_startup`], but with the
+/// directories supplied by the caller — production passes the resolved
+/// config dirs, tests pass fixture trees. Kept as one function so the
+/// tested code *is* the shipped code.
+pub(crate) fn adopt_legacy_data_into(
+    source: Option<&Path>,
+    target: Option<&Path>,
+) {
+    let Some(target) = target else {
+        return;
+    };
+    if target.join(MIGRATION_MARKER).exists() {
+        return;
+    }
+    let Some(source) = source else {
+        return;
+    };
+    if !source.join(app_paths::DB_FILENAME).is_file() {
+        return;
+    }
+
+    if !target.exists() || is_dir_empty(&target) {
+        match copy_dir_whole(&source, &target) {
+            Ok(copied) => {
+                eprintln!(
+                    "[adopt] copied legacy data {src} -> {dst} ({copied} files)",
+                    src = source.display(),
+                    dst = target.display()
+                );
+                stamp_adopted(&source, &target);
+            }
+            Err(e) => eprintln!("[adopt] whole-directory copy failed: {e}"),
+        }
+        return;
+    }
+
+    // The new directory already holds something. Only continue when it
+    // is a pristine post-onboarding database with no conversations of
+    // its own; anything else means this install has real user data and
+    // must not be touched.
+    match target_session_count(target) {
+        Ok(0) => {}
+        Ok(_) => return,
+        Err(e) => {
+            eprintln!("[adopt] cannot inspect target database: {e}");
+            return;
+        }
+    }
+    let source_owned = source.to_path_buf();
+    let target_owned = target.to_path_buf();
+    let result = run_on_private_runtime(move || {
+        tauri::async_runtime::block_on(async move {
+            let opts = sqlx::sqlite::SqliteConnectOptions::new()
+                .filename(target_owned.join(app_paths::DB_FILENAME))
+                .create_if_missing(false);
+            let pool = sqlx::sqlite::SqlitePoolOptions::new()
+                .max_connections(2)
+                .connect_with(opts)
+                .await
+                .map_err(|e| e.to_string())?;
+            let galley = crate::db::SqliteGalley::from_pool(pool);
+            migrate_legacy_data(&galley, &source_owned, &target_owned, None)
+                .await
+                .map_err(|e| e.to_string())
+        })
+    });
+    match result {
+        Ok(rows) => {
+            eprintln!("[adopt] merged {rows} legacy rows into empty install");
+            stamp_adopted(&source, &target);
+        }
+        Err(e) => eprintln!("[adopt] row merge failed: {e}"),
+    }
+}
+
+/// Entry point wired into `app_setup`: silently adopt the previous
+/// install's data directory before the SQL plugin opens anything.
+pub fn adopt_legacy_data_on_startup() {
+    let target = current_config_dir();
+    let source = legacy_config_dir();
+    if target.is_none() || source.is_none() {
+        return;
+    }
+    adopt_legacy_data_into(source.as_deref(), target.as_deref());
+}
+
+/// Count the conversations already in the target database. Missing
+/// file, missing table, or an unreadable database all surface as `Err`
+/// so the caller can leave the directory alone rather than guess.
+fn target_session_count(target: &Path) -> Result<i64, String> {
+    let db = target.join(app_paths::DB_FILENAME);
+    if !db.is_file() {
+        return Ok(0);
+    }
+    run_on_private_runtime(move || {
+        tauri::async_runtime::block_on(async move {
+            let opts = sqlx::sqlite::SqliteConnectOptions::new()
+                .filename(&db)
+                .create_if_missing(false);
+            let mut conn: sqlx::SqliteConnection = sqlx::Connection::connect_with(&opts)
+                .await
+                .map_err(|e| e.to_string())?;
+            let has_table: Option<i64> = sqlx::query_scalar(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='sessions'",
+            )
+            .fetch_optional(&mut conn)
+            .await
+            .map_err(|e| e.to_string())?;
+            if has_table.is_none() {
+                return Ok(0);
+            }
+            let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM sessions")
+                .fetch_one(&mut conn)
+                .await
+                .map_err(|e| e.to_string())?;
+            Ok(count)
+        })
+    })
+}
+
+/// Run `f` on a fresh thread with its own single-threaded tokio
+/// runtime. Both call sites below run async sqlx work from *sync*
+/// startup code, and neither can assume an ambient runtime: the Tauri
+/// runtime is not guaranteed to be up this early, while `#[tokio::test]`
+/// workers make any nested `block_on` panic. A dedicated thread is
+/// legal everywhere and cheap — these paths run at most a handful of
+/// times per process.
+fn run_on_private_runtime<F, T>(f: F) -> Result<T, String>
+where
+    F: FnOnce() -> Result<T, String> + Send + 'static,
+    T: Send + 'static,
+{
+    std::thread::spawn(move || {
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .map_err(|e| e.to_string())?;
+        let _guard = rt.enter();
+        f()
+    })
+    .join()
+    .map_err(|_| "private runtime thread panicked".to_string())?
+}
+
+/// True when `dir` exists and holds no entries at all.
+fn is_dir_empty(dir: &Path) -> bool {
+    fs::read_dir(dir)
+        .map(|mut entries| entries.next().is_none())
+        .unwrap_or(false)
+}
+
+/// Copy a directory tree verbatim. The bundled engine's scratch space
+/// (`managed-ga-state/temp`) is skipped: it is regenerated state, not
+/// user data, and on a real install it can be several hundred MB.
+fn copy_dir_whole(src: &Path, dst: &Path) -> std::io::Result<u64> {
+    let mut copied = 0_u64;
+    let mut stack = vec![(src.to_path_buf(), PathBuf::new())];
+    fs::create_dir_all(dst)?;
+    while let Some((dir, rel)) = stack.pop() {
+        for entry in fs::read_dir(&dir)? {
+            let entry = entry?;
+            let entry_rel = rel.join(entry.file_name());
+            if is_excluded(&entry_rel, EXCLUDED_DIRS) {
+                continue;
+            }
+            let file_type = entry.file_type()?;
+            let to = dst.join(&entry_rel);
+            if file_type.is_dir() {
+                fs::create_dir_all(&to)?;
+                stack.push((entry.path(), entry_rel));
+            } else if file_type.is_file() {
+                fs::copy(entry.path(), &to)?;
+                copied += 1;
+            }
+        }
+    }
+    Ok(copied)
+}
+
+/// Record the adoption so later launches leave both directories alone.
+/// A failure here is logged, not fatal: the worst case is one more
+/// merge attempt on the next start, which is additive and harmless.
+fn stamp_adopted(source: &Path, target: &Path) {
+    if let Err(e) = write_marker(target, source_fingerprint(source)) {
+        eprintln!("[adopt] could not write marker: {e}");
+    }
+}
+
 /// Tables that must never travel between databases: the migration
 /// ledger belongs to whichever build owns the file.
 const NEVER_COPY_TABLES: &[&str] = &["_sqlx_migrations"];
@@ -662,10 +878,29 @@ async fn copy_all_tables(
             .await?;
     }
 
+    // The database phase is 1–40 %: the first point is emitted *before*
+    // the heaviest table runs, so the bar leaves 0 immediately. Without
+    // it an 855 MB `messages` table with 74k rows kept the GUI at 0 for
+    // the whole single-statement insert, which read as "the migration
+    // button does nothing".
+    report(progress, 1, "database");
+
     let mut tx = conn.begin().await?;
     let mut done = 0_i64;
     let denom = total_rows.max(1);
-    let mut last_emitted = 0_u32;
+    // Per-table granularity: a big table is one `INSERT … SELECT`, so
+    // besides the row-based percentage we always advance one step when a
+    // table finishes — otherwise a handful of huge tables (or a legacy
+    // db whose row count we could not read) leaves the bar frozen.
+    let copyable_tables = tables
+        .iter()
+        .filter(|t| {
+            !NEVER_COPY_TABLES.contains(&t.as_str()) && !shadow_tables.contains(*t)
+        })
+        .count()
+        .max(1);
+    let mut tables_done = 0_usize;
+    let mut last_emitted = 1_u32;
 
     for table in &tables {
         if NEVER_COPY_TABLES.contains(&table.as_str()) || shadow_tables.contains(table) {
@@ -740,11 +975,22 @@ async fn copy_all_tables(
         };
         let inserted = sqlx::query::<Sqlite>(&sql).execute(&mut *tx).await?;
         done += inserted.rows_affected() as i64;
+        tables_done += 1;
 
-        // 0–40 % is the database phase; finished here means "up to the
-        // handoff point the file copy continues from".
-        let percent = ((done * 40 / denom).clamp(0, 40)) as u32;
-        if percent >= last_emitted + 2 {
+        // 1–40 % is the database phase; finished here means "up to the
+        // handoff point the file copy continues from". Two wrinkles
+        // forced the shape below:
+        //   * message ids arrive in `sqlite_master` name order, so the
+        //     single giant `messages` table can land first and take the
+        //     bar straight to 40 % — visually nothing for the rest.
+        //   * a legacy database whose tables we could not count would
+        //     keep `denom` at 1 and the bar at 0 forever.
+        // So take the row share *and* the table share, and always advance
+        // at least one point per finished table.
+        let row_pct = 1 + (done.max(0) as u128 * 39 / denom as u128) as u32;
+        let table_pct = 1 + (tables_done as u128 * 39 / copyable_tables as u128) as u32;
+        let percent = row_pct.min(table_pct).clamp(1, 40);
+        if percent > last_emitted {
             report(progress, percent, "database");
             last_emitted = percent;
         }
@@ -822,7 +1068,12 @@ fn copy_files_with_progress(
             }
             *copied = copied.saturating_add(size);
             let percent = 40 + ((*copied as u128 * 59 / total as u128) as u32).min(59);
-            if percent >= *last_emitted + 2 || (percent >= 99 && *last_emitted < 99) {
+            // Every file that moves the bar counts. Previously the bar
+            // only moved in 2-point steps, which on a 3 GB attachments
+            // tree meant long stretches of a frozen number; a directory
+            // of 3000 small files could stay put while bytes were in
+            // fact being copied.
+            if percent > *last_emitted {
                 report(progress, percent, "copying");
                 *last_emitted = percent;
             }
@@ -1304,5 +1555,257 @@ mod tests {
             .unwrap();
         assert_eq!(count, 1);
         pool.close().await;
+    }
+
+    /// Fixture: a legacy data dir with a database, an attachment file,
+    /// and engine scratch under `managed-ga-state/temp` that must never
+    /// travel.
+    /// Fixture: a legacy data dir with an empty-but-real database, an
+    /// attachment file, and engine scratch under
+    /// `managed-ga-state/temp` that must never travel.
+    fn make_legacy_dir(root: &Path) -> PathBuf {
+        let legacy = root.join("app.galley");
+        write_file(&legacy.join("files").join("a.txt"), b"attachment");
+        write_file(&legacy.join("managed-ga-state").join("memory").join("m.txt"), b"mem");
+        write_file(&legacy.join("managed-ga-state").join("temp").join("junk.bin"), b"j");
+        // A real (empty) SQLite database. Plain bytes would fail the
+        // attach with SQLITE_NOTADB; sqlite3 is available everywhere
+        // this test suite runs.
+        let db = legacy.join(app_paths::DB_FILENAME);
+        let out = std::process::Command::new("sqlite3")
+            .arg(db)
+            .arg("SELECT 1;")
+            .output()
+            .expect("sqlite3 must be installed to run the adopt tests");
+        assert!(out.status.success(), "sqlite3 failed: {out:?}");
+        legacy
+    }
+
+    #[test]
+    fn adopt_copies_whole_dir_when_target_missing() {
+        let dir = TempDir::new().unwrap();
+        let legacy = make_legacy_dir(dir.path());
+        let target = dir.path().join("app.sirius");
+
+        adopt_legacy_data_into(Some(&legacy), Some(&target));
+
+        assert!(target.join(app_paths::DB_FILENAME).is_file(), "db travels");
+        assert_eq!(
+            fs::read_to_string(target.join("files").join("a.txt")).unwrap(),
+            "attachment",
+            "attachments travel"
+        );
+        assert!(
+            target.join("managed-ga-state").join("memory").join("m.txt").is_file(),
+            "memory state travels"
+        );
+        assert!(
+            !target.join("managed-ga-state").join("temp").join("junk.bin").exists(),
+            "engine scratch must not travel"
+        );
+        assert!(
+            target.join(MIGRATION_MARKER).is_file(),
+            "adoption is recorded so it runs once"
+        );
+
+        // Second launch: marker present → nothing happens, even if the
+        // legacy side grew meanwhile.
+        write_file(&legacy.join("files").join("new.txt"), b"grew");
+        adopt_legacy_data_into(Some(&legacy), Some(&target));
+        assert!(
+            !target.join("files").join("new.txt").exists(),
+            "a marked adoption must not run again"
+        );
+    }
+
+    #[test]
+    fn adopt_skips_when_legacy_db_missing() {
+        let dir = TempDir::new().unwrap();
+        let legacy = dir.path().join("app.galley");
+        write_file(&legacy.join("random.txt"), b"no database here");
+        let target = dir.path().join("app.sirius");
+
+        adopt_legacy_data_into(Some(&legacy), Some(&target));
+        assert!(!target.exists(), "a dir without workbench.db is not user data");
+    }
+
+    /// Target already started the new build once (empty sessions table,
+    /// some new-build file): rows are merged, local files kept.
+    #[tokio::test]
+    async fn adopt_merges_rows_into_empty_install() {
+        let dir = TempDir::new().unwrap();
+        let legacy = make_legacy_dir(dir.path());
+        let target = dir.path().join("app.sirius");
+
+        // An empty new-install database with a sessions table, plus a
+        // file the new build wrote that must survive. (Directories are
+        // created first: SQLite refuses to create files in a missing
+        // parent directory, which made the earlier version of this
+        // fixture fail with SQLITE_CANTOPEN.)
+        {
+            use sqlx::sqlite::SqlitePoolOptions;
+            fs::create_dir_all(&target).unwrap();
+            write_file(&target.join("new-build.txt"), b"keep me");
+            let pool: sqlx::SqlitePool = SqlitePoolOptions::new()
+                .max_connections(1)
+                .connect(&format!(
+                    "sqlite://{}?mode=rwc",
+                    target.join(app_paths::DB_FILENAME).display()
+                ))
+                .await
+                .unwrap();
+            sqlx::query("CREATE TABLE sessions (id TEXT PRIMARY KEY, title TEXT)")
+                .execute(&pool)
+                .await
+                .unwrap();
+            pool.close().await;
+        }
+        // The legacy "database" must be a real sqlite file for the row
+        // merge to attach it; create it with a proper connection before
+        // the adopt call (a fixture that writes plain bytes here fails
+        // the attach with SQLITE_NOTADB).
+        {
+            use sqlx::sqlite::SqlitePoolOptions;
+            fs::create_dir_all(&legacy).unwrap();
+            let pool: sqlx::SqlitePool = SqlitePoolOptions::new()
+                .max_connections(1)
+                .connect(&format!(
+                    "sqlite://{}?mode=rwc",
+                    legacy.join(app_paths::DB_FILENAME).display()
+                ))
+                .await
+                .unwrap();
+            for sql in [
+                "CREATE TABLE sessions (id TEXT PRIMARY KEY, title TEXT)",
+                "INSERT INTO sessions VALUES ('s1', 'from legacy')",
+            ] {
+                sqlx::query(sql).execute(&pool).await.unwrap();
+            }
+            pool.close().await;
+        }
+
+        adopt_legacy_data_into(Some(&legacy), Some(&target));
+
+        use sqlx::sqlite::SqlitePoolOptions;
+        let pool: sqlx::SqlitePool = SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect(&format!(
+                "sqlite://{}?mode=rwc",
+                target.join(app_paths::DB_FILENAME).display()
+            ))
+            .await
+            .unwrap();
+        let titles: Vec<String> = sqlx::query_scalar("SELECT title FROM sessions")
+            .fetch_all(&pool)
+            .await
+            .unwrap();
+        pool.close().await;
+        assert_eq!(titles, vec!["from legacy".to_string()], "rows travel");
+        assert_eq!(
+            fs::read_to_string(target.join("new-build.txt")).unwrap(),
+            "keep me",
+            "files the new build wrote survive the merge"
+        );
+        assert!(
+            target.join(MIGRATION_MARKER).is_file(),
+            "merge adoption is recorded too"
+        );
+    }
+
+    /// A target that already holds real conversations is never touched.
+    #[tokio::test]
+    async fn adopt_leaves_a_used_install_alone() {
+        let dir = TempDir::new().unwrap();
+        let legacy = make_legacy_dir(dir.path());
+        let target = dir.path().join("app.sirius");
+
+        {
+            use sqlx::sqlite::SqlitePoolOptions;
+            fs::create_dir_all(&target).unwrap();
+            let pool: sqlx::SqlitePool = SqlitePoolOptions::new()
+                .max_connections(1)
+                .connect(&format!(
+                    "sqlite://{}?mode=rwc",
+                    target.join(app_paths::DB_FILENAME).display()
+                ))
+                .await
+                .unwrap();
+            for sql in [
+                "CREATE TABLE sessions (id TEXT PRIMARY KEY, title TEXT)",
+                "INSERT INTO sessions VALUES ('mine', 'user data')",
+            ] {
+                sqlx::query(sql).execute(&pool).await.unwrap();
+            }
+            pool.close().await;
+        }
+
+        adopt_legacy_data_into(Some(&legacy), Some(&target));
+
+        use sqlx::sqlite::SqlitePoolOptions;
+        let pool: sqlx::SqlitePool = SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect(&format!(
+                "sqlite://{}?mode=rwc",
+                target.join(app_paths::DB_FILENAME).display()
+            ))
+            .await
+            .unwrap();
+        let titles: Vec<String> = sqlx::query_scalar("SELECT title FROM sessions")
+            .fetch_all(&pool)
+            .await
+            .unwrap();
+        pool.close().await;
+        assert_eq!(titles, vec!["user data".to_string()], "user data intact");
+        assert!(
+            !target.join(MIGRATION_MARKER).exists(),
+            "nothing was adopted, so nothing is marked"
+        );
+        assert!(
+            !target.join("files").join("a.txt").exists(),
+            "no legacy files leaked in"
+        );
+    }
+
+    // === Legacy adopt: end-to-end against real production data ===
+
+    /// Paths come from env vars so the test is inert by default and can
+    /// never touch the live install. GALLEY_E2E_LEGACY = dir holding a
+    /// real 0.6.6 `workbench.db`, GALLEY_E2E_TARGET = the empty "new
+    /// install" dir. The assertion is deliberately structural — row
+    /// counts are compared by the operator with sqlite3 afterwards.
+    #[test]
+    fn adopt_e2e_real_legacy_data() {
+        let Ok(source) = std::env::var("GALLEY_E2E_LEGACY") else {
+            eprintln!("GALLEY_E2E_LEGACY not set — skipping e2e");
+            return;
+        };
+        let Ok(target) = std::env::var("GALLEY_E2E_TARGET") else {
+            eprintln!("GALLEY_E2E_TARGET not set — skipping e2e");
+            return;
+        };
+        let source = PathBuf::from(source);
+        let target = PathBuf::from(target);
+        assert!(source.join(app_paths::DB_FILENAME).is_file());
+
+        adopt_legacy_data_into(Some(&source), Some(&target));
+
+        assert!(
+            target.join(app_paths::DB_FILENAME).is_file(),
+            "database was copied"
+        );
+        assert!(target.join(MIGRATION_MARKER).is_file(), "marker stamped");
+        let legacy_tables: i64 = std::process::Command::new("sqlite3")
+            .arg(target.join(app_paths::DB_FILENAME))
+            .arg("SELECT COUNT(*) FROM sessions;")
+            .output()
+            .map(|o| String::from_utf8_lossy(&o.stdout).trim().parse().unwrap_or(-1))
+            .unwrap_or(-1);
+        let source_tables: i64 = std::process::Command::new("sqlite3")
+            .arg(source.join(app_paths::DB_FILENAME))
+            .arg("SELECT COUNT(*) FROM sessions;")
+            .output()
+            .map(|o| String::from_utf8_lossy(&o.stdout).trim().parse().unwrap_or(-2))
+            .unwrap_or(-2);
+        assert_eq!(legacy_tables, source_tables, "session count travelled intact");
     }
 }

@@ -18,6 +18,13 @@ pub(crate) fn setup_app(
     migrations: Vec<Migration>,
     latest_migration_version: i64,
 ) -> Result<(), Box<dyn std::error::Error>> {
+    // Adopt a previous install's data directory *before* anything opens
+    // a database. Renaming the bundle identifier moved the data
+    // directory; without this an upgrade starts against an empty one,
+    // and the user is dropped into onboarding as if everything was
+    // deleted. Must run first: the backup gate and the SQL plugin both
+    // operate on whatever is now in the current directory.
+    crate::legacy_migration::adopt_legacy_data_on_startup();
     migration_safety_gates(app, latest_migration_version);
     register_sql_plugin_and_recover(app, migrations)?;
     open_shared_galley(app)?;

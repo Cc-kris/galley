@@ -7,6 +7,7 @@ import {
   type PathValidation,
 } from "@/components/screens/onboarding/StepAttach";
 import { StepHealth } from "@/components/screens/onboarding/StepHealth";
+import { StepRestoreLegacy } from "@/components/screens/onboarding/StepRestoreLegacy";
 import { StepModelConfig } from "@/components/screens/onboarding/StepModelConfig";
 import { TutorialModal } from "@/components/screens/onboarding/TutorialModal";
 import { Button } from "@/components/ui/button";
@@ -335,6 +336,11 @@ export function Onboarding({
         </div>
 
         <div className="mt-10 [@media(max-height:719px)]:mt-6">
+          {/* An upgraded pre-1.2 install boots against an empty data
+              directory and lands here. Offer the legacy import on the
+              first screen instead of burying it in Settings, which is
+              how users read "the update deleted everything". */}
+          {step === "model" && !isRevisit ? <StepRestoreLegacy /> : null}
           {step === "model" && (
             <StepModelConfig
               onComplete={handleManagedComplete}

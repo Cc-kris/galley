@@ -33,6 +33,7 @@ export function LegacyMigrationSection() {
   const [probe, setProbe] = useState<LegacyMigrationProbe | null>(null);
   const [pickedDir, setPickedDir] = useState<string | null>(null);
   const [percent, setPercent] = useState(0);
+  const [phase, setPhase] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -71,12 +72,22 @@ export function LegacyMigrationSection() {
     };
   }, []);
 
-  const onProgress = useEffectEvent((payload: { percent: number }) => {
-    setPercent(payload.percent);
-  });
+  const onProgress = useEffectEvent(
+    (payload: { percent: number; phase?: string }) => {
+      // Never let the bar fall back: the database phase starts at 1 %
+      // and a stalled/failed listener used to leave it pinned at 0,
+      // which is exactly what "clicked migrate, nothing happened" looks
+      // like.
+      setPercent((prev) => Math.max(prev, payload.percent));
+      if (payload.phase) setPhase(payload.phase);
+    },
+  );
 
+  // Mounted for the component's whole life, deliberately not gated on
+  // `running`: subscribing only at click time raced the backend's first
+  // 1 % event, so a small migration could finish before the listener
+  // existed and the bar sat at 0 % — the exact symptom this fixes.
   useEffect(() => {
-    if (!running) return;
     let unlisten: (() => void) | null = null;
     let cancelled = false;
     void onLegacyMigrationProgress(onProgress).then((fn) => {
@@ -90,7 +101,7 @@ export function LegacyMigrationSection() {
       cancelled = true;
       unlisten?.();
     };
-  }, [running]);
+  }, []);
 
   const pickFolder = () => {
     void openDialog({ directory: true, multiple: false })
@@ -110,10 +121,12 @@ export function LegacyMigrationSection() {
     setRunning(true);
     setError(null);
     setDone(false);
-    setPercent(0);
+    setPercent(1);
+    setPhase("database");
     void runLegacyMigration(pickedDir)
       .then(() => {
         setPercent(100);
+        setPhase("done");
         setDone(true);
       })
       .catch((e: unknown) => {
@@ -121,6 +134,21 @@ export function LegacyMigrationSection() {
       })
       .finally(() => setRunning(false));
   };
+
+  // A migrated database is only visible after the webview re-reads it:
+  // the stores were hydrated from the empty directory at boot, and
+  // nothing re-runs `hydrate()` on its own. Without this the user sees a
+  // fully "restored" install that still looks empty.
+  const reloadApp = () => {
+    window.location.reload();
+  };
+
+  const phaseLabel = (value: string | null) =>
+    value === "copying"
+      ? copy.phaseCopying
+      : value === "done"
+        ? copy.phaseDone
+        : copy.phaseDatabase;
 
   const migratable = probe?.status === "migratable";
   // A second visit after the old app wrote more data: the action becomes
@@ -187,9 +215,14 @@ export function LegacyMigrationSection() {
       ) : null}
 
       {done ? (
-        <p className="mt-1.5 text-ui-tertiary text-ink-muted">
-          {incremental ? copy.syncDoneHint : copy.doneHint}
-        </p>
+        <div className="mt-1.5">
+          <p className="text-ui-tertiary text-ink-muted">
+            {incremental ? copy.syncDoneHint : copy.doneHint}
+          </p>
+          <Button variant="accent-secondary" size="sm" className="mt-2" onClick={reloadApp}>
+            {copy.applyRestart}
+          </Button>
+        </div>
       ) : null}
 
       <div className="mt-2.5 flex flex-wrap items-center gap-2">
@@ -255,7 +288,7 @@ export function LegacyMigrationSection() {
             />
           </div>
           <p className="mt-1.5 text-ui-tertiary text-ink-muted tabular-nums">
-            {percent}%
+            {phaseLabel(phase)} · {percent}%
           </p>
         </div>
       ) : null}
